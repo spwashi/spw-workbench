@@ -164,6 +164,8 @@ export function normalizeToONF(node: ASTNode): ONFNode {
       const sigil = op.operator.value
       const args: ONFNode[] = []
       if (op.subject) args.push(normalizeToONF(op.subject))
+      if (op.scope) args.push(normalizeToONF(op.scope))
+      if (op.capsule) args.push(normalizeToONF(op.capsule))
       if (op.body) args.push(normalizeToONF(op.body))
       if (op.linePayload) args.push(normalizeToONF(op.linePayload))
       const frameArgs: ONFNode[] = op.frame
@@ -266,7 +268,9 @@ export function normalizeToONF(node: ASTNode): ONFNode {
       if (op.operatorLabel?.value) {
         frames.label = op.operatorLabel.value
       }
-      // OperationNode.position is declared but unset by the parser today.
+      if (op.coupling) {
+        frames.couplingMode = op.coupling
+      }
       if (op.position === 'prefix' || op.position === 'postfix') {
         frames.fixity = op.position
       }

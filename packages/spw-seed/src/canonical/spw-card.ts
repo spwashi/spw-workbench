@@ -45,16 +45,26 @@ export interface FormatSpwCardOptions {
 }
 
 function escapeStr(s: string): string {
-  return s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+  return s
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/\r/g, '\\r')
+    .replace(/\n/g, '\\n')
 }
 
 function needsQuotes(s: string): boolean {
   if (s.length === 0) return true
-  // bare numbers (counts, spans)
-  if (/^-?\d+(\.\d+)?$/.test(s)) return false
-  if (/^[A-Za-z_#][\w./:@+-]*$/.test(s)) return false
-  // short hashes / hex ids
-  if (/^[0-9a-f]{6,}$/i.test(s)) return false
+  if (s === '_') return false
+  // Signed or unsigned decimal numbers (e.g. -24, 3.14, 280ms)
+  if (/^-?\d+(\.\d+)?([A-Za-z]{1,6})?$/.test(s)) {
+    // Hex hashes starting with digits and ending in a-f (e.g. 00c6a56e, 123456ab) must be quoted so they stay one token
+    if (/^\d{6,}[a-f]+$/i.test(s)) return true
+    return false
+  }
+  // #flag tokens (#yes, #no, #eq, #moved, #l0_measure)
+  if (/^#[A-Za-z_][A-Za-z0-9_-]*$/.test(s)) return false
+  // Single or dot-qualified Spw identifiers where every segment starts with [A-Za-z_], plus optional /N schema version (e.g. inspect.source/1)
+  if (/^[A-Za-z_][A-Za-z0-9_-]*(\.[A-Za-z_][A-Za-z0-9_-]*)*(\/\d+)?$/.test(s)) return false
   return true
 }
 
@@ -75,8 +85,9 @@ function renderState(v: SpwFacetValue): string {
 }
 
 function renderList(items: readonly string[]): string {
-  if (items.length === 0) return '#[]'
-  const body = items
+  const clean = items.filter(x => x !== undefined && x !== null).map(x => String(x))
+  if (clean.length === 0) return '#[]'
+  const body = clean
     .map(x => (needsQuotes(x) ? `"${escapeStr(x)}"` : x))
     .join(' ; ')
   return `#[ ${body} ]`
@@ -162,8 +173,12 @@ function emitParts(
       continue
     }
     if (isFacet(part)) {
-      const key = align ? part.key.padEnd(keyWidth) : part.key
-      lines.push(`${pad}~#${key}: ${renderValue(part)}`)
+      if (/^[A-Za-z_][A-Za-z0-9_-]*$/.test(part.key)) {
+        const key = align ? part.key.padEnd(keyWidth) : part.key
+        lines.push(`${pad}~#${key}: ${renderValue(part)}`)
+      } else {
+        lines.push(`${pad}"${escapeStr(part.key)}": ${renderValue(part)}`)
+      }
     }
   }
   return lines

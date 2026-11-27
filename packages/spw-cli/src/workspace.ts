@@ -330,7 +330,7 @@ async function statOrNull(target: string) {
     return await fs.stat(target)
   } catch (error) {
     const code = nodeErrorCode(error)
-    if (code === 'ENOENT' || code === 'ENOTDIR') return null
+    if (code === 'ENOENT' || code === 'ENOTDIR' || code === 'EPERM' || code === 'EACCES') return null
     throw error
   }
 }
@@ -345,7 +345,7 @@ async function pathEntryExists(target: string): Promise<boolean> {
     return true
   } catch (error) {
     const code = nodeErrorCode(error)
-    if (code === 'ENOENT' || code === 'ENOTDIR') return false
+    if (code === 'ENOENT' || code === 'ENOTDIR' || code === 'EPERM' || code === 'EACCES') return false
     throw error
   }
 }

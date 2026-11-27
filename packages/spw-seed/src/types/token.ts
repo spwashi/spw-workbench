@@ -5,6 +5,7 @@
  */
 
 import type { Span } from './position'
+import type { TokenGapEdge } from './gaps'
 
 // ============================================================================
 // Token Kind Types (Spw-specific)
@@ -88,6 +89,12 @@ export interface Token<T extends TokenType = TokenType> {
   kind?: OperatorKind | ModifierKind | ConnectorKind | ContainerKind | string
   /** Segment data is present only on IDENTIFIER tokens. */
   identifier?: IdentifierTokenData
+  /** Unit suffix when a NUMBER literal carries an inline unit (e.g. 'ms' in '280ms', 'dB' in '-24dB'). */
+  unit?: string
+  /** Gap immediately before this anchor token ('start' at BOF). */
+  leftGap?: TokenGapEdge
+  /** Gap immediately after this anchor token ('end' at EOF). */
+  rightGap?: TokenGapEdge
 }
 
 /**

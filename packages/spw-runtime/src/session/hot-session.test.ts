@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { parse } from '@spwashi/spw-seed'
 import {
   createHotSession,
   prepareSource,
@@ -78,7 +79,8 @@ describe('HotRuntimeSession', () => {
     expect(card).toContain('~#pointer:')
     // pointer is mask interop (@bc:<hex>), not a soft human tag
     expect(handle.pointer).toMatch(/^@bc:[0-9a-f]+$/)
-    expect(card).toContain(`~#mask: ${handle.ref.contentHash}`)
+    expect(card).toContain(`~#mask: "${handle.ref.contentHash}"`)
+    expect(parse(card).errors).toHaveLength(0)
   })
 
   it('inspect stamps fixity histogram and runtime medium', () => {

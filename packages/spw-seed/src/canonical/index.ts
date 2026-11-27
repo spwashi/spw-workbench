@@ -323,6 +323,7 @@ export {
 export {
   inspectGeometry,
   formatGeometryReport,
+  formatGeometrySpw,
   type GeometryReport,
   type OperatorGeometryEntry,
   type BraceNestingStats,
@@ -639,4 +640,18 @@ export {
   type TemplateSlotDef,
   type SigilSnippetDef,
 } from './catalog'
+
+export {
+  SCENE_KINEMATICS_SCHEMA,
+  measureSceneKinematics,
+  formatSceneKinematicsSpw,
+  auditXPostReadiness,
+  type KinematicRegime,
+  type SceneBeatMetrics,
+  type XPostChannelReadiness,
+  type MidjourneyChannelReadiness,
+  type ModelBriefReadiness,
+  type SceneChannelReadiness,
+  type SceneKinematicsReport,
+} from './scene-kinematics'
 

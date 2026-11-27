@@ -50,6 +50,7 @@ import { runSpwMemCli } from './mem'
 import { formatCorpusProductSpw } from '@spwashi/spw-seed'
 import { runSpacingInspection } from './inspect-spacing'
 import { runSourceInspection } from './inspect-source'
+import { runKinematicsInspection } from './inspect-kinematics'
 import { parseInspectArgs, type InspectArgs } from './inspect-args'
 import { readStdin } from './stdio'
 import { resolveCliInput } from './workspace'
@@ -66,6 +67,7 @@ export function printInspectHelp(): void {
       'spw inspect static <file.spw>',
       'spw inspect source <file.spw>|--stdin|--text <source> [--through tokens|structure|trace]',
       'spw inspect spacing <file.spw>|--stdin|--text <source> [--events diagnostics] [--spw|--json]',
+      'spw inspect kinematics <file.spw>|--stdin|--text <source> [--spw|--json]  (alias: scene)',
       'spw inspect corpus [roots...]',
       'spw inspect compose \'<file>@"appendix.spw"?\'',
       'spw inspect compose \'!{ do } ~<consequence>\'',
@@ -85,6 +87,7 @@ export function printInspectHelp(): void {
           'static    summarize parse, brace, and nesting form',
           'source    produce tokens → structure → trace progressively',
           'spacing   classify exact lexical gaps and tight identifier segments',
+          'kinematics measure semantic inertia, velocity, regime, and X/Midjourney readiness',
           'Theory: docs/theory/spw/cache-field.spw · composition-forms',
         ],
       },
@@ -220,6 +223,16 @@ export async function runSpwInspectCli(argv: string[] = process.argv): Promise<v
       })
       break
     }
+    case 'kinematics': {
+      const input = await resolveInspectionInput(args, 'kinematics')
+      if (!input) break
+      await runKinematicsInspection({
+        ...input,
+        json: args.json,
+        showSpw: args.showSpw,
+      })
+      break
+    }
     default:
       printInspectHelp()
       process.exitCode = 1
@@ -228,7 +241,7 @@ export async function runSpwInspectCli(argv: string[] = process.argv): Promise<v
 
 async function resolveInspectionInput(
   args: InspectArgs,
-  mode: 'source' | 'spacing',
+  mode: 'source' | 'spacing' | 'kinematics',
 ): Promise<{ file: string; source?: string } | null> {
   if (args.stdin) return { file: '<stdin>', source: await readStdin() }
   if (args.text !== undefined) return { file: '<text>', source: args.text }

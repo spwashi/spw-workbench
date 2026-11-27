@@ -32,6 +32,7 @@ import {
 import { buildConnectorMap, buildOperatorMap, resolveLexProfile } from './profiles'
 import { entryLineEnd, figureEnd, readEntryMarker } from './stream-entry'
 import { readCommitRef } from './commit-ref'
+import { stampTokenGapEdges } from './gaps'
 
 /**
  * Tokenize input, yielding ParseEvents for each token and returning all tokens.
@@ -47,9 +48,9 @@ export function* tokenize(
   const operatorMatcher = createOperatorMatcher(buildOperatorMap(lexProfile))
   const connectorMatcher = createConnectorMatcher(buildConnectorMap(lexProfile))
   const stringMatcher = createStringMatcher(lexProfile.stringQuotes)
-  let streamDepth = 0
 
   const trace = (options.eventPolicy ?? 'trace') === 'trace'
+  state.trace = trace
   const matchers: TokenMatcher[] = [
     matchWhitespace,
     matchLineComment,
@@ -77,18 +78,18 @@ export function* tokenize(
     matchComma,
   ]
 
-  if (trace) yield {
+  yield {
     type: 'enter',
     rule: 'tokenize',
     position: getPosition(state),
     data: { input: input.slice(0, 50) + (input.length > 50 ? '...' : '') },
-    timestamp: performance.now(),
+    timestamp: trace ? performance.now() : 0,
     depth,
   }
 
   function* push(token: Token, rule: string): Generator<ParseEvent, void, void> {
     tokens.push(token)
-    yield {
+    if (trace) yield {
       type: 'token',
       rule,
       position: token.span.start,
@@ -117,8 +118,6 @@ export function* tokenize(
 
       if (result.value !== null) {
         tokens.push(result.value)
-        if (result.value.type === 'STREAM_OPEN') streamDepth++
-        if (result.value.type === 'STREAM_CLOSE') streamDepth = Math.max(0, streamDepth - 1)
         return
       }
     }
@@ -173,7 +172,7 @@ export function* tokenize(
 
   while (!isAtEnd(state)) {
     // A line-start >> entry owns its line in every dialect; commit refs stay a plan-file token.
-    const marker = readEntryMarker(state, streamDepth)
+    const marker = readEntryMarker(state, state.streamDepth ?? 0)
     if (marker) {
       yield* push(marker, 'streamEntry')
       yield* lexEntryBody()
@@ -188,8 +187,9 @@ export function* tokenize(
     span: { start: getPosition(state), end: getPosition(state) },
   }
   tokens.push(eofToken)
+  stampTokenGapEdges(input, tokens)
 
-  yield {
+  if (trace) yield {
     type: 'token',
     rule: 'eof',
     position: getPosition(state),
@@ -198,12 +198,12 @@ export function* tokenize(
     depth,
   }
 
-  if (trace) yield {
+  yield {
     type: 'exit',
     rule: 'tokenize',
     position: getPosition(state),
     data: { success: true, consumed: state.offset, result: tokens },
-    timestamp: performance.now(),
+    timestamp: trace ? performance.now() : 0,
     depth,
   }
 

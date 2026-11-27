@@ -106,14 +106,39 @@ describe('Lexer', () => {
       expect(filtered[0].value).toBe('3.14')
     })
 
-    it('tokenizes negative numbers as operator + number', () => {
-      const { tokens } = lex('-100')
-      const filtered = tokens.filter(t => t.type !== 'WHITESPACE' && t.type !== 'EOF')
-      // Lexer may treat - as separate from the number
-      expect(filtered.length).toBeGreaterThanOrEqual(1)
-      // The number part should be present
-      const numbers = filtered.filter(t => t.type === 'NUMBER')
-      expect(numbers.length).toBe(1)
+    it('tokenizes signed, scientific, and unit-suffixed numbers directly as NUMBER', () => {
+      const { tokens } = lex('%level[-30] 280ms 1.5e-3')
+      const numbers = tokens.filter(t => t.type === 'NUMBER')
+      expect(numbers.map(t => [t.value, t.unit])).toEqual([
+        ['-30', undefined],
+        ['280ms', 'ms'],
+        ['1.5e-3', undefined],
+      ])
+    })
+
+    it('closes nested capsules <a<b>> as two CAPSULE_CLOSE tokens when no stream is open', () => {
+      const { tokens } = lex('<a<b>>')
+      const sig = tokens.filter(t => t.type !== 'WHITESPACE' && t.type !== 'EOF')
+      expect(sig.map(t => t.type)).toEqual([
+        'CAPSULE_OPEN',
+        'IDENTIFIER',
+        'CAPSULE_OPEN',
+        'IDENTIFIER',
+        'CAPSULE_CLOSE',
+        'CAPSULE_CLOSE',
+      ])
+    })
+
+    it('stamps leftGap and rightGap edges on anchor tokens', () => {
+      const { tokens } = lex('foo= bar\nbaz\n\nqux')
+      const sig = tokens.filter(t => t.type !== 'WHITESPACE' && t.type !== 'EOF')
+      expect(sig.map(t => [t.value, t.leftGap, t.rightGap])).toEqual([
+        ['foo', 'start', 'tight'],
+        ['=', 'tight', 'open'],
+        ['bar', 'open', 'cadence'],
+        ['baz', 'cadence', 'episode'],
+        ['qux', 'episode', 'end'],
+      ])
     })
 
     it('tokenizes booleans', () => {

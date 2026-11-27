@@ -1,6 +1,7 @@
 import type {
   SeedNode,
   ExpressionNode,
+  SlotAttachmentKind,
   BindingNode,
   BulletNode,
   PathRefNode,
@@ -19,17 +20,36 @@ import type {
   ProseNode,
 } from '../types'
 
+function renderOrderedSlots(
+  node: { frame?: FrameNode; body?: BodyNode; scope?: ScopeNode; capsule?: CapsuleNode; slotOrder?: SlotAttachmentKind[] },
+  spaceBeforeBody = false,
+): string {
+  const order: SlotAttachmentKind[] = node.slotOrder?.length
+    ? node.slotOrder
+    : ['frame', 'body', 'scope', 'capsule']
+  let out = ''
+  for (const kind of order) {
+    if (kind === 'frame' && node.frame) out += describeFrame(node.frame)
+    else if (kind === 'body' && node.body) {
+      const b = describeBody(node.body)
+      out += spaceBeforeBody ? (b ? ` {${b}}` : '') : `{${b}}`
+    } else if (kind === 'scope' && node.scope) out += describeScope(node.scope)
+    else if (kind === 'capsule' && node.capsule) out += describeCapsule(node.capsule)
+  }
+  return out
+}
+
 function describeOperation(op: OperationNode): string {
   const mod = op.modifiers ? op.modifiers.modifiers.map(m => m.value).join('.') + ' ' : ''
   const label = op.operatorLabel?.value ?? ''
   const subject = op.subject ? describeTerm(op.subject) : ''
-  const frame = op.frame ? describeFrame(op.frame) : ''
-  const body = op.body ? describeBody(op.body) : ''
   const inline = op.linePayload?.text ? ` ${op.linePayload.text}` : ''
   if (op.position === 'postfix') {
-    return `${mod}${subject}${op.operator.value}${label}${frame}${body ? ` {${body}}` : ''}${inline}`.trim()
+    const slots = renderOrderedSlots(op, false)
+    return `${mod}${subject}${slots}${op.operator.value}${label}${inline}`.trim()
   }
-  return `${mod}${op.operator.value}${label}${subject}${frame}${body ? ` {${body}}` : ''}${inline}`.trim()
+  const slots = renderOrderedSlots(op, true)
+  return `${mod}${op.operator.value}${label}${subject}${slots}${inline}`.trim()
 }
 
 function describePathRef(ref: PathRefNode): string {
@@ -157,11 +177,8 @@ function describeExpression(expr: ExpressionNode): string {
     }
   })
   const head = parts.join(' ')
-  const frame = expr.frame ? describeFrame(expr.frame) : ''
-  const body = expr.body ? `{${describeBody(expr.body)}}` : ''
-  const scope = expr.scope ? describeScope(expr.scope) : ''
-  const capsule = expr.capsule ? describeCapsule(expr.capsule) : ''
-  return `${head}${frame}${body}${scope}${capsule}`
+  const slots = renderOrderedSlots(expr, false)
+  return `${head}${slots}`
 }
 
 function describeSequence(seq: { expressions: ExpressionNode[] }): string {

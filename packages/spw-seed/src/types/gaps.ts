@@ -10,6 +10,11 @@ export const GAP_CLASSES = ['tight', 'open', 'cadence', 'episode'] as const
 
 export type GapClass = (typeof GAP_CLASSES)[number]
 
+/** Edge gap class attached directly to each anchor token ('start' / 'end' at surface bounds). */
+export const TOKEN_GAP_EDGES = ['start', 'end', 'tight', 'open', 'cadence', 'episode'] as const
+
+export type TokenGapEdge = (typeof TOKEN_GAP_EDGES)[number]
+
 /** The exact source interval between two non-trivia, non-EOF tokens. */
 export interface TokenGap {
   index: number

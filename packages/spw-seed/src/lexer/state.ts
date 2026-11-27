@@ -17,6 +17,10 @@ export interface LexerState {
   column: number
   /** N-ranges (( … )) open and not yet closed: )) closes one only while one is open, and is two ) otherwise. */
   nrangeDepth?: number
+  /** Streams << … >> open and not yet closed: >> closes one only while one is open, and is two > otherwise. */
+  streamDepth?: number
+  /** When false (eventPolicy !== 'trace'), matchers skip allocating and yielding per-token trace events. */
+  trace?: boolean
 }
 
 export function createLexerState(input: string): LexerState {
@@ -26,6 +30,8 @@ export function createLexerState(input: string): LexerState {
     line: 1,
     column: 1,
     nrangeDepth: 0,
+    streamDepth: 0,
+    trace: true,
   }
 }
 

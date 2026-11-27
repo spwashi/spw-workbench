@@ -18,19 +18,19 @@
 
 ^["proposed"]{
  // A claim with the act that would check it.
- postfix_binds: .{
-  claim = "a mark after a mode or body should bind to the whole expression, as door~ binds to door"
-  probe = "npm --prefix .spw/_workbench run spw -- fingerprint --expr 'door[closed]~'"
-  would_print = "Expression=2 Frame=1 Identifier=2 Operation=1 Parameter=1"
+ spaced_postfix: .{
+  claim = "a spaced mark after a word stays apart unless joined deliberately"
+  probe = "npm --prefix .spw/_workbench run spw -- fingerprint --expr 'door ~'"
+  would_print = "Expression=2 Identifier=1 Operation=1 Sequence=1"
  }[reg=facet]
 }
 
 ^["measured"]{
  // Objective. A tool printed this; the command stays beside it.
  postfix_today: .{
-  claim = "door~ binds the mark to door as one postfix operation"
-  probe = "npm --prefix .spw/_workbench run spw -- fingerprint --expr 'door~'"
-  printed = "Expression=1 Identifier=1 Operation=1"
+  claim = "door~ and door[closed]~ bind the trailing mark as one postfix operation"
+  probe = "npm --prefix .spw/_workbench run spw -- fingerprint --expr 'door[closed]~'"
+  printed = "Expression=2 Frame=1 Identifier=2 Operation=1 Parameter=1"
  }[reg=facet]
  separators_unseen: .{
   claim = "a comma list and a semicolon list print the same projection"

@@ -71,8 +71,8 @@ export type {
   LexOutput,
 } from './lex'
 
-export type { GapClass, TokenGap } from './gaps'
-export { GAP_CLASSES } from './gaps'
+export type { GapClass, TokenGapEdge, TokenGap } from './gaps'
+export { GAP_CLASSES, TOKEN_GAP_EDGES } from './gaps'
 
 // Parse events
 export type {

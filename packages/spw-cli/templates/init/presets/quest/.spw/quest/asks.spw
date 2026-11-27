@@ -13,14 +13,14 @@
 ^["asks"]{
  postfix_binding: .{
   rank = 1
-  claim = "A mark written after a mode or body does not bind to the phrase before it."
-  exists = "Marks bind on words and lone scenes: ~door, door~, door~!, and (door)~ each hold door."
-  gap = "door[closed]~ splits after the mode frame, so a postfix reading on a framed word cannot be checked as one expression."
-  measured = "spw fingerprint --expr 'door[closed]~' printed Expression=3 Frame=1 Identifier=2 Operation=1 Parameter=1 Sequence=1"
-  recommendation = "let a postfix mark bind after a phrase's slots when written on the same line"
-  replaces = "wrapping the whole phrase in parentheses before adding a trailing mark"
+  claim = "A postfix mark binds to a word or slotted phrase, while evaluation still awaits a fixity rule."
+  exists = "Marks bind on words, scenes, and framed phrases: ~door, door~, door~!, (door)~, and door[closed]~ each hold door."
+  gap = "The runtime evaluator treats prefix ~door and postfix door~ identically unless a host reads ONF frames.fixity."
+  measured = "spw fingerprint --expr 'door[closed]~' printed Expression=2 Frame=1 Identifier=2 Operation=1 Parameter=1"
+  recommendation = "distinguish prefix preparation from postfix discharge during stepped evaluation"
+  replaces = "hosts re-parsing source spans to tell ~door from door~"
   probe = "npm --prefix .spw/_workbench run spw -- fingerprint --expr 'door[closed]~'"
-  question = "Should door[closed]~ bind ~ to door[closed] or only to [closed]?"
+  question = "What should runSpw yield differently for ~door versus door~?"
  }[reg=facet]
 
  separator_projection: .{

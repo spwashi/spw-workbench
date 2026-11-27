@@ -31,7 +31,7 @@ export function* matchIdentifier(
       value: '_',
       span: { start, end: getPosition(state) },
     }
-    yield {
+    if (state.trace !== false) yield {
       type: 'token',
       rule: 'hole',
       position: start,
@@ -72,7 +72,7 @@ export function* matchIdentifier(
     },
   }
 
-  yield {
+  if (state.trace !== false) yield {
     type: 'token',
     rule: 'identifier',
     position: start,
@@ -126,7 +126,7 @@ export function* matchAnnotation(
     span: { start, end: getPosition(state) },
   }
 
-  yield {
+  if (state.trace !== false) yield {
     type: 'token',
     rule: 'annotation',
     position: start,

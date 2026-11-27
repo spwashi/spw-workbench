@@ -16,9 +16,9 @@ const read = (source: string): SurfaceReadings => {
 }
 
 describe('line readings', () => {
-  it('tells a word taken into a line-final capsule from the same word standing alone', () => {
-    // A line-final <…> takes the next line's head: two is read into the capsule, not as its own expression.
-    expect(read('one<tag>\ntwo').lines['2']).not.toBe(read('one\ntwo').lines['2'])
+  it('keeps a line-final capsule off the next line while distinguishing a same-line medial capsule', () => {
+    expect(read('one<tag>\ntwo').lines['2']).toBe(read('one\ntwo').lines['2'])
+    expect(read('one<tag>two').lines['1']).not.toBe(read('one two').lines['1'])
   })
 
   it('reports a node that moved to another parent on its own line', () => {

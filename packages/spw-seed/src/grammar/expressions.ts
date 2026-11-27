@@ -8,6 +8,7 @@ import type {
   Token,
   TokenType,
   ExpressionNode,
+  SlotAttachmentKind,
   BindingNode,
   OperationNode,
   SequenceNode,
@@ -626,17 +627,20 @@ export const operationNode: Parser<OperationNode> = named('operation',
     }
 
     // Optional inline payload for line-scoped operators (#, ?)
-    // Skip when ? already bound a Scope subject — keep probes inspectable.
+    // Skip when ? already bound a Scope subject or carries an intrinsic _label — keep probes inspectable.
     let linePayload: ProseChunkNode | undefined
     if (
       !frame
       && !body
       && !subject
+      && !(operatorToken.value === '?' && operatorLabel)
+      && !operatorLabel?.value.startsWith('_')
       && INLINE_PAYLOAD_OPERATORS.has(operatorToken.value)
       && current(stream).type !== 'COLON'
     ) {
       skipWhitespace(stream)
-      const payload = readLinePayload(stream, operatorToken, startsItsLine(stream, opIndex))
+      const isHashHeader = operatorToken.value === '#' && startsItsLine(stream, opIndex)
+      const payload = readLinePayload(stream, operatorToken, isHashHeader)
       if (payload.node) {
         linePayload = payload.node
       }
@@ -644,9 +648,13 @@ export const operationNode: Parser<OperationNode> = named('operation',
     }
 
     const endPos = getPosition(stream)
+    const coupling = operatorLabel
+      ? (operatorLabel.value.startsWith('_') ? 'intrinsic' : 'referential')
+      : undefined
     const node: OperationNode = {
       type: 'Operation',
       span: { start: startPos, end: endPos },
+      ...(coupling ? { coupling } : {}),
       modifiers,
       operator: operatorToken as Token<'OPERATOR'>,
       operatorLabel,
@@ -707,13 +715,14 @@ export const termNode: Parser<TermNode> = lazy(() => named('term',
       }
     }
 
-    // Commit @_label to operation parsing so perspective labels are not
-    // swallowed as bare references.
+    // Commit glued `<op>_label` (`@_label`, `?_temperature`, `%_heat`, `=_bias`)
+    // to operation parsing so intrinsic labels are never swallowed as bare
+    // references or split across neighbouring rules.
     if (
       token.type === 'OPERATOR'
-      && token.value === '@'
       && nextToken?.type === 'IDENTIFIER'
       && nextToken.value.startsWith('_')
+      && token.span.end.offset === nextToken.span.start.offset
     ) {
       const opGen = operationNode(stream, depth + 1)
       let opStep = opGen.next()
@@ -734,8 +743,8 @@ export const termNode: Parser<TermNode> = lazy(() => named('term',
         success: false,
         consumed: 0,
         error: opStep.value.error ?? {
-          message: 'Invalid labeled perspective operation',
-          expected: ['@_label[frame]{body}'],
+          message: 'Invalid intrinsic operator coupling',
+          expected: ['<op>_label'],
           found: current(stream).type,
           recoverable: false,
         },
@@ -920,10 +929,12 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
     let postfixBody: BodyNode | undefined
     let postfixScope: ScopeNode | undefined
     let postfixCapsule: CapsuleNode | undefined
+    const slotOrder: SlotAttachmentKind[] = []
     const headLine = headTerm?.span.end.line ?? chargeLine!
 
     while (true) {
       const saved = stream.position
+      const savedConsumed = consumed
       skipWhitespace(stream)
       const opener = current(stream)
       if (opener.span.start.line !== headLine) {
@@ -942,6 +953,7 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
           return { success: false, consumed: 0, error: frameStep.value.error }
         }
         postfixFrame = frameStep.value.value
+        slotOrder.push('frame')
         consumed += frameStep.value.consumed
         continue
       }
@@ -957,6 +969,7 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
           return { success: false, consumed: 0, error: bodyStep.value.error }
         }
         postfixBody = bodyStep.value.value
+        slotOrder.push('body')
         consumed += bodyStep.value.consumed
         continue
       }
@@ -972,15 +985,12 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
           return { success: false, consumed: 0, error: scopeStep.value.error }
         }
         postfixScope = scopeStep.value.value
+        slotOrder.push('scope')
         consumed += scopeStep.value.consumed
         continue
       }
 
-      if (
-        !postfixCapsule
-        && opener.type === 'CAPSULE_OPEN'
-        && (postfixFrame || postfixBody || postfixScope)
-      ) {
+      if (!postfixCapsule && opener.type === 'CAPSULE_OPEN') {
         const capGen = capsuleNode(stream, depth + 1)
         let capStep = capGen.next()
         while (!capStep.done) {
@@ -989,11 +999,29 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
         }
         if (!capStep.value.success) {
           stream.position = saved
+          consumed = savedConsumed
           break
         }
-        postfixCapsule = capStep.value.value
-        consumed += capStep.value.consumed
-        continue
+        const opAlreadySlotted = Boolean(
+          headTerm?.type === 'Operation' && (headTerm.frame || headTerm.body),
+        )
+        const afterCap = stream.position
+        skipWhitespace(stream)
+        const nextOpener = current(stream)
+        const followedBySlot = Boolean(headTerm && canTakePostfixMark(headTerm))
+          && nextOpener.span.start.line === headLine
+          && isNounPostfixOpener(nextOpener)
+        stream.position = afterCap
+
+        if (postfixFrame || postfixBody || postfixScope || opAlreadySlotted || followedBySlot) {
+          postfixCapsule = capStep.value.value
+          slotOrder.push('capsule')
+          consumed += capStep.value.consumed
+          continue
+        }
+        stream.position = saved
+        consumed = savedConsumed
+        break
       }
 
       stream.position = saved
@@ -1003,7 +1031,7 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
     while (headTerm && !(postfixFrame || postfixBody || postfixScope || postfixCapsule)) {
       const saved = stream.position
       skipWhitespace(stream)
-      if (current(stream).type !== 'CAPSULE_OPEN') {
+      if (current(stream).type !== 'CAPSULE_OPEN' || current(stream).span.start.line !== headLine) {
         stream.position = saved
         break
       }
@@ -1020,13 +1048,15 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
         break
       }
 
+      const shell = capStep.value.value!
       let right: TermNode | undefined
       const afterCap = stream.position
       skipWhitespace(stream)
-      // Prefer a tight right arm; do not swallow connectors / closers.
+      // Prefer a tight same-line right arm; never cross a line break or swallow connectors / closers.
       const rightTok = current(stream)
       if (
-        rightTok.type !== 'EOF'
+        rightTok.span.start.line === shell.span.end.line
+        && rightTok.type !== 'EOF'
         && rightTok.type !== 'CONNECTOR'
         && rightTok.type !== 'COLON'
         && rightTok.type !== 'CONTAINER_CLOSE'
@@ -1051,7 +1081,6 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
         stream.position = afterCap
       }
 
-      const shell = capStep.value.value!
       consumed += capStep.value.consumed
       const endPos = getPosition(stream)
       const medial: CapsuleNode = {
@@ -1065,12 +1094,11 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
       headTerm = medial
     }
 
-    // Marks glued to a completed head bind postfix (`foo=`, `ba!!`, `door~`, `door~!`),
-    // wrapping nearest first. When a tail operand claims the rightmost mark's right
-    // port (`foo~bar`, `foo=[x]`, `[reg=facet]`, `k=#[...]`), that mark stays rightward
-    // and earlier marks bind postfix only before a tight join (`foo=@(<bar>)`).
-    if (headTerm && !(postfixFrame || postfixBody || postfixScope || postfixCapsule)) {
+    // Marks glued to a completed head or slotted phrase bind postfix
+    // (`foo=`, `ba!!`, `door~`, `door~!`, `door[closed]~`), wrapping nearest first.
+    if (headTerm) {
       const postfixCount = countPostfixMarks(stream, headTerm, headStartIndex)
+      const hasSlots = Boolean(postfixFrame || postfixBody || postfixScope || postfixCapsule)
       for (let i = 0; i < postfixCount; i++) {
         const opGen = operator(stream, depth + 1)
         let opStep = opGen.next()
@@ -1081,12 +1109,29 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
         if (!opStep.value.success || !opStep.value.value) break
         consumed += opStep.value.consumed
         const operatorToken = opStep.value.value as Token<'OPERATOR'>
+        const attachSlots = i === 0 && hasSlots
         headTerm = {
           type: 'Operation',
           position: 'postfix',
           span: { start: headTerm.span.start, end: operatorToken.span.end },
           operator: operatorToken,
           subject: headTerm,
+          ...(attachSlots
+            ? {
+                frame: postfixFrame,
+                body: postfixBody,
+                scope: postfixScope,
+                capsule: postfixCapsule,
+                ...(slotOrder.length ? { slotOrder: [...slotOrder] } : {}),
+              }
+            : {}),
+        }
+        if (attachSlots) {
+          postfixFrame = undefined
+          postfixBody = undefined
+          postfixScope = undefined
+          postfixCapsule = undefined
+          slotOrder.length = 0
         }
       }
     }
@@ -1140,6 +1185,7 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
         body: postfixBody,
         scope: postfixScope,
         capsule: postfixCapsule,
+        ...(slotOrder.length ? { slotOrder } : {}),
       }
 
       return { success: true, value: node, consumed }
@@ -1204,6 +1250,7 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
       body: postfixBody,
       scope: postfixScope,
       capsule: postfixCapsule,
+      ...(slotOrder.length ? { slotOrder } : {}),
     }
 
     return { success: true, value: node, consumed }

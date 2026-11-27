@@ -786,21 +786,21 @@ export function formatResonanceAsSpw(
     .map(r => {
       const a = spwQuote(r.ends[0])
       const b = spwQuote(r.ends[1])
-      return `  .{ type: ${r.type}, strength: ${r.strength}, ends: #[ ${a} ; ${b} ]${r.line != null ? `, line: ${r.line}` : ''} }`
+      return `    .{ type: "${r.type}", strength: ${r.strength}, ends: #[ ${a} ; ${b} ]${r.line != null ? `, line: ${r.line}` : ''} }`
     })
-    .join('\n')
+    .join(' ;\n')
   const ops = report.geometry.topOps
     .slice(0, 8)
-    .map(o => `${o.op}×${o.count}`)
+    .map(o => spwQuote(`${o.op}×${o.count}`))
     .join(' ; ')
   return [
     `^["resonance"]{`,
-    `  scheme: ${report.scheme}`,
-    `  bytecode: ${report.bytecode.contentHash}`,
-    uri ? `  uri: ~"${uri}"` : null,
-    `  depth: ${report.geometry.maxDepth}`,
-    `  topOps: #[ ${ops || '_'} ]`,
-    `  edges: #[`,
+    `  ~#scheme: "${report.scheme}"`,
+    `  ~#bytecode: "${report.bytecode.contentHash}"`,
+    uri ? `  ~#uri: ~"${uri}"` : null,
+    `  ~#depth: ${report.geometry.maxDepth}`,
+    `  ~#topOps: #[ ${ops || '_'} ]`,
+    `  ~#edges: #[`,
     edges || '    _',
     `  ]`,
     `}`,
@@ -817,7 +817,7 @@ export function formatGeometryFieldAsSpw(field: GeometryField): string {
     .slice(0, 20)
     .map(
       s =>
-        `  .{ uri: ~"${s.uri}", hash: ${s.contentHash.slice(0, 8)}, depth: ${s.maxDepth}, reso: ${s.resonanceCount} }`,
+        `  .{ uri: ~"${s.uri}", hash: "${s.contentHash.slice(0, 8)}", depth: ${s.maxDepth}, reso: ${s.resonanceCount} }`,
     )
     .join('\n')
   const strands = field.strands
@@ -825,22 +825,21 @@ export function formatGeometryFieldAsSpw(field: GeometryField): string {
     .map(s => {
       const a = spwQuote(s.ends[0])
       const b = spwQuote(s.ends[1])
-      return `  .{ type: ${s.type}, weight: ${s.weight}, ends: #[ ${a} ; ${b} ], n: ${s.surfaces.length} }`
+      return `  .{ type: "${s.type}", weight: ${s.weight}, ends: #[ ${a} ; ${b} ], n: ${s.surfaces.length} }`
     })
     .join('\n')
   const ops = field.fieldOps
     .slice(0, 10)
-    .map(o => `${o.op}×${o.count}`)
+    .map(o => spwQuote(`${o.op}×${o.count}`))
     .join(' ; ')
   return [
-    `// geometry-field  scheme=${field.scheme}${field.theme ? `  theme=${field.theme}` : ''}`,
-    `^seed[Geometry.Field v:0.1 @profile:Spw.b @intent:workspace_field]`,
+    `# geometry-field  scheme=${field.scheme}${field.theme ? `  theme=${field.theme}` : ''}`,
     `^["field"]{`,
-    `  scheme: ${field.scheme}`,
-    field.theme ? `  theme: ${field.theme}` : null,
-    `  surfaces: ${field.surfaces.length}`,
-    `  strands: ${field.strands.length}`,
-    `  ops: #[ ${ops || '_'} ]`,
+    `  ~#scheme: "${field.scheme}"`,
+    field.theme ? `  ~#theme: "${field.theme}"` : null,
+    `  ~#surfaces: ${field.surfaces.length}`,
+    `  ~#strands: ${field.strands.length}`,
+    `  ~#ops: #[ ${ops || '_'} ]`,
     `}`,
     `^["surfaces"]{`,
     surfaces || '  _',

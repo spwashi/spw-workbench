@@ -73,7 +73,7 @@ export function createStringMatcher(allowedQuotes: string[] = ['"', "'"]) {
       kind: quote,
     }
 
-    yield {
+    if (state.trace !== false) yield {
       type: 'token',
       rule: 'string',
       position: start,
@@ -90,23 +90,34 @@ export function createStringMatcher(allowedQuotes: string[] = ['"', "'"]) {
 export const matchString = createStringMatcher()
 
 /**
- * Match number literals: 123, 45.67
+ * Match number literals: 123, -30, 45.67, 1.5e-3, 280ms, -24dB, 440Hz
  */
 export function* matchNumber(
   state: LexerState,
   depth: number
 ): Generator<ParseEvent, Token | null, void> {
   const start = getPosition(state)
+  const first = peek(state)
   let value = ''
 
-  // Must start with digit
-  if (!/[0-9]/.test(peek(state))) return null
+  if (first === '-') {
+    const prev = state.offset > 0 ? state.input[state.offset - 1]! : ''
+    if (!/[0-9]/.test(peek(state, 1)) || (prev && /[A-Za-z0-9_)\]>}]/.test(prev))) {
+      return null
+    }
+    value += '-'
+    advance(state)
+  } else if (!/[0-9]/.test(first)) {
+    return null
+  }
 
   // Integer part
+  let intDigits = ''
   while (!isAtEnd(state) && /[0-9]/.test(peek(state))) {
-    value += peek(state)
+    intDigits += peek(state)
     advance(state)
   }
+  value += intDigits
 
   // Decimal part
   if (peek(state) === '.' && /[0-9]/.test(peek(state, 1))) {
@@ -118,13 +129,41 @@ export function* matchNumber(
     }
   }
 
+  // Scientific exponent (e.g. 1e3, 2.5e-4) when not part of a longer hex/identifier token
+  if (peek(state) === 'e' || peek(state) === 'E') {
+    const sign = peek(state, 1) === '+' || peek(state, 1) === '-' ? 1 : 0
+    let expLen = 0
+    while (/[0-9]/.test(peek(state, 1 + sign + expLen))) expLen++
+    const afterExp = peek(state, 1 + sign + expLen)
+    if (expLen > 0 && (!afterExp || !/[A-Za-z0-9_.-]/.test(afterExp))) {
+      value += peekString(state, 1 + sign + expLen)
+      advance(state, 1 + sign + expLen)
+    }
+  }
+
+  // Inline unit suffix (e.g. 280ms, -24dB, 440Hz, 8kb) when purely alphabetic and cleanly terminated
+  let unit: string | undefined
+  if (/[A-Za-z]/.test(peek(state))) {
+    let unitLen = 0
+    while (/[A-Za-z]/.test(peek(state, unitLen))) unitLen++
+    const afterUnit = peek(state, unitLen)
+    const candidate = peekString(state, unitLen)
+    const looksLikeHexTail = intDigits.length >= 6 && /^[a-f]+$/i.test(candidate)
+    if (unitLen > 0 && unitLen <= 8 && !looksLikeHexTail && (!afterUnit || !/[0-9_.-]/.test(afterUnit))) {
+      unit = candidate
+      value += candidate
+      advance(state, unitLen)
+    }
+  }
+
   const token: Token<'NUMBER'> = {
     type: 'NUMBER',
     value,
     span: { start, end: getPosition(state) },
+    ...(unit ? { unit } : {}),
   }
 
-  yield {
+  if (state.trace !== false) yield {
     type: 'token',
     rule: 'number',
     position: start,
@@ -156,7 +195,7 @@ export function* matchBoolean(
         value: bool,
         span: { start, end: getPosition(state) },
       }
-      yield {
+      if (state.trace !== false) yield {
         type: 'token',
         rule: 'boolean',
         position: start,

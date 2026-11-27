@@ -49,7 +49,7 @@ export function createOperatorMatcher(
         span: { start, end: getPosition(state) },
         kind: operatorMap['.'],
       }
-      yield {
+      if (state.trace !== false) yield {
         type: 'token',
         rule: 'operator',
         position: start,
@@ -78,7 +78,7 @@ export function createOperatorMatcher(
         span: { start, end: getPosition(state) },
         kind: operatorMap[tokenValue],
       }
-      yield {
+      if (state.trace !== false) yield {
         type: 'token',
         rule: 'operator',
         position: start,

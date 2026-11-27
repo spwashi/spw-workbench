@@ -165,7 +165,12 @@ export function readMassDeclarations(source: string): MassDeclaration[] {
         const token = (valueTerm as { token?: { type?: string; value?: string } } | undefined)?.token
         // A number with anything written against it (8kb, 1e3, a minus before it) is not the number the
         // token holds: read short it reconciles as drift and a correction rewrites only its digits.
-        if (valueTerm?.type === 'Literal' && token?.type === 'NUMBER' && writtenWhole(source, valueTerm.span as Span)) {
+        if (
+          valueTerm?.type === 'Literal'
+          && token?.type === 'NUMBER'
+          && /^\d+(\.\d+)?$/.test(token.value ?? '')
+          && writtenWhole(source, valueTerm.span as Span)
+        ) {
           measures[key] = {
             key,
             value: Number(token.value),

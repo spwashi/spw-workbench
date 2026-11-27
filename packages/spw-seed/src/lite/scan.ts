@@ -186,7 +186,8 @@ export function scan(source: string): LiteToken[] {
     }
 
     let bound = matchBound(source, i)
-    // )) closes an n-range only while one is open; otherwise it is a scope's ), and the next ) is read on its own.
+    // >> and )) close a stream / n-range only while one is open; otherwise they are single > / ) closes.
+    if (bound && bound.kind === 'stream' && bound.closing && streams === 0) bound = { text: '>', kind: 'capsule', closing: true }
     if (bound && bound.kind === 'nrange' && bound.closing && nranges === 0) bound = { text: ')', kind: 'scope', closing: true }
     if (bound && bound.kind === 'nrange') nranges = Math.max(0, nranges + (bound.closing ? -1 : 1))
     if (bound) {
@@ -203,8 +204,35 @@ export function scan(source: string): LiteToken[] {
       continue
     }
 
-    if (DIGIT.test(ch)) {
-      while (i < n && (DIGIT.test(source[i]!) || source[i] === '.')) i++
+    const signedDigit = ch === '-' && DIGIT.test(source[i + 1] ?? '') && (i === 0 || !/[A-Za-z0-9_)\]>}]/.test(source[i - 1]!))
+    if (DIGIT.test(ch) || signedDigit) {
+      if (ch === '-') i++
+      const intStart = i
+      while (i < n && DIGIT.test(source[i]!)) i++
+      const intLen = i - intStart
+      if (source[i] === '.' && DIGIT.test(source[i + 1] ?? '')) {
+        i++
+        while (i < n && DIGIT.test(source[i]!)) i++
+      }
+      if (source[i] === 'e' || source[i] === 'E') {
+        const sign = source[i + 1] === '+' || source[i + 1] === '-' ? 1 : 0
+        let expLen = 0
+        while (DIGIT.test(source[i + 1 + sign + expLen] ?? '')) expLen++
+        const afterExp = source[i + 1 + sign + expLen]
+        if (expLen > 0 && (!afterExp || !/[A-Za-z0-9_.-]/.test(afterExp))) {
+          i += 1 + sign + expLen
+        }
+      }
+      if (/[A-Za-z]/.test(source[i] ?? '')) {
+        let unitLen = 0
+        while (/[A-Za-z]/.test(source[i + unitLen] ?? '')) unitLen++
+        const afterUnit = source[i + unitLen]
+        const candidate = source.slice(i, i + unitLen)
+        const looksLikeHexTail = intLen >= 6 && /^[a-f]+$/i.test(candidate)
+        if (unitLen > 0 && unitLen <= 8 && !looksLikeHexTail && (!afterUnit || !/[0-9_.-]/.test(afterUnit))) {
+          i += unitLen
+        }
+      }
       push('number', start, i)
       continue
     }

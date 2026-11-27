@@ -24,7 +24,7 @@ export function formatInspectSpw(
   const p = card.dialectPolicy
   const receipt = card.prepared.pathReceipt
   const header = [
-    `// hot-inspect  channel=${options.channel}  beat=${card.atBeat}`,
+    `# hot-inspect  channel=${options.channel}  beat=${card.atBeat}`,
     `@dialect:${card.prepared.stack.dialect}`,
     `^seed[Hot.Inspect v:0.1 @profile:${card.prepared.stack.dialect} @intent:inspect]`,
     formatGranularityAsSpw(grain),
@@ -39,8 +39,8 @@ export function formatInspectSpw(
   ])
 
   const pathReceipt = formatSpwCard('path_receipt', [
-    facet.atom('originalHash', receipt.originalHash),
-    facet.atom('preparedHash', receipt.preparedHash),
+    facet.str('originalHash', receipt.originalHash),
+    facet.str('preparedHash', receipt.preparedHash),
     facet.flag('preprocessed', receipt.preprocessed),
     facet.atom('dialectSource', receipt.dialectSource),
     facet.atom('schema', receipt.schema),
@@ -64,8 +64,8 @@ export function formatInspectSpw(
 
   const cardBlock = formatSpwCard('card', [
     facet.path('path', options.path),
-    facet.atom('mask', card.bytecode.contentHash),
-    facet.atom('preparedHash', card.contentHash),
+    facet.str('mask', card.bytecode.contentHash),
+    facet.str('preparedHash', card.contentHash),
     facet.atom('plane', grain.plane),
     facet.atom('grain', grain.depth),
     facet.atom('pointer', pointer),
@@ -96,14 +96,14 @@ export function formatCiteSpw(
   const mask = handle.ref.contentHash ?? handle.pointer.replace(/^@bc:/, '')
   const parts = [
     facet.path('uri', handle.path),
-    facet.atom('mask', mask),
+    facet.str('mask', mask),
     facet.atom('plane', handle.grain.plane),
     facet.atom('grain', handle.grain.depth),
     facet.atom('follow', handle.grain.follow),
     facet.atom('channel', handle.ref.channel ?? sessionChannel),
     facet.atom('dialect', handle.ref.dialect ?? '_'),
     facet.atom('schema', handle.ref.schema ?? 'spw.geometry.bc/1'),
-    facet.atom(
+    facet.str(
       'preparedHash',
       r?.preparedHash ?? handle.inspect?.contentHash ?? '_',
     ),
@@ -112,7 +112,7 @@ export function formatCiteSpw(
   parts.push(facet.atom('pointer', handle.pointer))
 
   return [
-    `// cite  dual-read point arm`,
+    `# cite  dual-read point arm`,
     formatSpwCard('cite', parts),
   ].join('\n')
 }

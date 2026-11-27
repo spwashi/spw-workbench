@@ -11,6 +11,7 @@
 import { parse } from '../parser'
 import { extractBraceProjection, type BraceProjection } from './brace-projection'
 import { SIGIL_CHARS } from './geometry-inspect-sigils'
+import { facet, formatSpwCard } from './spw-card'
 
 export interface OperatorGeometryEntry {
   sigil: string
@@ -236,4 +237,45 @@ export function formatGeometryReport(r: GeometryReport): string {
   lines.push('', 'lessons')
   for (const L of r.lessons) lines.push(`  · ${L}`)
   return lines.join('\n')
+}
+
+/**
+ * Spw-native form-geometry card obeying the Card Law (parses back with 0 errors).
+ */
+export function formatGeometrySpw(r: GeometryReport, uri?: string): string {
+  const k = r.braces.kinds
+  const opTotal = r.operators.reduce((a, o) => a + o.count, 0)
+  return formatSpwCard('form_geometry', [
+    ...(uri ? [facet.path('uri', uri)] : []),
+    facet.atom('braces', k.scope + k.frame + k.body + k.capsule + k.stream + k.nrange),
+    facet.atom('ops', opTotal),
+    facet.atom('maxDepth', r.nesting.maxDepth),
+    facet.atom('openBalance', r.nesting.openBalance),
+    facet.str('signature', r.braces.signature),
+    facet.group('bounds', [
+      facet.atom('scope', k.scope),
+      facet.atom('frame', k.frame),
+      facet.atom('body', k.body),
+      facet.atom('capsule', k.capsule),
+      facet.atom('stream', k.stream),
+      facet.atom('nrange', k.nrange),
+      facet.atom('couple', r.braces.coupleOps),
+      facet.atom('medials', r.braces.medials),
+      facet.atom('shells', r.braces.shells),
+      facet.list('channels', r.braces.channels.slice(0, 12)),
+    ]),
+    facet.list(
+      'operators',
+      r.operators.slice(0, 12).map(o => `${o.sigil} ${o.count} (${o.percent.toFixed(1)}%) ${o.role}`),
+    ),
+    ...(r.degradations.length > 0
+      ? [
+          facet.list(
+            'degradations',
+            r.degradations.slice(0, 12).map(d => `${d.line}:${d.column} ${d.message}`),
+          ),
+        ]
+      : []),
+    facet.list('lessons', r.lessons),
+  ])
 }

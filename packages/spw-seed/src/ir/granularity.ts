@@ -246,11 +246,11 @@ export function grainWantsInterconnect(g: Granularity): boolean {
   return PLANE_RANK[g.plane] >= PLANE_RANK.interconnect || g.depth === 'full'
 }
 
-/** Spw-native one-liner for cards. */
+/** Spw-native card for granularity disclosure (obeys the Card Law). */
 export function formatGranularityAsSpw(g: Granularity): string {
   return (
-    `^["granularity"]{ depth: ${g.depth}, plane: ${g.plane}, follow: ${g.follow}, ` +
-    `disclose: ${g.disclose}, scheme: ${g.resonanceScheme}, limit: ${g.resonanceLimit}, ` +
-    `volatility: ${g.volatility.toFixed(2)} }`
+    `^["granularity"]{ ~#depth: ${g.depth}, ~#plane: ${g.plane}, ~#follow: ${g.follow}, ` +
+    `~#disclose: ${g.disclose}, ~#scheme: "${g.resonanceScheme}", ~#limit: ${g.resonanceLimit}, ` +
+    `~#volatility: ${g.volatility.toFixed(2)} }`
   )
 }

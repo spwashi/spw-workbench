@@ -19,6 +19,7 @@ import {
   formatGeometryFieldAsSpw,
   formatGeometryFieldSummary,
   formatGeometryReport,
+  formatGeometrySpw,
   formatResonanceAsSpw,
   formatResonanceSummary,
   inspectGeometry,
@@ -557,8 +558,8 @@ export async function runSpwGeometryCli(argv: string[] = process.argv): Promise<
   // ── Output ────────────────────────────────────────────────────
   if (args.spwOut) {
     for (const c of cards) {
-      if (cards.length > 1) console.log(`// --- ${c.uri}`)
-      console.log(formatGeometryReport(c.geometry))
+      if (cards.length > 1) console.log(`# --- ${c.uri}`)
+      console.log(formatGeometrySpw(c.geometry, c.uri))
       if (c.resonance) {
         console.log('')
         console.log(formatResonanceAsSpw(c.resonance, c.uri))

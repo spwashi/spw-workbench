@@ -56,3 +56,26 @@ export function classifyTokenGaps(source: string, tokens: readonly Token[]): Tok
 
   return gaps
 }
+
+/**
+ * Stamp `leftGap` and `rightGap` directly onto every non-trivia, non-EOF anchor
+ * token in `tokens` so downstream grammar rules and tools can inspect gap
+ * topology in O(1) without rescanning trivia.
+ */
+export function stampTokenGapEdges(source: string, tokens: Token[]): void {
+  const anchors: Token[] = []
+  for (const tok of tokens) {
+    if (isGapAnchor(tok)) anchors.push(tok)
+  }
+  if (anchors.length === 0) return
+
+  anchors[0]!.leftGap = 'start'
+  for (let i = 0; i < anchors.length - 1; i++) {
+    const left = anchors[i]!
+    const right = anchors[i + 1]!
+    const edge = classifyGap(source.slice(left.span.end.offset, right.span.start.offset))
+    left.rightGap = edge
+    right.leftGap = edge
+  }
+  anchors[anchors.length - 1]!.rightGap = 'end'
+}

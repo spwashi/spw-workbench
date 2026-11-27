@@ -71,6 +71,8 @@ export interface SpreadNode extends ASTNode {
   capture?: ReferenceNode
 }
 
+export type SlotAttachmentKind = 'frame' | 'body' | 'scope' | 'capsule'
+
 export interface ExpressionNode extends ASTNode {
   type: 'Expression'
   terms: TermNode[]
@@ -88,6 +90,8 @@ export interface ExpressionNode extends ASTNode {
   scope?: ScopeNode
   /** Same-line postfix shell `<…>` when not a two-arm medial capsule. */
   capsule?: CapsuleNode
+  /** Preserved author order of same-line postfix brace slots. */
+  slotOrder?: SlotAttachmentKind[]
 }
 
 /**
@@ -156,11 +160,16 @@ export interface ProseChunkNode extends ASTNode {
 export interface OperationNode extends ASTNode {
   type: 'Operation'
   position?: 'prefix' | 'postfix'
+  /** Intrinsic (`?_temperature`, `@_label`) vs referential (`?temperature`, `!save`) label coupling. */
+  coupling?: 'intrinsic' | 'referential'
   modifiers?: ModifierChainNode
   operator: Token<'OPERATOR'>
   operatorLabel?: Token<'IDENTIFIER'>
   frame?: FrameNode
   body?: BodyNode
+  scope?: ScopeNode
+  capsule?: CapsuleNode
+  slotOrder?: SlotAttachmentKind[]
   subject?: TermNode
   linePayload?: ProseChunkNode
 }

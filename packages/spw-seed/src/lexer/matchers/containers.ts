@@ -22,13 +22,14 @@ export function* matchContainer(
   // Streaming << >>
   if (two === '<<') {
     advance(state, 2)
+    state.streamDepth = (state.streamDepth ?? 0) + 1
     const token: Token<'STREAM_OPEN'> = {
       type: 'STREAM_OPEN',
       value: '<<',
       span: { start, end: getPosition(state) },
       kind: '<<' as ContainerKind,
     }
-    yield {
+    if (state.trace !== false) yield {
       type: 'token',
       rule: 'streamOpen',
       position: start,
@@ -38,15 +39,17 @@ export function* matchContainer(
     }
     return token
   }
-  if (two === '>>') {
+  // >> closes a stream only while one is open; otherwise it is two capsule closes, as in <a<b>>, read one > at a time.
+  if (two === '>>' && (state.streamDepth ?? 0) > 0) {
     advance(state, 2)
+    state.streamDepth = (state.streamDepth ?? 0) - 1
     const token: Token<'STREAM_CLOSE'> = {
       type: 'STREAM_CLOSE',
       value: '>>',
       span: { start, end: getPosition(state) },
       kind: '>>' as ContainerKind,
     }
-    yield {
+    if (state.trace !== false) yield {
       type: 'token',
       rule: 'streamClose',
       position: start,
@@ -67,7 +70,7 @@ export function* matchContainer(
       span: { start, end: getPosition(state) },
       kind: '((' as ContainerKind,
     }
-    yield {
+    if (state.trace !== false) yield {
       type: 'token',
       rule: 'nrangeOpen',
       position: start,
@@ -87,7 +90,7 @@ export function* matchContainer(
       span: { start, end: getPosition(state) },
       kind: '))' as ContainerKind,
     }
-    yield {
+    if (state.trace !== false) yield {
       type: 'token',
       rule: 'nrangeClose',
       position: start,
@@ -107,7 +110,7 @@ export function* matchContainer(
       span: { start, end: getPosition(state) },
       kind: '<' as ContainerKind,
     }
-    yield {
+    if (state.trace !== false) yield {
       type: 'token',
       rule: 'capsuleOpen',
       position: start,
@@ -125,7 +128,7 @@ export function* matchContainer(
       span: { start, end: getPosition(state) },
       kind: '>' as ContainerKind,
     }
-    yield {
+    if (state.trace !== false) yield {
       type: 'token',
       rule: 'capsuleClose',
       position: start,
@@ -147,7 +150,7 @@ export function* matchContainer(
       span: { start, end: getPosition(state) },
       kind: openContainers[char],
     }
-    yield {
+    if (state.trace !== false) yield {
       type: 'token',
       rule: 'container',
       position: start,
@@ -166,7 +169,7 @@ export function* matchContainer(
       span: { start, end: getPosition(state) },
       kind: closeContainers[char],
     }
-    yield {
+    if (state.trace !== false) yield {
       type: 'token',
       rule: 'container',
       position: start,

@@ -44,7 +44,7 @@ export function* matchColon(
     span: { start, end: getPosition(state) },
   }
 
-  yield {
+  if (state.trace !== false) yield {
     type: 'token',
     rule: 'colon',
     position: start,
@@ -74,7 +74,7 @@ export function* matchComma(
     span: { start, end: getPosition(state) },
   }
 
-  yield {
+  if (state.trace !== false) yield {
     type: 'token',
     rule: 'comma',
     position: start,
@@ -105,7 +105,7 @@ export function* matchComparison(
       span: { start, end: getPosition(state) },
       kind: twoChar,
     }
-    yield {
+    if (state.trace !== false) yield {
       type: 'token',
       rule: 'comparison',
       position: start,

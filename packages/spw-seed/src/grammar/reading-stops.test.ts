@@ -101,7 +101,7 @@ describe('prose text stands in a capsule-led block', () => {
   it.each([
     ['%x[it\'s]\n', 'a frame holds values'],
     ['^a{ %x[—] }\n', 'a frame inside a body'],
-    ['^x{ a: -4 }\n', 'a dropped sign'],
+    ['^x{ a: \u00B14 }\n', 'an unquoted plus-minus'],
     ['^a{ ^x\u{1F370}{ b: 1 } }\n', 'an emoji in a label'],
     ['^x{ a+b }\n', 'a bare plus'],
     ['^x{ a: \u20134 }\n', 'a dash where a value stands'],
@@ -122,11 +122,11 @@ describe('prose text stands in a capsule-led block', () => {
 
 describe('a fallback says where the read stopped', () => {
   it('names the token nothing could take, not the frame it fell back from', () => {
-    const warning = stopWarning('^first{ a: 1 }\n^second{\n  a: 1\n  b: -4\n}\n')
+    const warning = stopWarning('^first{ a: 1 }\n^second{\n  a: 1\n  b: \u00B14\n}\n')
     expect(warning.position.line).toBe(4)
     const data = warning.data as { found: string; message: string; stop: { value: string; opener: { position: { line: number } } } }
     expect(data.found).toBe('TEXT')
-    expect(data.stop.value).toBe('-')
+    expect(data.stop.value).toBe('\u00B1')
     expect(data.stop.opener.position.line).toBe(2)
     expect(data.message).toContain('line 4')
   })
@@ -139,8 +139,10 @@ describe('a fallback says where the read stopped', () => {
     expect((stopWarning(source).data as { message: string }).message).toContain('still open')
   })
 
-  it('puts the stop on the receipt, and only on a fallback', () => {
-    expect(prose('%x[-4]\n').completeness.stop).toMatchObject({ found: 'TEXT', value: '-' })
+  it('puts the stop on the receipt, and only on a fallback (signed and unit numbers now parse cleanly)', () => {
+    expect(prose('%x[\u00B14]\n').completeness.stop).toMatchObject({ found: 'TEXT', value: '\u00B1' })
+    expect(prose('%x[-4]\n').completeness.stop).toBeUndefined()
+    expect(prose('^x{ a: -4, d: 280ms }\n').completeness.stop).toBeUndefined()
     expect(prose('^x{ a: 1 }\n').completeness.stop).toBeUndefined()
   })
 })

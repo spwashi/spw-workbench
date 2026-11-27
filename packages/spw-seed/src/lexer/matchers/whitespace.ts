@@ -29,7 +29,7 @@ export function* matchWhitespace(
     span: { start, end: getPosition(state) },
   }
 
-  yield {
+  if (state.trace !== false) yield {
     type: 'token',
     rule: 'whitespace',
     position: start,
