@@ -24,6 +24,7 @@
  prompt_template: {
   role: "You are working on plan `<slug>`. Read .agents/plans/<slug>/PLAN.md and wip.spw for full context."
   task: "Implement commit ~[N]: <description>. Follow the commit conventions in AGENTS.md."
+  model: "optional: tier from ^[\"models\"] matching lane and ambiguity (flash_lite | flash | coordinator | pro)"
   stream: "Append >>[timestamp] entries to wip.spw ^[stream] as you work."
   cache: "Update wip.spw ^[cache] (~#status, ~#next_commit, ~#last_stream) when done."
   gate: "Stage your changes but do not force-commit. The human will authorize via Touch ID."
@@ -33,6 +34,74 @@
   slug: "vscode-lsp-integration"
   commit: "~[10]"
   prompt: "You are working on plan `vscode-lsp-integration`. Read .agents/plans/vscode-lsp-integration/PLAN.md and wip.spw. Implement commit ~[10]: verify semantic token generation for all path variants. Write tests in packages/spw-lsp/src/__tests__/. Append stream entries to wip.spw. Update cache when done."
+ }
+}
+
+^["models"]{
+ ~#purpose: "credit-mindful model tiering — route work to the cheapest tier that satisfies the task without losing rigor"
+ ~#principle: "measure with deterministic CLI instruments first; reserve frontier reasoning for primed, irreducible ambiguity"
+
+ tiers: {
+  deterministic: {
+   ~#tier: 0
+   ~#cost: "0 credits"
+   role: "CLI and script instruments first"
+   rule: "never spend LLM context tokens scanning corpora when a CLI verb answers"
+   instruments: [
+    "npm run spw:plan:index",
+    "npm run spw:census",
+    "npm run spw:graph",
+    "npm run spw:surface",
+    "npm run spw:skim",
+    "spw fingerprint --readings",
+    "npm run lint:spw",
+    "poll-review.sh",
+   ]
+  }
+  flash_lite: {
+   ~#tier: 1
+   role: "high-volume and mechanical hygiene"
+   use_for: [
+    "spw-lint and syntax profile audits",
+    "fuzz-watcher test-run reporting",
+    "hole and card slot population",
+    "wip.spw cache and status drift checks",
+   ]
+  }
+  flash: {
+   ~#tier: 2
+   role: "bounded code execution and codebase scouting"
+   use_for: [
+    "research surveys and symbol call-site maps",
+    "well-specified plumbing and refactors (e.g., eventPolicy sweeps, memo decoupling)",
+    "unit tests and plan-sweep updates",
+    "assembling grounded architecture briefs before frontier calls",
+   ]
+  }
+  coordinator: {
+   ~#tier: 3
+   ~#reasoning: "medium"
+   role: "session lead and synthesis"
+   use_for: [
+    "PLAN.md and wip.spw authoring",
+    "multi-agent dispatch and hot-file coordination",
+    "mid-complexity LSP and CLI features",
+    "diff synthesis before Touch ID gate",
+    "/compact between episodes to keep context lean",
+   ]
+  }
+  pro: {
+   ~#tier: 4
+   ~#reasoning: "frontier"
+   ~#protocol: "^primed_scrutiny"
+   role: "irreducible kernel, grammar, and semantic design"
+   rule: "always primed with a Stage-1 flash brief (^primed_scrutiny) rather than ungrounded repo-wide prompts"
+   use_for: [
+    "ambiguous Seed kernel grammar and port invariants (packages/spw-seed)",
+    "corpus reading-drift trade-offs",
+    "? and ^ lane semantic trials",
+   ]
+  }
  }
 }
 
@@ -96,21 +165,25 @@
  types: [
   {
    name: "fuzz-watcher"
+   model: "flash_lite"
    trigger: "after any implementation agent completes"
    prompt: "Run `npm run fuzz:stabilize` and report pass/fail. If fail, identify which test broke and which agent's changes caused it."
   },
   {
    name: "spw-lint"
+   model: "flash_lite"
    trigger: "after any .spw file changes"
    prompt: "Run `npm run lint:spw` on changed .spw files. Report parse errors."
   },
   {
    name: "plan-sweep"
+   model: "flash"
    trigger: "after implementation agents merge"
    prompt: "Run the spw-plan-maintenance skill. Check whether merged changes satisfy or invalidate assumptions in dependent plans. Update wip.spw caches."
   },
   {
    name: "cross-plan-verify"
+   model: "flash"
    trigger: "on demand"
    prompt: "Read all plans that depend on <slug>. Check whether the latest commit's changes satisfy or break any documented dependency edges, open questions, or hot file assumptions."
   },
