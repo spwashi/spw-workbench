@@ -119,6 +119,8 @@ create a missing target. Each run records `vim.b.spw_nav_path` (`lsp` | `lua`),
 | `:SpwCodeAction` | Local Spw code actions under cursor |
 | `:SpwForm` | Inspect live brace geometry and resonance (`spw/geometry`) |
 | `:SpwStack` | Inspect the live surface profile (`spw/surfaceProfile`) |
+| `:SpwParticleField` / `:SpwKinematics` | Read particle bindings or scene motion in a highlighted Spw scratch buffer |
+| `:SpwManageCache` | Inspect retention, pin a document, clear its caches, or reindex the workspace |
 | `:SpwCache` | Inspect LSP session cache reflection; Neovim adds no client probe cache |
 | `:SpwRename` | Rename the symbol at the caret through standard LSP Rename |
 | `:SpwRefactorPlan [kind:from=to]` | Open a plan-only corpus refactor through the canonical CLI |

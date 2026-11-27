@@ -110,10 +110,23 @@ async function parsedAnchorLines(targetPath: string): Promise<AnchorLines> {
     const text = await fs.readFile(targetPath, 'utf8').catch(() => null)
     if (text === null) return NO_ANCHORS
 
-    const ast = parse(text).ast
+    const ast = parse(text, { eventPolicy: 'none', path: targetPath }).ast
     const lines = ast ? linesFromAst(ast) : NO_ANCHORS
     remember(targetPath, { mtimeMs: stat.mtimeMs, size: stat.size, lines })
     return lines
+}
+
+export function getAnchorCacheStats(): { size: number; capacity: number } {
+    return { size: parsedByPath.size, capacity: PARSED_CAPACITY }
+}
+
+export function clearAnchorCache(targetPath?: string): number {
+    if (targetPath) {
+        return parsedByPath.delete(targetPath) ? 1 : 0
+    }
+    const count = parsedByPath.size
+    parsedByPath.clear()
+    return count
 }
 
 /**

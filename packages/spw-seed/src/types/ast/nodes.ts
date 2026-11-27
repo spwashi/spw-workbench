@@ -331,6 +331,8 @@ export interface ParameterNode extends ASTNode {
  */
 export interface ParticleNode extends ASTNode {
   type: 'Particle'
+  /** Optional tightly coupled stance sigil preceding `#` (`$#:lens`, `=#:claim`, `@#>anchor`). */
+  stance?: Token<'OPERATOR'>
   token: Token<'PARTICLE'>
   /** Postfix aim: `>` deixis (points), `:` case (classifies), `!` mood (asserts). */
   aim: '>' | ':' | '!'

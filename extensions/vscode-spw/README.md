@@ -16,6 +16,10 @@ The steps come from `docs/learn/quest.spw`, the same file `spw quest` and spw.qu
 
 | Command palette | Question | Source / effect |
 |---|---|---|
+| **Spw: Inspect Particle Field** | Which particles bind together in this draft? | Current buffer, read-only Spw card |
+| **Spw: Inspect Indexed Particle Ecology** | Which lenses and focuses recur across tracked documents? | LSP document index, read-only Spw card |
+| **Spw: Inspect Scene Kinematics** | What movement does this draft encode? | Current buffer, read-only Spw card |
+| **Spw: Manage Language Server Cache** | Which documents should the server retain or refresh? | Explicit cache action and updated reflection |
 | **Spw: Inspect Form** | What brace geometry, nesting, and operator resonance does this live surface carry? | LSP live document, read-only; reports VS Code probe-cache hit/miss state |
 | **Spw: Inspect Surface Stack** | Which syntax/profile/flow layers describe this live surface? | LSP live document, read-only |
 | **Spw: Inspect Cache** | What belongs to the editor TTL cache versus LSP session attention? | Local cache receipt + LSP reflection, read-only |

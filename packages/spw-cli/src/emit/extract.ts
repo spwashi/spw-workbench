@@ -32,6 +32,7 @@ export function extractEmitDocument(
 ): EmitDocument {
   const traits: Record<string, string> = {}
   const slots: Record<string, string> = {}
+  const saysList: string[] = []
   const includes: string[] = []
   const lenses: string[] = []
   const facets: string[] = []
@@ -77,8 +78,15 @@ export function extractEmitDocument(
 
     if (m.groups.trait || key.startsWith('#') || isTraitKey(key)) {
       traits[key.replace(/^#/, '')] = val
+    } else if (m.groups.star && normalizeSlotKey(key) === 'says') {
+      saysList.push(val)
+      slots.says = saysList.join('\n\n')
+    } else if (normalizeSlotKey(key) === 'says') {
+      saysList.push(val)
+      slots.says = saysList.join('\n\n')
     } else if (isSlotKey(key) || m.groups.star) {
-      slots[normalizeSlotKey(key)] = val
+      const norm = normalizeSlotKey(key)
+      slots[norm] = m.groups.star && slots[norm] ? `${slots[norm]}\n\n${val}` : val
     } else if (TRAIT_KEYS.has(key)) {
       traits[key] = val
     } else if (SLOT_KEYS.has(key)) {
@@ -122,6 +130,7 @@ export function extractEmitDocument(
     dims,
     traits,
     slots,
+    ...(saysList.length > 0 ? { says: saysList } : {}),
     includes: unique(includes),
     optics: {
       lenses: unique(lenses),

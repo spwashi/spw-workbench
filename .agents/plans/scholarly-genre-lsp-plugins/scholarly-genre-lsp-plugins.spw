@@ -1,0 +1,72 @@
+# Constructive Genre Ecology & Scholarly Tooling Specification
+#
+# Grounding creative-scientist workflows in the historical evolution of records,
+# representational disclosure, interactive retention planes, and attention-as-byproduct.
+
+#>scholarly_genre_lsp_plugins
+#:spec #!publication_ecology
+#:layer #!pragmatics
+
+^seed[Spw.Scholarly.GenreEcology v:0.1 @profile:Spw.b @intent:constructive_publication_and_tooling]
+
+^["publication_lineage"]{
+ # Across human record history, genres are temporal & epistemic contracts with a reader:
+ tablet_ledger: .{
+  historical_form = "cuneiform tally / inventory tablet"
+  spw_genre = #canon_registry
+  promise = "closed vocabulary, accountable quantities, stable anchors"
+  required = [#anchor, #typed_entries]
+ }[reg=facet]
+
+ lab_notebook: .{
+  historical_form = "dated bench book / ships log (Boyle, Faraday)"
+  spw_genre = #journal_entry
+  promise = "append-only dated observation; superseded by new entries rather than rewritten"
+  required = [#dated_entry, #append_only, #supersedes_not_edits]
+ }[reg=facet]
+
+ republic_of_letters: .{
+  historical_form = "correspondence / Philosophical Transactions / preprint"
+  spw_genre = #inquiry_probe
+  promise = "explicit question, pre-reveal expectation, executable probe, negative control"
+  required = [#wonder_question, #hypothesis_or_expect, #probe, #unblocks]
+ }[reg=facet]
+
+ living_codex: .{
+  historical_form = "annotated codex / field guide / monograph"
+  spw_genre = #living_synthesis
+  promise = "explicit claim rung (#!settled..#!speculative), sourced quantities, adversarial receipts"
+  required = [#epistemic_claims, #source_citations, #provenance_receipts]
+ }[reg=facet]
+
+ offprint_card: .{
+  historical_form = "index slip / library catalog card (Otlet, Linnaeus) / specimen label"
+  spw_genre = #intermediate_card
+  promise = "loss-aware disclosure of a durable product without renaming its identity"
+  required = [#producer_schema, #parseable_card, #declared_omissions]
+ }[reg=facet]
+}
+
+^["attention_law"]{
+ #:claim #!settled
+ ~#principle: "Attention is an observed byproduct of epistemic care and structural utility, never the objective function."
+ ~#identity_wall: "Session dwell, visit concentration, and resonance rank schedule thrift and reflection; they never enter irRefKey or elevate an unsourced claim."
+ ~#anti_echo: "Editors show glyphs and honesty diagnostics first, one contextual answer per hover second, and read-only parseable card instruments on demand."
+}
+
+^["interactive_cache_planes"]{
+ editor_probe_cache: .{ clock = #wall_ttl, actions = #[inspect, clear] }[reg=facet]
+ lsp_session_reflection: .{ clock = #request_epoch, actions = #[inspect, warm_workspace, evict_uri, pin_hot, clear_trials] }[reg=facet]
+ runtime_cache: .{ clock = #session_beat_and_bank, actions = #[inspect, clear_trials] }[reg=facet]
+ corpus_memo: .{ clock = #mtime_size_fingerprint, actions = #[inspect, clear_graph, warm_workspace] }[reg=facet]
+}
+
+#>wonder_scholarly_genre_1
+?["Does surfacing pre-reveal ~#expect alongside ungrounded-number hints raise citation completeness without adding visual noise?"]{
+ #:depth #!computational
+ ~#hypothesis: "Hinting only when a #!settled or #!measured claim embeds bare numbers without source:/reads: keeps healthy prose clean while catching silent overclaiming."
+ ~#expect: "Zero spw-epistemic hints on .spw/caches/tree/spw/inspection-and-ir.spw; >=1 hint on a synthetic settled claim carrying an unsourced measurement."
+ ~#unblocks: "editor-reading-hierarchy honesty tier and caches-living-tree extension gate ergonomics"
+ !probe{ "Run inspectGenreEcology across a sourced living-tree leaf, an append-only journal entry, an inquiry probe, and an unsourced control." }
+ $%[genre.grounding_ratio, genre.ungrounded_claims, genre.inquiry_completeness]
+}

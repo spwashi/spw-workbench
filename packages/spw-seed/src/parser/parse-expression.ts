@@ -9,6 +9,12 @@ import type { ParseOutput } from './output'
 import { DEFAULT_OPTIONS, retainsParseEvent } from '../types'
 import { lex, resolveLexProfile } from '../lexer'
 import { createTokenStream, current, describeStop, getPosition, readStop, skipWhitespace } from '../combinators'
+import {
+  applyDialectPreprocess,
+  isDialectId,
+  resolveSurfaceProfile,
+  type DialectId,
+} from '../dialect'
 import { sequenceNode } from '../grammar'
 import { proseNode } from '../grammar/prose'
 import { buildParseCompletenessReceipt } from './completeness'
@@ -41,8 +47,35 @@ export function parseExpression(
     if (retainsParseEvent(opts.eventPolicy, event)) events.push(event)
   }
 
+  let preparedInput = input
+  let dialect: string | undefined
+  let dialectSource: string | undefined
+  let dialectPreprocessed = false
+
+  if (opts.autoDialect !== false || opts.dialect || opts.path) {
+    const explicit = opts.dialect && isDialectId(opts.dialect)
+      ? (opts.dialect as DialectId)
+      : undefined
+    const stack = resolveSurfaceProfile(input, { dialect: explicit, path: opts.path })
+    dialect = stack.dialect
+    dialectSource = stack.dialectSource
+    if (!opts.contextMode || options.contextMode === undefined) opts.contextMode = stack.contextMode
+    if (!opts.lexProfile) {
+      opts.lexProfile = stack.lex === 'prose' || stack.metasyntax.unknownAsText
+        ? 'prose'
+        : stack.lex
+    }
+    if (stack.metasyntax.newlineAsSpace) {
+      const next = applyDialectPreprocess(input, stack.dialect, true)
+      if (next !== input) {
+        preparedInput = next
+        dialectPreprocessed = true
+      }
+    }
+  }
+
   const lexProfile = resolveLexProfile(opts.lexProfile)
-  const lexed = lex(input, { profile: lexProfile, eventPolicy: 'none' })
+  const lexed = lex(preparedInput, { profile: lexProfile, eventPolicy: 'none' })
   const { tokens, gaps } = lexed
   generatedEvents += lexed.eventCounts.generated
 
@@ -128,7 +161,7 @@ export function parseExpression(
   }
 
   const completeness = buildParseCompletenessReceipt({
-    source: input,
+    source: preparedInput,
     tokens,
     expectedRootKind: 'Expression',
     actualRoot: ast,
@@ -152,5 +185,8 @@ export function parseExpression(
     error,
     duration,
     lexProfile: lexProfile.id,
+    dialect,
+    dialectSource,
+    dialectPreprocessed,
   }
 }

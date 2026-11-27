@@ -51,6 +51,7 @@ import { formatCorpusProductSpw } from '@spwashi/spw-seed'
 import { runSpacingInspection } from './inspect-spacing'
 import { runSourceInspection } from './inspect-source'
 import { runKinematicsInspection } from './inspect-kinematics'
+import { runParticlesInspection } from './inspect-particles'
 import { parseInspectArgs, type InspectArgs } from './inspect-args'
 import { readStdin } from './stdio'
 import { resolveCliInput } from './workspace'
@@ -68,6 +69,7 @@ export function printInspectHelp(): void {
       'spw inspect source <file.spw>|--stdin|--text <source> [--through tokens|structure|trace]',
       'spw inspect spacing <file.spw>|--stdin|--text <source> [--events diagnostics] [--spw|--json]',
       'spw inspect kinematics <file.spw>|--stdin|--text <source> [--spw|--json]  (alias: scene)',
+      'spw inspect particles [file|dir...]|--stdin|--text <s> [--spw|--json]     (alias: lattice)',
       'spw inspect corpus [roots...]',
       'spw inspect compose \'<file>@"appendix.spw"?\'',
       'spw inspect compose \'!{ do } ~<consequence>\'',
@@ -88,6 +90,7 @@ export function printInspectHelp(): void {
           'source    produce tokens → structure → trace progressively',
           'spacing   classify exact lexical gaps and tight identifier segments',
           'kinematics measure semantic inertia, velocity, regime, and X/Midjourney readiness',
+          'particles analyze ⟨stance⟩#⟨aim⟩name runs, couplets, hazards, Shannon bits, and PMI lift',
           'Theory: docs/theory/spw/cache-field.spw · composition-forms',
         ],
       },
@@ -233,6 +236,26 @@ export async function runSpwInspectCli(argv: string[] = process.argv): Promise<v
       })
       break
     }
+    case 'particles': {
+      if (args.stdin || args.text !== undefined) {
+        const input = await resolveInspectionInput(args, 'particles')
+        if (!input) break
+        await runParticlesInspection({
+          ...input,
+          json: args.json,
+          showSpw: args.showSpw,
+          limit: args.limit,
+        })
+      } else {
+        await runParticlesInspection({
+          targets: args.targets,
+          json: args.json,
+          showSpw: args.showSpw,
+          limit: args.limit,
+        })
+      }
+      break
+    }
     default:
       printInspectHelp()
       process.exitCode = 1
@@ -241,7 +264,7 @@ export async function runSpwInspectCli(argv: string[] = process.argv): Promise<v
 
 async function resolveInspectionInput(
   args: InspectArgs,
-  mode: 'source' | 'spacing' | 'kinematics',
+  mode: 'source' | 'spacing' | 'kinematics' | 'particles',
 ): Promise<{ file: string; source?: string } | null> {
   if (args.stdin) return { file: '<stdin>', source: await readStdin() }
   if (args.text !== undefined) return { file: '<text>', source: args.text }

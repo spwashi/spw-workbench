@@ -347,6 +347,37 @@ function isInlineWhitespace(token: Token | undefined): boolean {
   return token?.type === 'WHITESPACE' && !token.value.includes('\n')
 }
 
+/** `@root#anchor` (p8 root+fragment citation without an intermediate slash). */
+function rootAnchorHits(tokens: readonly Token[], ctx: ReadContext): SpwSelectorHit[] {
+  const hits: SpwSelectorHit[] = []
+  for (let i = 0; i + 3 < tokens.length; i += 1) {
+    const atTok = tokens[i]
+    const rootTok = tokens[i + 1]
+    const hashTok = tokens[i + 2]
+    const anchorTok = tokens[i + 3]
+    if (!atTok || !rootTok || !hashTok || !anchorTok) continue
+    if (atTok.type !== 'OPERATOR' || atTok.kind !== '@') continue
+    if (rootTok.type !== 'IDENTIFIER' || !ROOT_NAME.test(rootTok.value)) continue
+    if (atTok.span.end.offset !== rootTok.span.start.offset) continue
+    if (hashTok.type !== 'OPERATOR' || hashTok.kind !== '#') continue
+    if (rootTok.span.end.offset !== hashTok.span.start.offset) continue
+    if (anchorTok.type !== 'IDENTIFIER') continue
+    if (hashTok.span.end.offset !== anchorTok.span.start.offset) continue
+
+    const start = ctx.at.start(atTok.span.start.offset)
+    const end = ctx.at.end(anchorTok.span.end.offset)
+    if (end <= start) continue
+    hits.push({
+      kind: 'rootRef',
+      raw: ctx.source.slice(start, end),
+      root: rootTok.value,
+      target: `#${anchorTok.value}`,
+      span: buildSpan(ctx.lineOffsets, start, end),
+    })
+  }
+  return hits
+}
+
 /** `~<label>"path"` — the operator, a one-line capsule, then a string. */
 function labeledPathHits(tokens: readonly Token[], ctx: ReadContext): SpwSelectorHit[] {
   const hits: SpwSelectorHit[] = []
@@ -486,7 +517,7 @@ function withOperatorEnvelopeExpandedSpans(source: string, hits: SpwSelectorHit[
 
 function parseQuietly(source: string): ParseOutput | null {
   try {
-    return parse(source)
+    return parse(source, { eventPolicy: 'none' })
   } catch {
     return null
   }
@@ -512,6 +543,9 @@ export function selectPathRefs(source: string, parsed?: ParseOutput | null): Spw
     if (hit) hits.push(hit)
   }
   for (const hit of labeledPathHits(output.tokens, ctx)) {
+    if (!hits.some((known) => overlaps(spanRange(known), spanRange(hit)))) hits.push(hit)
+  }
+  for (const hit of rootAnchorHits(output.tokens, ctx)) {
     if (!hits.some((known) => overlaps(spanRange(known), spanRange(hit)))) hits.push(hit)
   }
 

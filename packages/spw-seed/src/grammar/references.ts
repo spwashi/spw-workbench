@@ -476,13 +476,32 @@ export const pathRefNode: Parser<PathRefNode> = named('pathRef',
 /**
  * Annotation node: ~#name or ~#name: value
  */
+const PARTICLE_STANCE_SIGILS = new Set(['~', '$', '=', '@', '?', '^', '!', '&', '*', '%'])
+
 /**
- * Particle: `#⟨aim⟩name` — `#>anchor` (deixis), `#:layer` (case).
- * The token arrives pre-fused from the lexer; this node splits aim and name
- * and carries spans so the particle is addressable (fragments resolve to it).
+ * Particle: `⟨stance⟩?#⟨aim⟩name` — `#>anchor` (deixis), `#:layer` (case), `$#:lens` (stance-coupled).
+ * The `#⟨aim⟩name` token arrives pre-fused from the lexer; when a stance operator is
+ * written tight against it (`end.offset === start.offset`), it binds onto `stance`
+ * rather than splitting into an orphan prefix operation.
  */
 export const particleNode: Parser<ParticleNode> = named('particle',
   function* particleParser(stream, depth) {
+    const first = current(stream)
+    const second = peek(stream, 1)
+    let stanceToken: Token<'OPERATOR'> | undefined
+    let consumed = 0
+
+    if (
+      first.type === 'OPERATOR'
+      && PARTICLE_STANCE_SIGILS.has(first.value)
+      && second?.type === 'PARTICLE'
+      && first.span.end.offset === second.span.start.offset
+    ) {
+      stanceToken = first as Token<'OPERATOR'>
+      advance(stream)
+      consumed += 1
+    }
+
     const partGen = particle(stream, depth + 1)
     let partStep = partGen.next()
     while (!partStep.done) {
@@ -494,6 +513,7 @@ export const particleNode: Parser<ParticleNode> = named('particle',
       return { success: false, consumed: 0, error: partStep.value.error }
     }
 
+    consumed += partStep.value.consumed
     const partToken = partStep.value.value! as Token<'PARTICLE'>
     const aim = partToken.value.charAt(1) as ParticleNode['aim']
     const nameToken: Token<'IDENTIFIER'> = {
@@ -501,16 +521,20 @@ export const particleNode: Parser<ParticleNode> = named('particle',
       value: partToken.value.slice(2),
       span: partToken.span,
     }
+    const span = stanceToken
+      ? { start: stanceToken.span.start, end: partToken.span.end }
+      : partToken.span
 
     return {
       success: true,
-      consumed: partStep.value.consumed,
+      consumed,
       value: {
         type: 'Particle' as const,
+        ...(stanceToken ? { stance: stanceToken } : {}),
         token: partToken,
         aim,
         name: nameToken,
-        span: partToken.span,
+        span,
       },
     }
   }

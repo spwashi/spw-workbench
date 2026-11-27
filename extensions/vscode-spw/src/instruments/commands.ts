@@ -84,7 +84,51 @@ export function registerSpwInstrumentCommands(
   requests: SpwCustomRequestClient,
   probeCache?: ProbeCache,
 ): vscode.Disposable[] {
+  const cards = new Map<string, string>()
+  const changed = new vscode.EventEmitter<vscode.Uri>()
+  async function showCard(name: string, source: vscode.Uri, content: string) {
+    const uri = vscode.Uri.from({ scheme: 'spw-card', path: '/' + name + '.spw', query: source.toString() })
+    cards.set(uri.toString(), content)
+    changed.fire(uri)
+    const doc = await vscode.workspace.openTextDocument(uri)
+    await vscode.window.showTextDocument(doc, { preview: true, viewColumn: vscode.ViewColumn.Beside })
+  }
+
   return [
+    changed,
+    vscode.workspace.registerTextDocumentContentProvider('spw-card', {
+      onDidChange: changed.event,
+      provideTextDocumentContent: uri => cards.get(uri.toString()) ?? '',
+    }),
+    vscode.workspace.onDidCloseTextDocument(doc => cards.delete(doc.uri.toString())),
+    ...(['particleField', 'kinematics', 'particleEcology'] as const).map(probe =>
+      vscode.commands.registerCommand('spw.' + probe, async () => {
+        const editor = activeSpwEditor()
+        if (!editor) return
+        const uri = editor.document.uri
+        const card = await client.sendRequest<{ dualReadSpw: string }>('spw/' + probe, {
+          uri: uri.toString(), text: probe === 'particleEcology' ? undefined : editor.document.getText(),
+        })
+        await showCard(probe, uri, card.dualReadSpw)
+      }),
+    ),
+    vscode.commands.registerCommand('spw.manageCache', async () => {
+      const editor = activeSpwEditor()
+      if (!editor) return
+      const uri = editor.document.uri
+      const choice = await vscode.window.showQuickPick([
+        { label: 'Inspect cache', action: 'inspect' },
+        { label: 'Reindex workspace', action: 'warm_workspace' },
+        { label: 'Pin current document', action: 'pin_hot' },
+        { label: 'Clear current document caches', action: 'evict_uri' },
+      ], { placeHolder: 'Choose a language server cache action' })
+      if (!choice) return
+      const result = await client.sendRequest<{ ok: boolean; detail: string; reflection: { dualReadSpw: string } }>(
+        'spw/cacheAction', { action: choice.action, uri: uri.toString() },
+      )
+      if (!result.ok) void vscode.window.showWarningMessage(result.detail)
+      await showCard('cache', uri, result.reflection.dualReadSpw)
+    }),
     vscode.commands.registerCommand('spw.inspectGeometry', async () => {
       const editor = activeSpwEditor()
       if (!editor) return

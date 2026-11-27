@@ -99,6 +99,22 @@ const EXPECT = [
   [19, 'unterminated string', { has: ['string.quoted.double.spw'] }],
   [20, 'still a comment', { has: ['comment.line.hash.spw'], not: ['string'] }],
   [21, '!=', { has: ['keyword.operator.comparison.spw'], not: ['keyword.operator.spw.action'], single: true }],
+  // Rule 6 — particle lattice, appositions, intermediate schemas, pointers, units, @root#anchor, episodes.
+  [22, '#>particle-anchor', { has: ['entity.name.tag.annotation.anchor.spw'], single: true }],
+  [22, '#:claim-lens', { has: ['entity.name.tag.annotation.lens.spw'], single: true }],
+  [22, '#!settled-focus', { has: ['entity.name.tag.annotation.intent.spw'], single: true }],
+  [22, '~#lens', { has: ['entity.name.tag.annotation.apposition.spw'], single: true }],
+  [22, 'evidence base', { has: ['string.unquoted.reading.spw'], not: ['keyword'], single: true }],
+  [22, '$#stance-tag', { has: ['meta.particle.stance.spw'] }],
+  [23, 'spw.particles/1', { has: ['entity.name.type.schema.spw'], single: true }],
+  [23, '@bc:8f3a1c2d', { has: ['constant.other.pointer.spw'], single: true }],
+  [23, '-24dB', { has: ['constant.numeric.spw'], single: true }],
+  [23, '280ms', { has: ['constant.numeric.spw'], single: true }],
+  [24, '@spw-seed#particle-anchor', { has: ['entity.name.type.path-ref.spw'], single: true }],
+  [24, '||', { has: ['keyword.operator.connector.spw'], single: true }],
+  [24, '?', { has: ['keyword.operator.spw.wonder'], single: true }],
+  [25, 'episode', { has: ['entity.name.tag.episode.spw'], single: true }],
+  [26, '#================================', { has: ['comment.line.separator.spw'], single: true }],
 ]
 
 const failures = []

@@ -62,6 +62,36 @@ export type DomainPackId =
   | 'materials'
   | 'canon'
 
+export type DialectGeometry =
+  | 'block'
+  | 'line'
+  | 'machine'
+  | 'executable'
+  | 'query'
+  | 'flow'
+  | 'plan'
+  | 'template'
+
+export type DialectBoundaryMode = 'newline' | 'space' | 'stream' | 'schedule'
+
+export type DialectProseGround = 'capsule' | 'stream' | 'strict'
+
+/**
+ * Structural rendering & interpretation envelope for a dialect.
+ * Names only parse/projection physics (boundary, contextMode, proseGround,
+ * default product depth, event policy, deterministic cache-key axes).
+ */
+export interface DialectEnvelope {
+  id: DialectId
+  geometry: DialectGeometry
+  boundary: DialectBoundaryMode
+  contextMode: 'low' | 'high'
+  proseGround: DialectProseGround
+  defaultDepth: 'tokens' | 'structure' | 'trace'
+  defaultEventPolicy: 'none' | 'diagnostics' | 'trace'
+  cacheKeyAxes: readonly ('content' | 'dialect' | 'contextMode')[]
+}
+
 /**
  * Multi-axis profile stack for one surface.
  * Resolve once; consume from parse, format, review, LSP, pulse.
@@ -80,6 +110,8 @@ export interface SurfaceProfileStack {
   contextMode: 'low' | 'high'
   /** Metasyntax flags enabled for this stack */
   metasyntax: MetasyntaxFlags
+  /** Rendering and interpretation physics for this dialect */
+  envelope: DialectEnvelope
 }
 
 export interface MetasyntaxFlags {

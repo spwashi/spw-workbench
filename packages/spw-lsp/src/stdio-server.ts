@@ -33,7 +33,12 @@ import {
   workspaceManifestV1 as _workspaceManifestV1,
   workspaceTemperature as _workspaceTemperature,
 } from './handlers/workspace'
-import { cacheReflection as _cacheReflection } from './handlers/cache-reflection'
+import {
+  buildRichCacheReflection as _buildRichCacheReflection,
+  commandToCacheAction,
+  executeCacheAction as _executeCacheAction,
+  LSP_CACHE_COMMANDS,
+} from './handlers/cache-actions'
 import {
   buildReferenceGraph as _buildReferenceGraph,
   invalidateReferenceGraph,
@@ -180,6 +185,8 @@ function getDeps(): HandlerDeps {
     refreshCodeLenses,
     log,
     trialRunSpw,
+    getRuntimeTrialCacheStats: () => ctx.getRuntimeTrialCacheStats(),
+    clearRuntimeTrialCache: (uri?: string) => ctx.clearRuntimeTrialCache(uri),
     loadObservableState,
     observableState,
     observableStateLoadedAt,
@@ -237,6 +244,7 @@ async function handleRequest(message: JsonRpcRequest): Promise<void> {
             documentSymbolProvider: true,
             workspaceSymbolProvider: true,
             codeActionProvider: true,
+            executeCommandProvider: { commands: [...LSP_CACHE_COMMANDS] },
             completionProvider: { triggerCharacters: ['@', '~', '/', '#', '$', '['] },
             codeLensProvider: { resolveProvider: false },
             documentFormattingProvider: true,
@@ -403,7 +411,25 @@ async function handleRequest(message: JsonRpcRequest): Promise<void> {
       }
 
       case 'spw/cacheReflection': {
-        sendResult(id, _cacheReflection(deps))
+        sendResult(id, await _buildRichCacheReflection(deps))
+        return
+      }
+
+      case 'spw/cacheAction': {
+        sendResult(id, await _executeCacheAction(message.params, deps))
+        return
+      }
+
+      case 'workspace/executeCommand': {
+        const command = String(message.params?.command ?? '')
+        const args = Array.isArray(message.params?.arguments) ? message.params.arguments : []
+        const action = commandToCacheAction(command)
+        if (action) {
+          const uriArg = typeof args[0] === 'string' ? args[0] : args[0]?.uri
+          sendResult(id, await _executeCacheAction({ action, uri: uriArg }, deps))
+          return
+        }
+        sendError(id, -32601, `Unknown command: ${command}`)
         return
       }
 
@@ -427,7 +453,10 @@ async function handleRequest(message: JsonRpcRequest): Promise<void> {
       case 'spw/channelPolicy':
       case 'spw/flowProtocol':
       case 'spw/geometricResonance':
-      case 'spw/probeMeasure': {
+      case 'spw/probeMeasure':
+      case 'spw/kinematics':
+      case 'spw/particleField':
+      case 'spw/particleEcology': {
         const probe = handleSpwProbe(message.method, message.params, deps)
         sendResult(id, await Promise.resolve(probe))
         return

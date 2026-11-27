@@ -61,13 +61,44 @@ describe('applyDialectPreprocess', () => {
     expect(out.trim()).toBe('a b c')
   })
 
+  it('preserves literal spacing and comment markers across quoted lines', () => {
+    const literal = '"first  line\n// second\n# third"'
+    expect(applyDialectPreprocess('a\n' + literal + ' // note\nb', 'Spw.q', true))
+      .toBe('a ' + literal + ' b\n')
+  })
+
   it('leaves Spw.b unchanged', () => {
     const s = 'a\nb\n'
     expect(applyDialectPreprocess(s, 'Spw.b', false)).toBe(s)
   })
+
+  it('strips # and // comments outside quotes before collapsing newlines in Spw.q / Spw.l', () => {
+    const src = [
+      '# Query for settled claims',
+      '#:dialect Spw.q',
+      '{ sigil: "!", note: "# inside string" } // trailing note',
+    ].join('\n')
+    const out = applyDialectPreprocess(src, 'Spw.q', true)
+    expect(out.trim()).toBe('#:dialect Spw.q { sigil: "!", note: "# inside string" }')
+  })
 })
 
 describe('resolveSurfaceProfile', () => {
+  it('exposes dialect rendering/interpretation envelopes across contexts', () => {
+    const lineStack = resolveSurfaceProfile('@dialect:Spw.l\n', {})
+    expect(lineStack.envelope).toMatchObject({
+      geometry: 'line',
+      boundary: 'space',
+      contextMode: 'high',
+      proseGround: 'capsule',
+    })
+    const hotStack = resolveSurfaceProfile('@dialect:Spw.x\n', {})
+    expect(hotStack.envelope).toMatchObject({
+      geometry: 'executable',
+      proseGround: 'strict',
+      defaultEventPolicy: 'none',
+    })
+  })
   it('stacks path plan surface with Spw.p when no header', () => {
     const stack = resolveSurfaceProfile('^["intent"]{}', {
       path: '.agents/plans/foo/wip.spw',

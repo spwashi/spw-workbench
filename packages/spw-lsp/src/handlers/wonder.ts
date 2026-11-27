@@ -22,6 +22,9 @@ export interface WonderBlockSummary {
     depth: string | null
     lens: string | null
     lensForm: LensForm | null
+    hypothesis: string | null
+    expect: string | null
+    unblocks: string | null
     probe: string | null
     metrics: string[]
     neighbor: string | null
@@ -210,11 +213,18 @@ export function parseWonderBlock(lines: string[], startLine: number, tokensOf: T
     const bodyText = body.text
     const depthLine = bodyText.split('\n').find((entry) => entry.includes('#:depth'))
     const lens = readLens(tokens, body, lines)
+    const readNamedDatum = (field: string): string | null => {
+        const re = new RegExp(`(?:~#${field}|\\b${field})\\s*[:=]\\s*"([^"]+)"`)
+        return bodyText.match(re)?.[1]?.trim() ?? null
+    }
     return {
         question: header[1],
-        depth: depthLine?.match(/#!([a-z][a-z0-9_]*)/)?.[1] ?? null,
+        depth: depthLine?.match(/#!([a-z][a-z0-9_-]*)/)?.[1] ?? null,
         lens: lens?.lens ?? null,
         lensForm: lens?.form ?? null,
+        hypothesis: readNamedDatum('hypothesis'),
+        expect: readNamedDatum('expect'),
+        unblocks: readNamedDatum('unblocks'),
         probe: bodyText.match(/!probe\{\s*"([^"]+)"/s)?.[1] ?? null,
         metrics: [...bodyText.matchAll(/\$%\[([^\]]+)\]/g)]
             .flatMap((match) => match[1].split(',').map((value) => value.trim()).filter(Boolean)),
@@ -284,6 +294,9 @@ export function hoverWonder(lines: string[], pos: LspPosition, tokensOf: TokensO
             md += `*This lens is a \`// lens:\` comment, which the parser drops; write ${written} to put it in the AST.*\n\n`
         }
     }
+    if (summary.hypothesis) md += `**Hypothesis:** ${summary.hypothesis}\n\n`
+    if (summary.expect) md += `**Expect (pre-reveal):** ${summary.expect}\n\n`
+    if (summary.unblocks) md += `**Unblocks:** \`${summary.unblocks}\`\n\n`
     if (summary.metrics.length > 0) md += `**Metrics:** \`${summary.metrics.join(', ')}\`\n\n`
     if (summary.neighbor) md += `**Neighbor:** \`${summary.neighbor}\`\n\n`
     if (summary.probe) md += `**Probe:** ${summary.probe}\n`

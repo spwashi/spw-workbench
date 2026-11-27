@@ -12,8 +12,20 @@
  *
  * @spw:portable:seed - No DOM or app-specific imports allowed
  */
+import { lex } from '../lexer/lex'
 import type { ASTNode } from '../types/ast'
 import type { ExpressionNode, ParticleNode, SequenceNode } from '../types/ast/nodes'
+import type { Token } from '../types/token'
+
+/** Settled reader names for the three lexed particle aims (directive-lattice 2026-10-12). */
+export const PARTICLE_AIM_NAMES = Object.freeze({
+  '>': 'anchor',
+  ':': 'lens',
+  '!': 'focus',
+} as const)
+
+export type ParticleAimGlyph = keyof typeof PARTICLE_AIM_NAMES
+export type ParticleAimName = (typeof PARTICLE_AIM_NAMES)[ParticleAimGlyph]
 
 export interface ParticleBinding {
   particle: ParticleNode
@@ -120,13 +132,40 @@ export interface ParticleMix {
   case: number
   mood: number
   aspect: number
+  /** `~#name(...)` / `~#(...)` readings — separated from `~#field` aspect so lens readings do not inflate volatility. */
+  reading?: number
 }
 
-const ASPECT_MARK = /~#[A-Za-z_]/g
+function countAspectAndReadingsFromTokens(tokens: readonly Token[]): { aspect: number; reading: number } {
+  let aspect = 0
+  let reading = 0
+  for (const token of tokens) {
+    if (token.type === 'ANNOTATION' && token.value.startsWith('~#')) aspect += 1
+    else if (token.type === 'APPOSITION') reading += 1
+  }
+  return { aspect, reading }
+}
 
-export function particleMix(root: ASTNode | null, source = ''): ParticleMix {
-  const mix: ParticleMix = { deixis: 0, case: 0, mood: 0, aspect: 0 }
-  mix.aspect = (source.match(ASPECT_MARK) ?? []).length
+export function particleMix(
+  root: ASTNode | null,
+  source = '',
+  tokens?: readonly Token[],
+): ParticleMix {
+  const mix: ParticleMix = { deixis: 0, case: 0, mood: 0, aspect: 0, reading: 0 }
+  if (tokens) {
+    const counts = countAspectAndReadingsFromTokens(tokens)
+    mix.aspect = counts.aspect
+    mix.reading = counts.reading
+  } else if (source) {
+    try {
+      const lexed = lex(source, { eventPolicy: 'none' })
+      const counts = countAspectAndReadingsFromTokens(lexed.tokens)
+      mix.aspect = counts.aspect
+      mix.reading = counts.reading
+    } catch {
+      mix.aspect = 0
+    }
+  }
   if (!root) return mix
 
   for (const binding of particleBindings(root)) {

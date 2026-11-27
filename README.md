@@ -65,14 +65,14 @@ Spw is brace-first: operators carry semantic roles and containers carry structur
 
 | Sigil | Role | Sigil | Role |
 |:---:|:--|:---:|:--|
-| `?` | probe | `~` | potential/reference |
-| `@` | perspective/root | `&` | merge |
-| `*` | value/collapse | `^` | frame/integration |
-| `!` | action | `=` | constraint |
-| `%` | measure | `#` | annotation |
-| `.` | ground/access | | |
+| `?` | wonder / question | `~` | potential / reference |
+| `@` | perspective / root | `&` | subject / merge |
+| `*` | value / collapse | `^` | frame / integration |
+| `!` | action | `=` | set / bias |
+| `%` | measure | `#` | schema / annotation |
+| `.` | ground / access | `$` | substrate / selector |
 
-Containers are `<channel>`, `(group)`, `[selection]`, and `{scope}`. Read [the spirit sequence](docs/design/spw/spirit-sequence.spw) for the semantic model.
+Containers are `<concept>`, `(scene)`, `[mode]`, and `{body}`, attaching in any author order after a head word or operation. Read [the spirit sequence](docs/design/spw/spirit-sequence.spw) and [brace physics](.spw/registries/brace-physics.spw) for the semantic model.
 
 ## Gallery
 

@@ -48,7 +48,7 @@ export function* matchParticle(
     kind: aim,
   }
 
-  yield {
+  if (state.trace !== false) yield {
     type: 'token',
     rule: 'particle',
     position: start,

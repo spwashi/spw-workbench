@@ -101,6 +101,18 @@ function buildExclusionMask(text: string): Uint8Array {
       }
     } else if (ch === '/' && text[i + 1] === '/') {
       while (i < text.length && text[i] !== '\n') mask[i++] = 1
+    } else if (
+      ch === '#'
+      && (
+        text[i + 1] === ' '
+        || text[i + 1] === '\t'
+        || text[i + 1] === '\n'
+        || text[i + 1] === '\r'
+        || i + 1 === text.length
+        || ((i === 0 || text[i - 1] === '\n') && (text[i + 1] === '=' || text[i + 1] === '-' || text[i + 1] === '─'))
+      )
+    ) {
+      while (i < text.length && text[i] !== '\n') mask[i++] = 1
     } else {
       i++
     }
@@ -121,7 +133,7 @@ function buildCompoundMask(text: string, excl: Uint8Array): { mask: Uint8Array; 
   const tildeHash: vscode.Range[] = []
   const expSlot: vscode.Range[] = []
 
-  const thRe = /~#[a-zA-Z_]\w*:?/g
+  const thRe = /~#[a-zA-Z_][\w-]*:?/g
   let m: RegExpExecArray | null
   while ((m = thRe.exec(text)) !== null) {
     if (excl[m.index]) continue
@@ -284,7 +296,7 @@ export function registerSurfaceDecorations(
         pathRanges.push({ range: rangeOf(doc, m.index, m[0].length), hoverMessage: 'Spw path ref' })
         for (let k = m.index; k < m.index + m[0].length; k++) pathRefOffsets.add(k)
       }
-      const rootRe = /@[A-Za-z_][\w-]*(?:\/[^\s"'`)\]},;]+)*/g
+      const rootRe = /@(?!bc:[0-9a-fA-F]{6})[A-Za-z_][\w-]*(?:\/[^\s"'`)\]},;]+|#[A-Za-z_][\w-]*)*/g
       while ((m = rootRe.exec(text)) !== null) {
         if (excl[m.index]) continue
         pathRanges.push({ range: rangeOf(doc, m.index, m[0].length), hoverMessage: 'Spw @root ref' })
@@ -295,7 +307,7 @@ export function registerSurfaceDecorations(
     // ── Annotations ──
     const annotRanges = { promptRoot: [] as vscode.DecorationOptions[], intent: [], lens: [], anchor: [], topic: [] } as Record<string, vscode.DecorationOptions[]>
     if (cfg.highlightAnnotations) {
-      const re = /(?:(##>)|(#!)|(#:)|(#>)|(#[a-zA-Z_]\w*))/g
+      const re = /(?:(##>[a-zA-Z_][\w-]*|##>)|(#![a-zA-Z_][\w-]*|#!)|(#:[a-zA-Z_][\w-]*|#:)|(#>[a-zA-Z_][\w-]*|#>)|(#[a-zA-Z_][\w-]*))/g
       let m: RegExpExecArray | null
       while ((m = re.exec(text)) !== null) {
         if (excl[m.index] || compMask[m.index]) continue

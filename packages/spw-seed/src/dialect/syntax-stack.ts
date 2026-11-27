@@ -5,7 +5,11 @@
 import { detectDialect } from './detect'
 import {
   DEFAULT_DIALECT,
+  type DialectBoundaryMode,
+  type DialectEnvelope,
+  type DialectGeometry,
   type DialectId,
+  type DialectProseGround,
   type DialectSource,
   type DomainPackId,
   type FormatProfileId,
@@ -15,6 +19,95 @@ import {
   type ReviewProfileId,
   type SurfaceProfileStack,
 } from './types'
+
+const CACHE_AXES = ['content', 'dialect', 'contextMode'] as const
+
+export const DIALECT_ENVELOPES: Readonly<Record<DialectId, DialectEnvelope>> = {
+  'Spw.b': {
+    id: 'Spw.b',
+    geometry: 'block',
+    boundary: 'newline',
+    contextMode: 'low',
+    proseGround: 'capsule',
+    defaultDepth: 'structure',
+    defaultEventPolicy: 'diagnostics',
+    cacheKeyAxes: CACHE_AXES,
+  },
+  'Spw.l': {
+    id: 'Spw.l',
+    geometry: 'line',
+    boundary: 'space',
+    contextMode: 'high',
+    proseGround: 'capsule',
+    defaultDepth: 'structure',
+    defaultEventPolicy: 'diagnostics',
+    cacheKeyAxes: CACHE_AXES,
+  },
+  'Spw.m': {
+    id: 'Spw.m',
+    geometry: 'machine',
+    boundary: 'newline',
+    contextMode: 'low',
+    proseGround: 'strict',
+    defaultDepth: 'structure',
+    defaultEventPolicy: 'none',
+    cacheKeyAxes: CACHE_AXES,
+  },
+  'Spw.x': {
+    id: 'Spw.x',
+    geometry: 'executable',
+    boundary: 'newline',
+    contextMode: 'low',
+    proseGround: 'strict',
+    defaultDepth: 'structure',
+    defaultEventPolicy: 'none',
+    cacheKeyAxes: CACHE_AXES,
+  },
+  'Spw.q': {
+    id: 'Spw.q',
+    geometry: 'query',
+    boundary: 'space',
+    contextMode: 'high',
+    proseGround: 'strict',
+    defaultDepth: 'structure',
+    defaultEventPolicy: 'none',
+    cacheKeyAxes: CACHE_AXES,
+  },
+  'Spw.f': {
+    id: 'Spw.f',
+    geometry: 'flow',
+    boundary: 'schedule',
+    contextMode: 'low',
+    proseGround: 'capsule',
+    defaultDepth: 'structure',
+    defaultEventPolicy: 'diagnostics',
+    cacheKeyAxes: CACHE_AXES,
+  },
+  'Spw.p': {
+    id: 'Spw.p',
+    geometry: 'plan',
+    boundary: 'stream',
+    contextMode: 'low',
+    proseGround: 'stream',
+    defaultDepth: 'structure',
+    defaultEventPolicy: 'diagnostics',
+    cacheKeyAxes: CACHE_AXES,
+  },
+  'Spw.t': {
+    id: 'Spw.t',
+    geometry: 'template',
+    boundary: 'newline',
+    contextMode: 'high',
+    proseGround: 'capsule',
+    defaultDepth: 'structure',
+    defaultEventPolicy: 'diagnostics',
+    cacheKeyAxes: CACHE_AXES,
+  },
+}
+
+export function getDialectEnvelope(id: DialectId): DialectEnvelope {
+  return DIALECT_ENVELOPES[id]
+}
 
 export interface ResolveProfileOptions {
   /** Explicit dialect overrides detection. */
@@ -311,6 +404,7 @@ export function resolveSurfaceProfile(
     domain: options.domain ?? base.domain,
     contextMode: base.contextMode,
     metasyntax: { ...base.metasyntax },
+    envelope: DIALECT_ENVELOPES[dialect],
   }
 }
 

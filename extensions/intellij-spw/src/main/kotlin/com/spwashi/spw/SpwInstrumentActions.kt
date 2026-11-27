@@ -75,6 +75,16 @@ internal class SpwInspectCacheAction : SpwFileInstrumentAction() {
         SpwCliInvocations.cache(consumerRoot, Path.of(file.path))
 }
 
+internal class SpwParticleFieldAction : SpwFileInstrumentAction() {
+    override fun invocation(consumerRoot: Path, file: VirtualFile): SpwCliInvocation =
+        SpwCliInvocations.particleField(consumerRoot, Path.of(file.path))
+}
+
+internal class SpwKinematicsAction : SpwFileInstrumentAction() {
+    override fun invocation(consumerRoot: Path, file: VirtualFile): SpwCliInvocation =
+        SpwCliInvocations.kinematics(consumerRoot, Path.of(file.path))
+}
+
 internal class SpwInspectSourceAction : SpwFileInstrumentAction() {
     override fun invocation(consumerRoot: Path, file: VirtualFile): SpwCliInvocation =
         SpwCliInvocations.inspectSource(consumerRoot, Path.of(file.path))

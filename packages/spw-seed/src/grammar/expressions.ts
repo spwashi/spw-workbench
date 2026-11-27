@@ -544,6 +544,35 @@ export const operationNode: Parser<OperationNode> = named('operation',
           consumed += subjStep.value.consumed
         }
       }
+    } else if (operatorToken.value === '$' && !operatorLabel && !modifiers) {
+      // Substrate introspection over a tightly coupled target: $%[metrics], $^["_"], $#dialect, $~#trait
+      if (
+        operatorToken.span.end.offset === current(stream).span.start.offset
+        && (
+          current(stream).type === 'OPERATOR'
+          || current(stream).type === 'ANNOTATION'
+          || current(stream).type === 'APPOSITION'
+          || current(stream).type === 'CAPSULE_OPEN'
+        )
+      ) {
+        const subjGen = choice<TermNode>(
+          appositionNode,
+          annotationNode,
+          pathRefNode,
+          referenceNode,
+          capsuleNode,
+          operationNode,
+        )(stream, depth + 1)
+        let subjStep = subjGen.next()
+        while (!subjStep.done) {
+          yield subjStep.value
+          subjStep = subjGen.next()
+        }
+        if (subjStep.value.success) {
+          subject = subjStep.value.value!
+          consumed += subjStep.value.consumed
+        }
+      }
     }
 
     // A name written against ? or #, when a frame or body follows it at once:

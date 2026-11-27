@@ -3,18 +3,19 @@
  */
 
 import { readFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import { isAbsolute, resolve } from 'node:path'
 import process from 'node:process'
 import { parseSkimArgs } from './args'
 import { printHelpPage } from './help'
 import type { SkimArgs } from './types'
-import { resolveWorkspacePath, tryDiscoverSpwWorkspace } from './workspace'
+import { resolveCliInput, resolveWorkspacePath, tryDiscoverSpwWorkspace } from './workspace'
 import { meta, metaBlock, renderOutline, skimOutline, sliceLines } from './view'
 
 export async function runSpwSkimCli(argv: string[] = process.argv): Promise<void> {
   const raw = argv.slice(2)
-  const cmd = raw[0] === 'skim' || raw[0] === 'read' ? raw[0] : 'skim'
-  const args = parseSkimArgs(raw[0] === 'skim' || raw[0] === 'read' ? raw.slice(1) : raw)
+  const isVerb = raw[0] === 'skim' || raw[0] === 'read' || raw[0] === 'outline'
+  const cmd = isVerb ? raw[0]! : 'skim'
+  const args = parseSkimArgs(isVerb ? raw.slice(1) : raw)
 
   if (!args.file) {
     printSkimHelp(cmd)
@@ -23,7 +24,11 @@ export async function runSpwSkimCli(argv: string[] = process.argv): Promise<void
   }
 
   const workspace = await tryDiscoverSpwWorkspace()
-  const filePath = workspace ? await resolveWorkspacePath(workspace, args.file) : resolve(args.file)
+  const filePath = isAbsolute(args.file)
+    ? resolve(args.file)
+    : workspace && args.file.startsWith('@')
+      ? await resolveWorkspacePath(workspace, args.file)
+      : await resolveCliInput(args.file)
 
   let source: string
   try {

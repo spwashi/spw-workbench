@@ -109,18 +109,41 @@ export function isDialectId(value: string): value is DialectId {
   return ALLOWED.has(value.toLowerCase())
 }
 
-/**
- * Apply dialect metasyntax preprocess (currently newline-as-space for l/q).
- * Returns possibly rewritten source; original hash identity is caller's concern.
- */
+/** Fold layout in line and query dialects while preserving quoted payloads verbatim. */
 export function applyDialectPreprocess(
   source: string,
   dialect: DialectId,
   newlineAsSpace: boolean,
 ): string {
-  if (!newlineAsSpace) return source
-  if (dialect !== 'Spw.l' && dialect !== 'Spw.q') return source
-  // Preserve # line comments: only collapse newlines outside of full-line comments is hard;
-  // for query/line dialect, collapse all newlines to single spaces (documented tradeoff).
-  return source.replace(/\r\n/g, '\n').replace(/\n+/g, ' ').replace(/[ \t]{2,}/g, ' ').trim() + '\n'
+  if (!newlineAsSpace || (dialect !== 'Spw.l' && dialect !== 'Spw.q')) return source
+  let result = ''
+  let quote = ''
+  let pendingSpace = false
+  let lineStart = true
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i]!
+    if (quote) {
+      result += ch
+      if (ch === '\\' && i + 1 < source.length) result += source[++i]
+      else if (ch === quote) quote = ''
+      continue
+    }
+    if (/[ \t\r\n]/.test(ch)) {
+      pendingSpace = true
+      if (ch === '\r' || ch === '\n') lineStart = true
+      continue
+    }
+    const next = source[i + 1] ?? ''
+    const hashComment = ch === '#' && (!next || /\s/.test(next) || (lineStart && /[=─━═-]/.test(next)))
+    if (hashComment || (ch === '/' && next === '/')) {
+      while (i + 1 < source.length && !/[\r\n]/.test(source[i + 1]!)) i++
+      continue
+    }
+    if (pendingSpace && result) result += ' '
+    pendingSpace = false
+    lineStart = false
+    if (ch === '"' || ch === '`' || (ch === "'" && !/\w/.test(source[i - 1] ?? ''))) quote = ch
+    result += ch
+  }
+  return result + '\n'
 }

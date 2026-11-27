@@ -40,6 +40,14 @@ import {
 import { SIGIL_SEMANTICS } from '../server-index'
 import type { HandlerDeps, LspPosition } from '../types'
 import { assembleFormContext } from './form-context'
+import {
+  formatGeometricResonanceProbeSpw,
+  formatGeometryProbeSpw,
+  formatSurfaceProfileSpw,
+  kinematicsProbe,
+  particleEcologyProbe,
+  particleFieldProbe,
+} from './science-probes'
 
 const SIGIL_CHARS = new Set(['^', '!', '?', '~', '*', '=', '@', '#', '.', '&', '$', '%', '<', '>'])
 
@@ -394,6 +402,12 @@ export function handleSpwProbe(
       return geometricResonanceProbe(params, deps)
     case 'spw/probeMeasure':
       return probeMeasureProbe(params, deps)
+    case 'spw/kinematics':
+      return kinematicsProbe(params, deps)
+    case 'spw/particleField':
+      return particleFieldProbe(params, deps)
+    case 'spw/particleEcology':
+      return particleEcologyProbe(deps)
     default:
       return null
   }
@@ -428,7 +442,7 @@ async function surfaceProfileProbe(
   const flow = scanFlowProtocol(source, rel)
   const probeMeasure = measureProbesAndSubstrate(source)
 
-  return {
+  const payload = {
     uri: uri ?? null,
     channel: prepared.channel,
     dialectAllowed: prepared.dialectAllowed,
@@ -443,6 +457,9 @@ async function surfaceProfileProbe(
       mutation: stack.mutation,
       reading: stack.reading,
       domain: stack.domain,
+      geometry: stack.envelope.geometry,
+      boundary: stack.envelope.boundary,
+      proseGround: stack.envelope.proseGround,
       contextMode: stack.contextMode,
       metasyntax: stack.metasyntax,
     },
@@ -459,6 +476,13 @@ async function surfaceProfileProbe(
       biasAxes: flow.biasAxes,
     },
     probeMeasure: probeMeasure.summary,
+  }
+  return {
+    ...payload,
+    dualReadSpw: formatSurfaceProfileSpw({
+      ...payload,
+      uri: rel || uri || null,
+    }),
   }
 }
 
@@ -552,7 +576,7 @@ async function geometricResonanceProbe(
     geometry: report.geometry,
     resonances: report.resonances.slice(0, 48),
     summary: `resonance scheme=${report.scheme} n=${report.resonances.length} bc=${report.bytecode.contentHash}`,
-    // Cap unit payload; prefer Spw dual-read via formatResonanceAsSpw on clients
+    dualReadSpw: formatGeometricResonanceProbeSpw(report, typeof uri === 'string' ? uri : undefined),
     flow: {
       roles: report.flow.roles,
       schedules: report.flow.schedules,
@@ -588,9 +612,11 @@ async function particlesProbe(
     source = (await deps.getDocumentText(uri)) ?? ''
   }
 
-  const ast = parse(source).ast ?? null
-  const mix = particleMix(ast, source)
-  if (!ast) return { uri: uri ?? null, anchors: [], mix }
+  const parsed = parse(source, { eventPolicy: 'none' })
+  const ast = parsed.ast ?? null
+  const mix = particleMix(ast, source, parsed.tokens)
+  const field = await particleFieldProbe(params, deps)
+  if (!ast) return { uri: uri ?? null, anchors: [], mix, field, dualReadSpw: field.dualReadSpw }
 
   const anchors = [...deixisTable(ast).entries()].map(([name, binding]) => ({
     name,
@@ -598,7 +624,7 @@ async function particlesProbe(
     boundLine: binding.bound?.span?.start.line ?? null,
   }))
 
-  return { uri: uri ?? null, anchors, mix }
+  return { uri: uri ?? null, anchors, mix, field, dualReadSpw: field.dualReadSpw }
 }
 
 async function geometryProbe(
@@ -610,7 +636,13 @@ async function geometryProbe(
   if (!source && typeof uri === 'string') {
     source = (await deps.getDocumentText(uri)) ?? ''
   }
-  return { uri: uri ?? null, ...inspectGeometry(source) }
+  const filePath = typeof uri === 'string' ? deps.pathFromUri(uri) : null
+  const rel = filePath ? path.relative(deps.workspaceRoot, filePath) : undefined
+  return {
+    uri: uri ?? null,
+    ...inspectGeometry(source),
+    dualReadSpw: formatGeometryProbeSpw(source, rel || uri),
+  }
 }
 
 /**

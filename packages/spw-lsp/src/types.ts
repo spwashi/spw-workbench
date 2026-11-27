@@ -280,6 +280,8 @@ export interface HandlerDeps {
 
     // Runtime
     trialRunSpw(source: string, uri: string): any
+    getRuntimeTrialCacheStats?(): { size: number; uris: string[] }
+    clearRuntimeTrialCache?(uri?: string): number
     loadObservableState(): Promise<Record<string, any>>
     observableState: Record<string, any> | null
     observableStateLoadedAt: number

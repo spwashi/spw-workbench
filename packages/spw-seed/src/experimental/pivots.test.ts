@@ -172,7 +172,8 @@ describe('pivots', () => {
         if (pivot.read.line && pivot.read.parser && pivot.read.spoken && !before.has(pivot.line)) gained += 1
       }
     }
-    expect(hash.digest('hex')).toBe('3a8f9de8a08af56eae9f2c100d28717a021351374ff8f14d324c72229e1168e5')
+    // A tight $ subject changes the parser read-back for six of these corpus lines.
+    expect(hash.digest('hex')).toBe('4243912b5ac18781afef52761d08e829df48189d39ab755c72a22395f881e10a')
     expect(keyed).toBe(162)
     expect(gained).toBe(127)
   }, 30_000)

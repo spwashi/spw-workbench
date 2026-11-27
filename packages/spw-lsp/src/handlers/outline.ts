@@ -107,9 +107,9 @@ function declaredSymbol(line: Token[]): { name: string; kind: number; detail: st
  * Exported for reuse: the CLI and tests read the same structure the editor
  * shows, so "what the outline says" has exactly one implementation.
  */
-export function outlineFromSource(text: string): LspDocumentSymbol[] {
+export function outlineFromSource(text: string, tokensOverride?: readonly Token[]): LspDocumentSymbol[] {
   const lines = text.split('\n')
-  const { tokens } = parse(text)
+  const tokens = tokensOverride ?? parse(text, { eventPolicy: 'none' }).tokens
 
   const roots: LspDocumentSymbol[] = []
   const stack: Array<{ symbol: LspDocumentSymbol; bodyDepth: number }> = []

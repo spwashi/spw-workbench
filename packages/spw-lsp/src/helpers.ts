@@ -74,6 +74,16 @@ export async function loadConfig(root: string, initOptions?: any, ctx?: ServerCo
         // No config file — that's fine
     }
 
+    // Merge .spw/workspace.spw ^["roots"] / ^"roots" declarations (consumer-first precedence)
+    const workspaceSpwPath = path.join(root, '.spw', 'workspace.spw')
+    try {
+        const wsRaw = await fs.readFile(workspaceSpwPath, 'utf8')
+        const wsRoots = parseRoots(wsRaw, path.dirname(workspaceSpwPath), root)
+        base.roots = { ...base.roots, ...wsRoots }
+    } catch {
+        // No workspace.spw — optional
+    }
+
     if (initOptions && typeof initOptions === 'object') {
         mergeConfig(base, initOptions as Partial<SpwConfig>)
     }
@@ -240,6 +250,20 @@ export async function resolveReferencePath(
     if (!rootBase || hit.target.includes('*')) return null
 
     const { path: cleanTarget, hash } = splitAnchor(hit.target)
+
+    if (!cleanTarget && hash) {
+        const anchorName = hash.slice(1)
+        const matchingAnchor = serverIndex
+            .lookupAnnotation(anchorName)
+            .find((entry) =>
+                (entry.kind === 'anchor' || entry.kind === 'prompt_root')
+                && (entry.file === rootBase || entry.file.startsWith(rootBase + path.sep)),
+            )
+        if (matchingAnchor) return matchingAnchor.file + hash
+        const rootCandidate = await resolveCandidate(rootBase)
+        if (rootCandidate) return rootCandidate + hash
+        return null
+    }
 
     const target = cleanTarget ? path.resolve(rootBase, cleanTarget) : docPath
     const resolved = await resolveCandidate(target)

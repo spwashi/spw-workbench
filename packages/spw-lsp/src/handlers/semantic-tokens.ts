@@ -154,9 +154,22 @@ export function roleTokens(text: string, filePath?: string | null, idForms?: rea
                 break
             }
 
-            // # line comment (Spw light) — rest of line when # not followed by : ! > letter
-            if (ch === '#' && rest.length > 1 && !/[#:!>a-zA-Z_]/.test(rest[1]!)) {
-                // plain "# " comment body — handled below as topic if #word; skip
+            // # line comment (Spw light) — rest of line when # is followed by whitespace (or EOL) at line/whitespace boundary
+            if (
+                ch === '#'
+                && (col === 0 || /\s/.test(lineText[col - 1]!))
+                && (rest.length === 1 || /\s/.test(rest[1]!))
+            ) {
+                push(lineIndex, col, lineText.length - col, TT.comment, 0)
+                break
+            }
+
+            // @bc:<hex> bytecode cite pointer (variable + readonly)
+            const bcPointer = rest.match(/^@bc:[0-9a-fA-F]{6,64}\b/)
+            if (bcPointer) {
+                push(lineIndex, col, bcPointer[0].length, TT.variable, TM.readonly)
+                col += bcPointer[0].length
+                continue
             }
 
             // @dialect:Spw.x / @profile:Spw.x — dialect product surface (keyword + definition)
@@ -249,8 +262,8 @@ export function roleTokens(text: string, filePath?: string | null, idForms?: rea
                 col += anglePathMatch[0].length
                 continue
             }
-            // @root/path (and @root/path#anchor-ish tails trimmed by class)
-            const rootPathMatch = rest.match(/^@[A-Za-z_][A-Za-z0-9_]*\/[A-Za-z0-9_.\-/*]+/)
+            // @root/path or @root#anchor citation
+            const rootPathMatch = rest.match(/^@[A-Za-z_][A-Za-z0-9_-]*(?:\/[A-Za-z0-9_.\-/*#]+|#[A-Za-z_][A-Za-z0-9_-]*)/)
             if (rootPathMatch) {
                 let len = rootPathMatch[0].length
                 // Trim postfix envelope * that is not a /* wildcard
@@ -263,15 +276,15 @@ export function roleTokens(text: string, filePath?: string | null, idForms?: rea
             }
 
             // #:lens — conceptual axis (type + definition)
-            const lensMatch = rest.match(/^#:[a-zA-Z_][a-zA-Z0-9_]*/)
+            const lensMatch = rest.match(/^#:[a-zA-Z_][a-zA-Z0-9_-]*/)
             if (lensMatch) {
                 push(lineIndex, col, lensMatch[0].length, TT.type, TM.definition)
                 col += lensMatch[0].length
                 continue
             }
 
-            // #!intent — action orientation (function + modification)
-            const intentMatch = rest.match(/^#![a-zA-Z_][a-zA-Z0-9_]*/)
+            // #!focus — action/value orientation (function + modification)
+            const intentMatch = rest.match(/^#![a-zA-Z_][a-zA-Z0-9_-]*/)
             if (intentMatch) {
                 push(lineIndex, col, intentMatch[0].length, TT.function, TM.modification)
                 col += intentMatch[0].length
@@ -279,7 +292,7 @@ export function roleTokens(text: string, filePath?: string | null, idForms?: rea
             }
 
             // #>anchor — navigation landmark (keyword + declaration)
-            const singleAnchorMatch = rest.match(/^#>[a-zA-Z_][a-zA-Z0-9_]*/)
+            const singleAnchorMatch = rest.match(/^#>[a-zA-Z_][a-zA-Z0-9_-]*/)
             if (singleAnchorMatch) {
                 push(lineIndex, col, singleAnchorMatch[0].length, TT.keyword, TM.declaration)
                 col += singleAnchorMatch[0].length

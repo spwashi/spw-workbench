@@ -51,6 +51,18 @@ local function live_probe(method, render, title)
   end)
 end
 
+function M.card(method, title)
+  lsp.request_custom(method, { uri = vim.uri_from_bufnr(0) }, function(err, result)
+    if err or not result or type(result.dualReadSpw) ~= 'string' then
+      notify(title .. ' failed: ' .. tostring(err or 'missing card'), vim.log.levels.WARN)
+      return
+    end
+    vim.schedule(function()
+      M.open_scratch(title, vim.split(result.dualReadSpw, '\n', { plain = true }), 'spw')
+    end)
+  end)
+end
+
 function M.form()
   live_probe('spw/geometry', function(result)
     local braces = result.braces or {}
@@ -114,6 +126,23 @@ local function render_cache_layers(layers)
     table.insert(lines, '')
   end
   return lines
+end
+
+function M.manage_cache()
+  local uri = vim.uri_from_bufnr(0)
+  vim.ui.select({ 'inspect', 'pin_hot', 'evict_uri', 'warm_workspace' }, {
+    prompt = 'Language server cache action',
+  }, function(action)
+    if not action then return end
+    lsp.request_custom('spw/cacheAction', { action = action, uri = uri }, function(err, result)
+      if err or not result or not result.ok then
+        notify(tostring(err or (result and result.detail) or 'No cache response'), vim.log.levels.WARN)
+        return
+      end
+      local lines = vim.split(result.reflection.dualReadSpw, '\n', { plain = true })
+      vim.schedule(function() M.open_scratch('Spw cache reflection', lines, 'spw') end)
+    end)
+  end)
 end
 
 function M.cache()

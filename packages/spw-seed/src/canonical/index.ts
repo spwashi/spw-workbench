@@ -655,3 +655,30 @@ export {
   type SceneKinematicsReport,
 } from './scene-kinematics'
 
+export {
+  PARTICLE_AIM_NAMES,
+  type ParticleAimGlyph,
+  type ParticleAimName,
+} from './particles'
+
+export {
+  PARTICLE_FIELD_SCHEMA,
+  PARTICLE_ECOLOGY_SCHEMA,
+  analyzeParticleField,
+  analyzeCorpusParticles,
+  formatParticleFieldSpw,
+  formatParticleEcologySpw,
+  type ParticleSlot,
+  type ParticleStance,
+  type StanceMark,
+  type ParticleCouplet,
+  type ParticleRun,
+  type ParticleHazardKind,
+  type ParticleHazard,
+  type ParticleFieldReport,
+  type LensValueMetrics,
+  type ParticleLiftEdge,
+  type EmergentSignatureCluster,
+  type CorpusParticleEcology,
+} from './particle-theory'
+

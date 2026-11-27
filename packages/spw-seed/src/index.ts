@@ -1237,3 +1237,30 @@ export { DEFAULT_REVISION_ID_FORMS, REVISION_ID_FORMS, revisionIdForm, type Revi
 export type { CommitLine } from './experimental'
 export { SPW_FRAME_LINE, multiCharacterMarks, spwWordPattern } from './lexer/word-pattern'
 export type { Pivot, PivotBond, PivotFragment, PivotKind, PivotNames, PivotOptions, PivotReadBack } from './experimental'
+
+export {
+  PARTICLE_AIM_NAMES,
+  type ParticleAimGlyph,
+  type ParticleAimName,
+} from './canonical/particles'
+
+export {
+  PARTICLE_FIELD_SCHEMA,
+  PARTICLE_ECOLOGY_SCHEMA,
+  analyzeParticleField,
+  analyzeCorpusParticles,
+  formatParticleFieldSpw,
+  formatParticleEcologySpw,
+  type ParticleSlot,
+  type ParticleStance,
+  type StanceMark,
+  type ParticleCouplet,
+  type ParticleRun,
+  type ParticleHazardKind,
+  type ParticleHazard,
+  type ParticleFieldReport,
+  type LensValueMetrics,
+  type ParticleLiftEdge,
+  type EmergentSignatureCluster,
+  type CorpusParticleEcology,
+} from './canonical/particle-theory'

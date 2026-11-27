@@ -8,6 +8,7 @@
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import {
+    analyzeParticleField,
     parse,
     getSyntaxCatalogEntry,
     scanExperimentalRefs,
@@ -48,21 +49,22 @@ export async function publishDiagnostics(uri: string, deps: HandlerDeps): Promis
 
     const diagnostics: LspDiagnostic[] = []
 
-    // 1. Parse errors
+    // 1. Lexer & Parse errors + prose-fallback degradation
     const pr = doc.parseResult
-    if (pr && !pr.success) {
+    if (pr) {
         for (const err of pr.errors) {
+            const errData = (err.data ?? {}) as { message?: string }
             const line = Math.max(0, err.position.line - 1)
             const col = Math.max(0, err.position.column - 1)
             diagnostics.push({
                 range: { start: { line, character: col }, end: { line, character: col + 1 } },
                 severity: 1,
                 source: 'spw',
-                message: err.rule ? `${err.rule}: parse error` : 'parse error',
+                message: errData.message ?? (err.rule ? `${err.rule}: syntax error` : 'syntax error'),
             })
         }
 
-        if (pr.error) {
+        if (!pr.success && pr.error) {
             const msg = pr.error.message || 'unexpected parse failure'
             const expected = pr.error.expected?.length ? ` (expected: ${pr.error.expected.join(', ')})` : ''
             const found = pr.error.found ? ` (found: ${pr.error.found})` : ''
@@ -72,6 +74,41 @@ export async function publishDiagnostics(uri: string, deps: HandlerDeps): Promis
                 severity: 1,
                 source: 'spw',
                 message: `${msg}${expected}${found}`,
+            })
+        }
+
+        if (pr.success && pr.completeness?.proseFallback && doc.text.trim().length > 0) {
+            const stopLine = pr.completeness.stop?.position?.line
+                ? Math.max(0, pr.completeness.stop.position.line - 1)
+                : 0
+            const stopCol = pr.completeness.stop?.position?.column
+                ? Math.max(0, pr.completeness.stop.position.column - 1)
+                : 0
+            const stop = pr.completeness.stop
+            const stopDetail = stop
+                ? `at ${stop.value || stop.found}${stop.unclosed ? ` (unclosed ${stop.unclosed.value})` : ''}`
+                : ''
+            diagnostics.push({
+                range: { start: { line: stopLine, character: stopCol }, end: { line: stopLine, character: stopCol + 1 } },
+                severity: 2,
+                source: 'spw',
+                message: stopDetail
+                    ? `surface degraded to prose ${stopDetail}`
+                    : 'surface degraded to prose fallback',
+            })
+        }
+
+        // 1a. Particle silence hazards (duplicate anchors, unbound trailing runs, digit-led particles)
+        const particleField = analyzeParticleField(doc.text, { uri: doc.filePath, parsed: pr })
+        for (const hazard of particleField.hazards) {
+            if (hazard.kind === 'unpaired_focus') continue // free #!focus is legal in headers/streams
+            const line = Math.max(0, hazard.line - 1)
+            const col = Math.max(0, hazard.column - 1)
+            diagnostics.push({
+                range: { start: { line, character: col }, end: { line, character: col + hazard.raw.length } },
+                severity: hazard.kind === 'duplicate_anchor' ? 2 : 4,
+                source: 'spw-particle',
+                message: hazard.detail,
             })
         }
     }

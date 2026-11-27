@@ -77,6 +77,8 @@ export interface DocumentState {
   /** Beat of the last edit, so a write that was never revisited is visible. */
   lastWriteEpoch: number
   lastAccessEpoch: number
+  open?: boolean
+  pinned?: boolean
   tier: 'hot' | 'warm' | 'cold'
   writeCount: number
 }
@@ -230,6 +232,20 @@ export class ServerIndex {
     }
   }
 
+  evictDocument(uri: string): boolean {
+    if (this.documents.get(uri)?.open) return false
+    return this.documents.delete(uri)
+  }
+
+  pinHotDocument(uri: string): boolean {
+    const doc = this.documents.get(uri)
+    if (!doc) return false
+    doc.pinned = true
+    doc.tier = 'hot'
+    doc.lastAccessEpoch = this.requestEpoch
+    return true
+  }
+
   // ── Request-activity probe (not substrate pulse / temperature) ─
 
   /**
@@ -271,6 +287,7 @@ export class ServerIndex {
 
   openDocument(uri: string, filePath: string, text: string, version: number): DocumentState {
     const doc = this.ensureDocument(uri, filePath, text, version)
+    doc.open = true
     doc.tier = 'hot'
     doc.visits += 1
     return doc
@@ -302,7 +319,8 @@ export class ServerIndex {
   closeDocument(uri: string): void {
     const doc = this.documents.get(uri)
     if (!doc) return
-    doc.tier = 'warm'
+    doc.open = false
+    doc.tier = doc.pinned ? 'hot' : 'warm'
     doc.lastAccessEpoch = this.requestEpoch
   }
 
@@ -398,7 +416,7 @@ export class ServerIndex {
 
   private parseDocument(doc: DocumentState): void {
     try {
-      doc.parseResult = parse(doc.text)
+      doc.parseResult = parse(doc.text, { eventPolicy: 'diagnostics', path: doc.filePath })
     } catch {
       doc.parseResult = null
     }
@@ -420,7 +438,7 @@ export class ServerIndex {
     try {
       const text = await fs.readFile(shelvesPath, 'utf8')
       const shelvesDir = path.dirname(shelvesPath)
-      const { tokens } = parse(text)
+      const { tokens } = parse(text, { eventPolicy: 'none', path: shelvesPath })
       const sig = significantTokens(tokens)
 
       for (let i = 0; i < sig.length; i++) {
@@ -452,7 +470,7 @@ export class ServerIndex {
     const topologyPath = path.join(this.workspaceRoot, '.spw', 'topology.spw')
     try {
       const text = await fs.readFile(topologyPath, 'utf8')
-      const { tokens } = parse(text)
+      const { tokens } = parse(text, { eventPolicy: 'none', path: topologyPath })
       const sig = significantTokens(tokens)
 
       for (let i = 0; i < sig.length; i++) {
@@ -513,7 +531,7 @@ export class ServerIndex {
     const editingPath = path.join(this.workspaceRoot, '.spw', 'editing.spw')
     try {
       const text = await fs.readFile(editingPath, 'utf8')
-      const { tokens } = parse(text)
+      const { tokens } = parse(text, { eventPolicy: 'none', path: editingPath })
       const sig = significantTokens(tokens)
 
       for (let i = 0; i < sig.length; i++) {
@@ -608,7 +626,7 @@ export class ServerIndex {
     for (const filePath of spwFiles) {
       try {
         const text = await fs.readFile(filePath, 'utf8')
-        const parsed = parse(text)
+        const parsed = parse(text, { eventPolicy: 'none', path: filePath })
         const structure = analyzeDocumentContext(filePath, text, parsed)
         for (const entry of structure.annotations) {
           this.addAnnotation(entry)
@@ -1250,7 +1268,7 @@ function analyzeDocumentContext(
   text: string,
   parseOutput?: ParseOutput | null,
 ): { annotations: AnnotationEntry[]; frames: FrameEntry[]; lineContexts: DocumentLineContext[] } {
-  const output = parseOutput ?? parse(text)
+  const output = parseOutput ?? parse(text, { eventPolicy: 'none', path: filePath })
   return analyzeFromTokens(filePath, text, output.tokens)
 }
 

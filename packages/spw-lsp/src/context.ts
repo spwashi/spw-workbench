@@ -106,6 +106,22 @@ export class ServerContext {
         }
     }
 
+    getRuntimeTrialCacheStats(): { size: number; uris: string[] } {
+        return {
+            size: this.runtimeTrialCache.size,
+            uris: [...this.runtimeTrialCache.keys()],
+        }
+    }
+
+    clearRuntimeTrialCache(uri?: string): number {
+        if (uri) {
+            return this.runtimeTrialCache.delete(uri) ? 1 : 0
+        }
+        const count = this.runtimeTrialCache.size
+        this.runtimeTrialCache.clear()
+        return count
+    }
+
     // ── Observable State ────────────────────────────────────────
 
     async loadObservableState(): Promise<Record<string, any>> {

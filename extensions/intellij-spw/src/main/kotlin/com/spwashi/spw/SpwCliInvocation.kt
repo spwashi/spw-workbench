@@ -98,6 +98,18 @@ internal object SpwCliInvocations {
         output = SpwInstrumentOutput.Json,
     )
 
+    fun particleField(consumerRoot: Path, file: Path): SpwCliInvocation = SpwCliInvocation(
+        title = "Spw Particle Field",
+        arguments = listOf("inspect", "particles", consumerPath(consumerRoot, file), "--spw"),
+        output = SpwInstrumentOutput.Spw,
+    )
+
+    fun kinematics(consumerRoot: Path, file: Path): SpwCliInvocation = SpwCliInvocation(
+        title = "Spw Kinematics",
+        arguments = listOf("inspect", "kinematics", consumerPath(consumerRoot, file), "--spw"),
+        output = SpwInstrumentOutput.Spw,
+    )
+
     fun inspectSource(consumerRoot: Path, file: Path): SpwCliInvocation = SpwCliInvocation(
         title = "Spw Source Trace",
         arguments = listOf("inspect", "source", consumerPath(consumerRoot, file), "--through", "trace"),

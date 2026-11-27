@@ -39,6 +39,8 @@ export interface EmitDocument {
   dims: DimMap
   traits: Record<string, string>
   slots: Record<string, string>
+  /** Ordered `*says` utterances when a surface declares one or more `*says` lines */
+  says?: string[]
   includes: string[]
   optics: {
     lenses: string[]

@@ -17,6 +17,7 @@ export type InspectMode =
   | 'source'
   | 'spacing'
   | 'kinematics'
+  | 'particles'
   | 'help'
 
 export interface InspectArgs {
@@ -50,6 +51,7 @@ const INSPECT_MODES = new Set<InspectMode>([
   'source',
   'spacing',
   'kinematics',
+  'particles',
   'help',
 ])
 
@@ -196,11 +198,16 @@ export function parseInspectArgs(argv: readonly string[]): InspectArgs {
     }
     if (
       !argument.startsWith('-')
-      && (INSPECT_MODES.has(argument as InspectMode) || argument === 'scene')
+      && (INSPECT_MODES.has(argument as InspectMode) || argument === 'scene' || argument === 'lattice')
       && parsed.mode === 'help'
       && parsed.targets.length === 0
     ) {
-      parsed.mode = argument === 'scene' ? 'kinematics' : (argument as InspectMode)
+      parsed.mode =
+        argument === 'scene'
+          ? 'kinematics'
+          : argument === 'lattice'
+            ? 'particles'
+            : (argument as InspectMode)
       continue
     }
     if (!argument.startsWith('-')) {
@@ -273,8 +280,14 @@ function validateHandleModes(mode: InspectMode, explicit: ExplicitHandles): void
 
 function validateInputMode(parsed: InspectArgs): void {
   const hasInlineInput = parsed.stdin || parsed.text !== undefined
-  if (hasInlineInput && parsed.mode !== 'source' && parsed.mode !== 'spacing' && parsed.mode !== 'kinematics') {
-    throw new Error('spw inspect: --stdin and --text are available for inspect source, spacing, or kinematics')
+  if (
+    hasInlineInput
+    && parsed.mode !== 'source'
+    && parsed.mode !== 'spacing'
+    && parsed.mode !== 'kinematics'
+    && parsed.mode !== 'particles'
+  ) {
+    throw new Error('spw inspect: --stdin and --text are available for inspect source, spacing, kinematics, or particles')
   }
   if (parsed.stdin && parsed.text !== undefined) {
     throw new Error('spw inspect: choose one input: --stdin or --text')

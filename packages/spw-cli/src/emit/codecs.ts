@@ -92,6 +92,7 @@ function primaryBody(ir: EmitDocument): string {
     ir.slots.final_prompt ??
     ir.slots.body ??
     ir.slots.text ??
+    ir.slots.says ??
     ir.slots.short_prompt ??
     ir.slots.summary ??
     ''
@@ -301,21 +302,35 @@ function encodeAudio(ir: EmitDocument, measure: EmitMeasure): HostPacket {
 
 /** Short social: hook / body / door. */
 function encodeSocial(ir: EmitDocument, measure: EmitMeasure): HostPacket {
-  const hook = ir.slots.hook ?? ir.slots.short_prompt ?? ir.traits.claim ?? ''
-  const body =
+  const saysLines = ir.says ?? (ir.slots.says ? ir.slots.says.split('\n\n') : [])
+  const hook =
+    ir.slots.hook ??
+    ir.slots.short_prompt ??
+    ir.traits.claim ??
+    saysLines[0] ??
+    ir.traits.title ??
+    ir.traits.goal ??
+    ''
+  const bodyCandidate =
     ir.slots.body ??
     ir.slots.text ??
     ir.slots.final_prompt ??
-    [ir.traits.claim, ir.traits.proof].filter(Boolean).join(' ')
+    (saysLines.length > 1 ? saysLines.slice(1).join('\n\n') : ir.slots.says) ??
+    ir.slots.summary ??
+    ([ir.traits.claim, ir.traits.proof].filter(Boolean).join(' ') || ir.traits.taste || '')
+  const body = bodyCandidate === hook ? '' : bodyCandidate
   const door = ir.traits.door ?? ir.slots.cta ?? ''
   const channel = ir.slots.channel ?? ''
   const hashtag = ir.slots.hashtag ?? ''
   const fields = { hook, body, door, channel, hashtag }
   const text = [hook, body, door, hashtag].filter(Boolean).join('\n\n').trim()
+  const warnings = text ? [] : ['social: no hook, body, *says, or claim found on surface']
+  const attached = attachHolds(measure, ir, text)
+  if (warnings.length) attached.warnings = [...attached.warnings, ...warnings]
   return {
     host: 'social',
-    text,
+    text: text || '(empty social pack — add *says, hook, body, or ~#claim)',
     fields,
-    measure: attachHolds(measure, ir, text),
+    measure: attached,
   }
 }

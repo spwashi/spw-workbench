@@ -29,6 +29,7 @@ import { inboundCitationsFor, warmCitationIndex } from './reference-graph'
 import { fileCitationLens, keyCitationLens, nameRepeatLens } from './citation-lenses'
 import { generatedLenses } from './generated-lenses'
 import { registerStampHover } from './register-stamp-hover'
+import { describeParticleBindingMarkdown, intermediateCardHover } from './particle-hover'
 import {
   formatCatalogEntryMarkdown,
   getSyntaxCatalogEntry,
@@ -61,7 +62,7 @@ function countLabel(kind: AnnotationKind, count: number): string {
     return `${count} ${count === 1 ? one : many}`
 }
 
-const ANNOTATION_RE = /(##>|#!|#:|#>|#)([a-zA-Z_][a-zA-Z0-9_]*)/g
+const ANNOTATION_RE = /(##>|#!|#:|#>|#)([a-zA-Z_][a-zA-Z0-9_-]*)/g
 
 /**
  * Anchor declared on each line, from the document's token-read annotations. A
@@ -402,6 +403,10 @@ export async function hover(params: HoverParams, deps: HandlerDeps): Promise<Lsp
     const appositionHover = hoverApposition(line, pos, tokensOf, deps, contextAt)
     if (appositionHover) return appositionHover
 
+    // 0.6 Intermediate cards (@bc:<hex>, schema/N) & exotic stance particles ($#x, =#x)
+    const cardHover = intermediateCardHover(line, pos)
+    if (cardHover) return cardHover
+
     // 1. Annotation hover
     const annotationMatches = collectAnnotationMatches(line)
     for (const annotation of annotationMatches) {
@@ -422,6 +427,7 @@ export async function hover(params: HoverParams, deps: HandlerDeps): Promise<Lsp
 
         let md = `**${prefix}${name}** \u2014 *${kind}*\n\n`
         md += buildContextMarkdown(context, activeBraid)
+        md += describeParticleBindingMarkdown(source, uri, pos.line, prefix, name, deps)
         md += `**${fileCount}** file(s), **${entries.length}** occurrence(s)\n\n`
         if (externalRefs.length > 0 && sourceSummary) {
             md += `Top sources: ${sourceSummary}\n\n`
@@ -796,10 +802,13 @@ export async function hover(params: HoverParams, deps: HandlerDeps): Promise<Lsp
                 const resolved = await deps.resolveReferencePath(hit, source, docPath, { allowDirectory: true })
                 if (resolved) {
                     try {
-                        const resolvedKind = await statKind(resolved)
-                        const rel = path.relative(deps.workspaceRoot, resolved)
+                        const hashIdx = resolved.indexOf('#')
+                        const resolvedFile = hashIdx >= 0 ? resolved.slice(0, hashIdx) : resolved
+                        const anchorFragment = hashIdx >= 0 ? resolved.slice(hashIdx + 1) : ''
+                        const resolvedKind = await statKind(resolvedFile)
+                        const rel = path.relative(deps.workspaceRoot, resolvedFile)
                         if (resolvedKind === 'dir') {
-                            const entries = await fs.readdir(resolved, { withFileTypes: true })
+                            const entries = await fs.readdir(resolvedFile, { withFileTypes: true })
                             const visible = entries.filter((entry) => !entry.name.startsWith('.'))
                             const spwFiles = visible.filter((entry) => entry.isFile() && entry.name.endsWith('.spw'))
                             const subdirs = visible.filter((entry) => entry.isDirectory())
@@ -876,20 +885,27 @@ export async function hover(params: HoverParams, deps: HandlerDeps): Promise<Lsp
                             }
                         }
 
-                        const fileText = await fs.readFile(resolved, 'utf8')
-                        const lines = fileText.split('\n').slice(0, 10)
-                        const subroot = deps.serverIndex.getSubrootForFile(resolved) || 'workspace'
-                        const tier = deps.serverIndex.getCacheTierForFile(resolved)
-                        const fileAnnotations = deps.serverIndex.annotationsForFile(resolved)
+                        const fileText = await fs.readFile(resolvedFile, 'utf8')
+                        const allFileLines = fileText.split('\n')
+                        let startIdx = 0
+                        if (anchorFragment) {
+                            const anchorRe = new RegExp(`##?>${anchorFragment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`)
+                            const foundIdx = allFileLines.findIndex((l) => anchorRe.test(l))
+                            if (foundIdx >= 0) startIdx = foundIdx
+                        }
+                        const lines = allFileLines.slice(startIdx, startIdx + 10)
+                        const subroot = deps.serverIndex.getSubrootForFile(resolvedFile) || 'workspace'
+                        const tier = deps.serverIndex.getCacheTierForFile(resolvedFile)
+                        const fileAnnotations = deps.serverIndex.annotationsForFile(resolvedFile)
                         const kinds = new Map<string, number>()
                         for (const a of fileAnnotations) kinds.set(a.kind, (kinds.get(a.kind) ?? 0) + 1)
                         const kindSummary = [...kinds.entries()].map(([k, n]) => `${n} ${k}`).join(', ')
 
-                        const plane = deps.serverIndex.getWorkspacePlaneForFile(resolved)
-                        const category = deps.serverIndex.getCategoryForFile(resolved)
-                        const isGenerated = deps.serverIndex.isGeneratedFile(resolved)
+                        const plane = deps.serverIndex.getWorkspacePlaneForFile(resolvedFile)
+                        const category = deps.serverIndex.getCategoryForFile(resolvedFile)
+                        const isGenerated = deps.serverIndex.isGeneratedFile(resolvedFile)
 
-                        let md = `\u2192 \`${rel}\`\n\n`
+                        let md = `\u2192 \`${rel}${anchorFragment ? `#${anchorFragment}` : ''}\`\n\n`
                         const metaParts: string[] = [`Subroot: ${subroot}`, `Cache: ${tier}`]
                         if (plane) metaParts.push(`Plane: ${plane}`)
                         if (category) metaParts.push(`Category: ${category}`)
@@ -927,7 +943,8 @@ export function documentSymbols(params: DocumentParams, deps: HandlerDeps): LspD
     const doc = deps.serverIndex.getDocument(uri)
     if (!doc) return []
 
-    return outlineFromSource(doc.text)
+    const warmTokens = doc.parseResult && !doc.parseResult.dialectPreprocessed ? doc.parseResult.tokens : undefined
+    return outlineFromSource(doc.text, warmTokens)
 }
 
 // ── Workspace Symbols ───────────────────────────────────────────
@@ -1047,7 +1064,7 @@ export async function codeLens(params: DocumentParams, deps: HandlerDeps): Promi
     const category = deps.serverIndex.getCategoryForFile(docPath)
     const isGenerated = deps.serverIndex.isGeneratedFile(docPath)
 
-    const frameCount = lines.filter(l => /^\s*\^(?:\["[^"]+"\]|"[^"]+"|\\[[A-Za-z_]\w*\\])/.test(l)).length
+    const frameCount = lines.filter(l => /^\s*\^(?:\["[^"]+"\]|"[^"]+"|\[[A-Za-z_]\w*\])/.test(l)).length
     const annotCount = fileAnnotations.length
     let maxBraceDepth = 0
     { let d = 0; for (const l of lines) { for (const c of l) { if (c === '{') d++; else if (c === '}') d = Math.max(0, d - 1); } if (d > maxBraceDepth) maxBraceDepth = d; } }

@@ -52,6 +52,18 @@ function M.setup()
     desc = 'Inspect current Spw surface stack through the live LSP document',
   })
 
+  vim.api.nvim_create_user_command('SpwParticleField', function()
+    instruments.card('spw/particleField', 'Spw ParticleField')
+  end, { desc = 'Inspect particles in the live buffer' })
+
+  vim.api.nvim_create_user_command('SpwKinematics', function()
+    instruments.card('spw/kinematics', 'Spw Kinematics')
+  end, { desc = 'Inspect kinematics in the live buffer' })
+
+  vim.api.nvim_create_user_command('SpwManageCache', instruments.manage_cache, {
+    desc = 'Inspect or change the language server cache',
+  })
+
   vim.api.nvim_create_user_command('SpwCache', instruments.cache, {
     desc = 'Inspect Spw LSP session cache reflection',
   })

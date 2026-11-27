@@ -22,6 +22,8 @@ npm --prefix .spw/_workbench run spw -- quest
 
 ## Features
 
+Use **Spw: Inspect Particle Field** or **Spw: Inspect Kinematics** from Find Action to open a highlighted Spw report for a saved file.
+
 - **Semantic Syntax Highlighting**: TextMate scopes map to IntelliJ color semantics for clearer structure.
 - **File Type Recognition**: Automatically recognizes `.spw` files.
 - **LSP Support (optional)**: Starts the Spw language server when available, with per-project settings.

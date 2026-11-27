@@ -17,7 +17,7 @@ import { collectSpwFiles } from './fs-walk'
 import { printHelpPage } from './help'
 import { getStencil } from './session/workspace-cache'
 import { readStdin } from './stdio'
-import { resolveWorkspacePath, tryDiscoverSpwWorkspace, type SpwWorkspace } from './workspace'
+import { resolveCliInput, resolveWorkspacePath, tryDiscoverSpwWorkspace, type SpwWorkspace } from './workspace'
 
 interface MutateCliArgs {
   targets: string[]
@@ -27,6 +27,7 @@ interface MutateCliArgs {
   json: boolean
   dryRun: boolean
   stdin: boolean
+  lineText: string | null
   asLabel: string
   /** Path to a bias surface whose edges drive a rewrite (the `--bias` mode). */
   biasPatch: string | null
@@ -45,6 +46,11 @@ export async function runSpwMutateCli(argv: string[] = process.argv): Promise<vo
 
   if (args.help) {
     printMutateHelp()
+    return
+  }
+
+  if (args.lineText !== null) {
+    runLineMutate(args)
     return
   }
 
@@ -346,10 +352,48 @@ async function runStdinMutate(args: MutateCliArgs): Promise<void> {
   }
 }
 
+function runLineMutate(args: MutateCliArgs): void {
+  const source = args.lineText ?? ''
+  const result = runMutationAutomata(source, {
+    profile: args.profile,
+    dryRun: false,
+    effectCeiling: 'effect.l1.memory',
+  })
+
+  if (args.json) {
+    console.log(
+      JSON.stringify(
+        {
+          command: 'mutate',
+          mode: 'line',
+          label: args.asLabel === '<stdin>' ? '<line>' : args.asLabel,
+          profile: args.profile,
+          changed: result.changed,
+          rules: result.rulesApplied,
+          stop: result.stopReason,
+          source: result.source,
+          dryRun: true,
+        },
+        null,
+        2,
+      ),
+    )
+    return
+  }
+
+  console.log(result.source)
+}
+
 async function resolveTargets(targets: string[], workspace: SpwWorkspace | null): Promise<string[]> {
   const out = new Set<string>()
   for (const target of targets) {
-    const resolved = workspace ? await resolveWorkspacePath(workspace, target) : path.resolve(target)
+    const resolved = path.isAbsolute(target)
+      ? path.resolve(target)
+      : workspace && target.startsWith('@')
+        ? await resolveWorkspacePath(workspace, target)
+        : workspace
+          ? path.resolve(workspace.consumerRoot, await resolveCliInput(target))
+          : path.resolve(target)
     for (const file of await collectSpwFiles(resolved)) out.add(file)
   }
   return [...out].sort()
@@ -367,6 +411,7 @@ function parseMutateArgs(args: string[]): MutateCliArgs {
   let json = false
   let dryRun = false
   let stdin = false
+  let lineText: string | null = null
   let asLabel = '<stdin>'
   let biasPatch: string | null = null
   let write = false
@@ -438,6 +483,14 @@ function parseMutateArgs(args: string[]): MutateCliArgs {
       stdin = true
       continue
     }
+    if (arg === '--line' || arg === '-l') {
+      lineText = args[++i] ?? ''
+      continue
+    }
+    if (arg.startsWith('--line=')) {
+      lineText = arg.slice('--line='.length)
+      continue
+    }
     if (arg === '--as') {
       asLabel = args[++i] ?? asLabel
       continue
@@ -459,6 +512,7 @@ function parseMutateArgs(args: string[]): MutateCliArgs {
     json,
     dryRun,
     stdin,
+    lineText,
     asLabel,
     biasPatch,
     write,
@@ -472,6 +526,7 @@ export function printMutateHelp(): void {
     title: 'Spw Mutate — apply (hot / batch)',
     usage: [
       'spw mutate <target...> [--profile layout_canonical] [--dry-run] [--json] [--quiet]',
+      'spw mutate --line <source> [--profile layout_canonical] [--json]',
       'spw mutate --from <stencil-id> <target...> [--mask soft|strict|off] [--dry-run]',
       'spw mutate --stdin [--as buffer.spw] [--profile layout_canonical] [--json]',
       'spw mutate --bias <patch.spw> <target...> [--write]',
@@ -494,6 +549,7 @@ export function printMutateHelp(): void {
           '--from <id>       Apply banked stencil by replan (session cli-cache)',
           '--mask <mode>     soft|strict|off form gate for --from (default soft)',
           '--dry-run         effect.l1.memory only — no effect.l2.workspace write',
+          '--line / -l <s>   Mutate a single inline Spw line in memory (no disk write)',
           '--stdin           Read buffer from stdin; never auto-writes disk',
           '--as <label>      Logical name for stdin buffer in reports',
           '--json            Machine envelope for hosts',

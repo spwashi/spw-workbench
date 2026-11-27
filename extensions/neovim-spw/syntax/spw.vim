@@ -35,8 +35,10 @@ syntax match   spwStrLabNum    'Lab \d\+\.\d\+'             display contained
 syntax keyword spwStrScaffold  scaffold                    contained
 
 " ── Literals ────────────────────────────────────────────────────
-syntax match   spwNumber   '-\?\d\+\(\.\d\+\)\?'    display
-syntax keyword spwBoolean  true false null
+syntax match   spwPointer   '@bc:[0-9a-fA-F]\{6,64}\>'  display
+syntax match   spwSchemaId  '\<\%(spw\|inspect\|source\|cache\)\.[A-Za-z0-9_.-]\+/\d\+\>'  display
+syntax match   spwNumber    '-\?\d\+\%(\.\d\+\%([eE][+-]\?\d\+\)\?\|[eE][+-]\?\d\+\|:\d\+\|/\d\+\)\?\%(%\|\%([a-f]\+\>\)\@![A-Za-z]\{1,5}\>\)\?'  display
+syntax keyword spwBoolean   true false null
 
 " ── Hole (wildcard) ─────────────────────────────────────────────
 syntax match   spwHole  '\<_\>'  display
@@ -79,21 +81,22 @@ syntax match   spwPath  '[A-Za-z_][A-Za-z0-9_]*\(/[A-Za-z_][A-Za-z0-9_]*\)\+'  d
 " to a deixis anchor inside the target, so it colors like an anchor.
 syntax match   spwPathRef  '\~\s*<[^>"]\+>\s*"[^"]*"'                         display contains=spwPathFragment
 syntax match   spwPathRef  '\~\s*"[^"]*"'                                     display contains=spwPathFragment
-syntax match   spwPathFragment '#[A-Za-z_][A-Za-z0-9_-]*\ze"'                 display contained
+syntax match   spwPathFragment '#[A-Za-z_][A-Za-z0-9_-]*'                      display contained
 syntax match   spwPathRef  '\~\s*<\.[^>"]\+>'                                 display
 syntax match   spwPathRef  '\~\s*<[^>"]*[/][^>"]*>'                           display
 syntax match   spwPathRef  '\~\s*<[^>"]*\.\(spw\|ts\|tsx\|js\|mjs\|cjs\|md\|json\)>' display
-syntax match   spwPathRef  '@[a-zA-Z_][a-zA-Z0-9_]*\(/\%(\.\.\|[A-Za-z_*]\)[A-Za-z0-9_.\-*]*\)\+'  display
+syntax match   spwPathRef  '@[a-zA-Z_][a-zA-Z0-9_-]*\%(\%(/\%(\.\.\|[A-Za-z_*]\)[A-Za-z0-9_.\-*]*\)\+\%(#[a-zA-Z_][a-zA-Z0-9_-]*\)\?\|#[a-zA-Z_][a-zA-Z0-9_-]*\)'  display contains=spwPathFragment
 
 " ── EM-DASH separator ─────────────────────────────────────────────
 syntax match   spwEmDash  '—'  display
 
-" ── ANNOTATIONS — ~#name (must precede tilde rule) ───────────────
+" ── ANNOTATIONS — ~#name & ~#name(reading) (must precede tilde rule) ──
 syntax match   spwAnnotation  '\~#[a-zA-Z_][a-zA-Z0-9_-]*'  display
-syntax match   spwFocusTag    '\~#focus'                    display
-syntax match   spwTasteTag    '\~#taste'                    display
-syntax match   spwGoalTag     '\~#goal'                     display
-syntax match   spwStatusTag   '\~#status'                   display
+syntax match   spwFocusTag    '\~#focus\>'                  display
+syntax match   spwTasteTag    '\~#taste\>'                  display
+syntax match   spwGoalTag     '\~#goal\>'                   display
+syntax match   spwStatusTag   '\~#status\>'                 display
+syntax match   spwApposition  '\~#\%([a-zA-Z_][a-zA-Z0-9_-]*\)\?([^)\n]*)'  display
 
 " ── OPERATOR SIGILS — each carries its own semantic register ─────
 
@@ -102,16 +105,17 @@ syntax match   spwSigAction   '!\ze[^bh\[]'    display  " ! before non-valence
 syntax match   spwSigAction   '!\ze\['          display  " ![...] frame invocation
 
 " @ perspective/observer
-syntax match   spwSigPerspective  '@[a-zA-Z_][a-zA-Z0-9_.]*'  display
+syntax match   spwSigPerspective  '@[a-zA-Z_][a-zA-Z0-9_.-]*'  display
 
 " ^ integration/fusion — seed, lift, abstract
-syntax match   spwSigIntegration  '\^[a-zA-Z_][a-zA-Z0-9_]*'  display
+syntax match   spwSigIntegration  '\^[a-zA-Z_][a-zA-Z0-9_-]*'  display
 syntax match   spwSigIntegration  '\^'                          display
 
 " ? wonder/uncertainty
-syntax match   spwSigWonder  '?match\>'                   display
-syntax match   spwSigWonder  '?[a-zA-Z_][a-zA-Z0-9_.]*'  display
-syntax match   spwSigWonder  '?\ze[^a-zA-Z_]'             display
+syntax match   spwSigWonder  '?match\>'                    display
+syntax match   spwSigWonder  '?[a-zA-Z_][a-zA-Z0-9_.-]*'  display
+syntax match   spwSigWonder  '?\ze[^a-zA-Z_]'              display
+syntax match   spwSigWonder  '?$'                          display
 
 " ~ potential/superposition — bare sigil, but not when it opens a quoted ref.
 " `~\"…\"` is a navigable ref whose match starts at the ~; excluding the quote
@@ -119,7 +123,7 @@ syntax match   spwSigWonder  '?\ze[^a-zA-Z_]'             display
 " leaving the quotes to the generic string rule. `<` stays included so a
 " `~<rationale>` capsule still colors its ~.
 " `~>` is the project-join connector, not the potential sigil.
-syntax match   spwSigPotential  '\~[a-zA-Z_][a-zA-Z0-9_]*'  display
+syntax match   spwSigPotential  '\~[a-zA-Z_][a-zA-Z0-9_-]*'  display
 syntax match   spwSigPotential  '\~\ze[^#>"a-zA-Z_]'         display
 syntax match   spwSigPotential  '\~$'                         display
 
@@ -137,7 +141,7 @@ syntax match   spwConnector  '\.\.'                             display
 syntax match   spwRange      '\d\+\.\.\d\+'                     display
 
 " # vibration/schema — resonance, self-reference, meta
-syntax match   spwSigSchema  '#[a-zA-Z_][a-zA-Z0-9_]*'  display
+syntax match   spwSigSchema  '#[a-zA-Z_][a-zA-Z0-9_-]*'  display
 syntax match   spwSigSchema  '#'                           display
 
 " % measure/observation — collapse to scalar
@@ -149,13 +153,15 @@ syntax match   spwSigMeasure  '%'            display
 " was the one sigil reading as plain text. Bare $ first, so the identifier
 " form ($name) wins at its own start and colors the whole token.
 syntax match   spwSigSubstrate  '\$'                              display
-syntax match   spwSigSubstrate  '\$[a-zA-Z_][a-zA-Z0-9_.]*'      display
+syntax match   spwSigSubstrate  '\$[a-zA-Z_][a-zA-Z0-9_.-]*'     display
 
-" #-annotation subtypes (before generic #schema)
-syntax match   spwAnnotAnchor  '#>[a-zA-Z_][a-zA-Z0-9_]*'  display
-syntax match   spwAnnotIntent  '#![a-zA-Z_][a-zA-Z0-9_]*'  display
-syntax match   spwAnnotLens    '#:[a-zA-Z_][a-zA-Z0-9_]*'  display
-syntax match   spwAnnotTopic   '\s\zs#[a-zA-Z_][a-zA-Z0-9_]*'  display
+" #-annotation subtypes (after generic #schema so later rule wins at column)
+syntax match   spwAnnotAnchor     '##\?>[a-zA-Z_][a-zA-Z0-9_-]*'  display
+syntax match   spwAnnotIntent     '#![a-zA-Z_][a-zA-Z0-9_-]*'     display
+syntax match   spwAnnotLens       '#:[a-zA-Z_][a-zA-Z0-9_-]*'     display
+syntax match   spwAnnotTopic      '\s\zs#[a-zA-Z_][a-zA-Z0-9_-]*' display
+syntax match   spwEpisodeHeader   '#\[episode\]'                  display
+syntax match   spwStanceParticle  '[$=@?^!&*%]\(#>\|#:\|#!\|#\)[a-zA-Z_][a-zA-Z0-9_-]*' display
 
 " & subject/entanglement
 syntax match   spwSigSubject  '&[a-zA-Z_][a-zA-Z0-9_]*'  display
@@ -242,15 +248,19 @@ syntax match   spwCommitRef     '\%(\.\[\h[[:alnum:]_-]*\](\)\@<=[0-9a-f]\{7,40}
 " Lexer (comments.ts): `#` followed by whitespace or the line end is a comment
 " to the end of the line, at line start or after code; `//` likewise. Particles
 " (#> #: #! #[ #word) are not comments. Spw has no block comments.
-syntax match   spwHashComment   '#\%(\s.*\)\=$'                          display
-syntax match   spwPhaseComment  '^\s*#\s*---.*---\s*$'                    display
-syntax match   spwLineComment   '//.*$'                                 display
+syntax match   spwHashComment      '#\%(\s.*\)\=$'                          display
+syntax match   spwSeparatorComment '^\s*#\%(\s*[─━═]\{4,\}\|\s*=\{4,\}\|-\{4,\}\).*$' display
+syntax match   spwPhaseComment     '^\s*#\s*---.*---\s*$'                    display
+syntax match   spwLineComment      '//.*$'                                 display
 
 " ── HIGHLIGHT LINKS ───────────────────────────────────────────────
 
 " Infrastructure
-highlight link spwLineComment    Comment
-highlight link spwHashComment    Comment
+highlight link spwLineComment      Comment
+highlight link spwHashComment      Comment
+highlight link spwSeparatorComment Comment
+highlight link spwPointer          SpwSubstrate
+highlight link spwSchemaId         SpwVocab
 highlight link spwString         String
 highlight link spwPhrase         String
 highlight link spwNumber         Number
@@ -296,6 +306,9 @@ highlight link spwAnnotAnchor     SpwAnchor
 highlight link spwAnnotIntent     SpwIntent
 highlight link spwAnnotLens       SpwLens
 highlight link spwAnnotTopic      SpwTopic
+highlight link spwApposition      SpwLens
+highlight link spwEpisodeHeader   SpwSection
+highlight link spwStanceParticle  SpwSubstrate
 
 " Operators and connectors
 highlight link spwArrow      SpwBoon

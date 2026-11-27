@@ -128,6 +128,22 @@ export function resetReferenceGraph(): void {
   onLanding = null
 }
 
+export function getReferenceGraphStats(): {
+  cached: boolean
+  stale: boolean
+  generation: number
+  surfaces: number
+  edges: number
+} {
+  return {
+    cached: cache !== null,
+    stale,
+    generation,
+    surfaces: cache?.report.surfaces ?? 0,
+    edges: cache?.report.edges ?? 0,
+  }
+}
+
 interface CitedSource {
   source: string
   hits: SpwSelectorHit[]
