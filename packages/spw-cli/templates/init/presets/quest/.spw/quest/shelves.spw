@@ -19,18 +19,18 @@
 ^["proposed"]{
  // A claim with the act that would check it.
  postfix_binds: .{
-  claim = "door~ should bind to door, as ~door does"
-  probe = "npm --prefix .spw/_workbench run spw -- fingerprint --expr 'door~'"
-  would_print = "Expression=1 Operation=1"
+  claim = "a mark after a mode or body should bind to the whole expression, as door~ binds to door"
+  probe = "npm --prefix .spw/_workbench run spw -- fingerprint --expr 'door[closed]~'"
+  would_print = "Expression=2 Frame=1 Identifier=2 Operation=1 Parameter=1"
  }[reg=facet]
 }
 
 ^["measured"]{
  // Objective. A tool printed this; the command stays beside it.
  postfix_today: .{
-  claim = "door~ parses as a door beside a mark with nothing to hold"
+  claim = "door~ binds the mark to door as one postfix operation"
   probe = "npm --prefix .spw/_workbench run spw -- fingerprint --expr 'door~'"
-  printed = "Expression=2 Identifier=1 Operation=1 Sequence=1"
+  printed = "Expression=1 Identifier=1 Operation=1"
  }[reg=facet]
  separators_unseen: .{
   claim = "a comma list and a semicolon list print the same projection"
@@ -42,7 +42,7 @@
 ^["forks_size"]{
  // spw measure reads this: forks.spw's size when the quest was written. Edit forks.spw and measure reports the drift.
  @self: ~"./forks.spw"
- %mass{ lines: 99, bytes: 3460 }
+ %mass{ lines: 99, bytes: 3466 }
 }
 
 ^["gradient"]{

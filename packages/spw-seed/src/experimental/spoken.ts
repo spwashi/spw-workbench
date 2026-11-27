@@ -200,7 +200,21 @@ function saidTo(ctx: Ctx, from: number): number {
   return end
 }
 
-/** Say a word: its leading mark by name, a key's colon dropped, the rest as written. */
+/** Marks glued after a name, nearest the name first. A key keeps its colon inside the name. */
+function marksAfter(source: string, at: number, end: number, marks: readonly string[]): { nameEnd: number; after: Array<{ mark: string; start: number; end: number }> } {
+  const after: Array<{ mark: string; start: number; end: number }> = []
+  let stop = end
+  while (stop > at) {
+    const mark = marks.find((item) => item.length <= stop - at && source.startsWith(item, stop - item.length))
+    if (!mark) break
+    stop -= mark.length
+    after.push({ mark, start: stop, end: stop + mark.length })
+  }
+  after.reverse()
+  return { nameEnd: stop, after }
+}
+
+/** Say a word: its leading mark by name, a key's colon dropped, a trailing mark by name, the name as written. */
 function sayWord(ctx: Ctx, word: SlotSpan, depth: number): string {
   const { source, names } = ctx
   let at = word.start
@@ -214,7 +228,9 @@ function sayWord(ctx: Ctx, word: SlotSpan, depth: number): string {
   const isKey = isKeySpan(source, at, end)
   if (isKey) end -= 1
   if (end <= at) return ''
-  const written = unquote(source.slice(at, end))
+  // A key's colon stays in the key. Trailing marks are said only on a name, so the colon and the mark do not share a span.
+  const trailed = isKey ? { nameEnd: end, after: [] as Array<{ mark: string; start: number; end: number }> } : marksAfter(source, at, end, ctx.marks)
+  const written = unquote(source.slice(at, trailed.nameEnd))
   if (!/[A-Za-z0-9]/.test(written)) {
     // Marks with no word among them: a stray close, a run of punctuation. Said as written, and counted.
     push(ctx, { role: 'unread', says: `${names.unread} ${source.slice(at, word.end)}`, start: at, end: word.end, depth })
@@ -222,7 +238,10 @@ function sayWord(ctx: Ctx, word: SlotSpan, depth: number): string {
     return ''
   }
   const says = ctx.word(written)
-  push(ctx, { role: isKey ? 'key' : 'word', says: isKey ? `${names.key} ${says}` : says, start: at, end: isKey ? end + 1 : end, depth })
+  push(ctx, { role: isKey ? 'key' : 'word', says: isKey ? `${names.key} ${says}` : says, start: at, end: isKey ? end + 1 : trailed.nameEnd, depth })
+  for (const mark of trailed.after) {
+    push(ctx, { role: 'mark', says: names.marks[mark.mark] ?? mark.mark, start: mark.start, end: mark.end, depth })
+  }
   return says
 }
 

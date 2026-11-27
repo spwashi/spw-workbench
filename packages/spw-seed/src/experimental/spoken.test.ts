@@ -65,6 +65,13 @@ function generated(rand: () => number): string {
 }
 
 describe('spokenLine', () => {
+  it('says a mark glued after a name on that side of the name', () => {
+    const line = spokenLine('foo=@(<bar>)')
+    expect(line.text).toBe('foo, configuration perspective, scene concept bar')
+    expect(line.unread).toBe(0)
+    expect(line.clauses.map((c) => c.role)).toEqual(['word', 'mark', 'bond', 'slot', 'slot', 'word'])
+  })
+
   it('says a line in the names of its mark, its slots and its join', () => {
     const line = spokenLine('~garden[care]{seed, water}')
     expect(line.schema).toBe(SPOKEN_SCHEMA)

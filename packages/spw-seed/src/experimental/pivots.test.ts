@@ -62,9 +62,9 @@ describe('pivots', () => {
       expect(p.status).toBe(p.read.line ? 'read' : 'not_read')
       if (p.status === 'read') expect(readLine(p.line).rest).toBe('')
     }
-    // Moving = after foo reads in the line reader; the parser splits it and the spoken reader does not name the mark.
+    // Moving = after foo stays one name with the mark on its other side, in every reader.
     const side = byKind('side')[0]!
-    expect(side.read).toEqual({ line: true, parser: false, spoken: false })
+    expect(side.read).toEqual({ line: true, parser: true, spoken: true })
     expect(side.from).toEqual({ before: ['='] })
     expect(side.to).toEqual({ after: ['='] })
   })
@@ -99,7 +99,7 @@ describe('pivots', () => {
 
   it('counts each reader per kind, the acceptance counts for postfix and chains', () => {
     const counts = pivotReadCounts(pivots)
-    expect(counts.side).toEqual({ total: 1, line: 1, parser: 0, spoken: 0 })
+    expect(counts.side).toEqual({ total: 1, line: 1, parser: 1, spoken: 1 })
     expect(counts.bond).toEqual({ total: 3, line: 3, parser: 3, spoken: 3 })
   })
 
@@ -117,7 +117,7 @@ describe('pivots', () => {
     const turned = pivots.find((p) => p.line === '@foo@(<bar>)')!
     expect(turned.read.spoken).toBe(true)
     const side = byKind('side')[0]!
-    expect(side.read.spoken).toBe(false)
+    expect(side.read.spoken).toBe(true)
   })
 
   it('reads a key without the colon when asked, and leaves the option off identical', () => {
@@ -172,9 +172,9 @@ describe('pivots', () => {
         if (pivot.read.line && pivot.read.parser && pivot.read.spoken && !before.has(pivot.line)) gained += 1
       }
     }
-    expect(hash.digest('hex')).toBe('fe3b7e9f557399550048b11a245a6e1831535f59af85292e2a4826317ecc4c11')
+    expect(hash.digest('hex')).toBe('3a8f9de8a08af56eae9f2c100d28717a021351374ff8f14d324c72229e1168e5')
     expect(keyed).toBe(162)
-    expect(gained).toBe(108)
+    expect(gained).toBe(127)
   }, 30_000)
 
   it('never throws and never returns the line it was given, over lines of every slot and bond', () => {

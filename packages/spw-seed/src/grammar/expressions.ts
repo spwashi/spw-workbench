@@ -6,6 +6,7 @@
 
 import type {
   Token,
+  TokenType,
   ExpressionNode,
   BindingNode,
   OperationNode,
@@ -48,6 +49,83 @@ export { matchNode } from './match'
 
 const INLINE_PAYLOAD_OPERATORS = new Set(['#', '?'])
 const INLINE_PAYLOAD_PUNCT = new Set(['.', '#', '?', '!'])
+/** Marks that join two operands when each side is touched the same way. A one-sided mark stays on the operand it touches. */
+const JOIN_MARKS = new Set(['~', '^', '&', '@'])
+
+/** Tokens that claim the right port of an operator glued immediately before them. */
+const RIGHT_PORT_TOKENS = new Set<TokenType>([
+  'MODIFIER',
+  'SPREAD',
+  'CONTAINER_OPEN',
+  'STREAM_OPEN',
+  'NRANGE_OPEN',
+  'CAPSULE_OPEN',
+  'IDENTIFIER',
+  'PHRASE',
+  'HOLE',
+  'STRING',
+  'NUMBER',
+  'BOOLEAN',
+  'REFERENCE',
+  'ANNOTATION',
+  'APPOSITION',
+  'PARTICLE',
+])
+
+/**
+ * Only a completed operand can take a postfix mark. A bare prefix mark with no
+ * label, modifier, subject, bound, or payload (`~` in `~!ba`, `$` in `$#tag`)
+ * still owes its right port and never takes a postfix mark.
+ */
+function canTakePostfixMark(term: TermNode): boolean {
+  if (term.type !== 'Operation') return true
+  return Boolean(
+    term.position === 'postfix'
+    || term.subject
+    || term.operatorLabel
+    || term.modifiers
+    || term.frame
+    || term.body
+    || term.linePayload,
+  )
+}
+
+/**
+ * Count how many glued operator tokens starting at `stream.position` bind
+ * postfix to `headTerm`. Checks adjacency against the last non-trivia token
+ * actually consumed by `headTerm` (never whitespace-advanced `getPosition`).
+ */
+function countPostfixMarks(stream: TokenStream, headTerm: TermNode, headStartIndex: number): number {
+  if (!canTakePostfixMark(headTerm)) return 0
+
+  let lastIdx = stream.position - 1
+  while (
+    lastIdx >= headStartIndex
+    && (stream.tokens[lastIdx]?.type === 'WHITESPACE' || stream.tokens[lastIdx]?.type === 'COMMENT')
+  ) {
+    lastIdx--
+  }
+  const lastHeadTok = lastIdx >= headStartIndex ? stream.tokens[lastIdx] : undefined
+  if (!lastHeadTok) return 0
+
+  let count = 0
+  let edge = lastHeadTok.span.end.offset
+  while (true) {
+    const tok = peek(stream, count)
+    if (!tok || tok.type !== 'OPERATOR' || tok.span.start.offset !== edge) break
+    if (tok.value === '<>') break
+    edge = tok.span.end.offset
+    count++
+  }
+  if (count === 0) return 0
+
+  const tail = peek(stream, count)
+  if (tail && tail.span.start.offset === edge && RIGHT_PORT_TOKENS.has(tail.type)) {
+    const lastOp = peek(stream, count - 1)!
+    return JOIN_MARKS.has(lastOp.value) ? count - 1 : 0
+  }
+  return count
+}
 const LOW_CONTEXT_PATH_SUGAR_ERROR =
   'Unquoted local path references are high-context sugar. Use ~"..." or parse with contextMode: "high".'
 
@@ -798,6 +876,7 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
 
     let headTerm: TermNode | undefined = keyTerm
     let consumed = chargeConsumed
+    const headStartIndex = keyTerm ? origin : stream.position
 
     if (!headTerm && !heldForPostfix && !chargeOnly) {
       const firstGen = termNode(stream, depth + 1)
@@ -984,6 +1063,32 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
         placement: 'medial',
       }
       headTerm = medial
+    }
+
+    // Marks glued to a completed head bind postfix (`foo=`, `ba!!`, `door~`, `door~!`),
+    // wrapping nearest first. When a tail operand claims the rightmost mark's right
+    // port (`foo~bar`, `foo=[x]`, `[reg=facet]`, `k=#[...]`), that mark stays rightward
+    // and earlier marks bind postfix only before a tight join (`foo=@(<bar>)`).
+    if (headTerm && !(postfixFrame || postfixBody || postfixScope || postfixCapsule)) {
+      const postfixCount = countPostfixMarks(stream, headTerm, headStartIndex)
+      for (let i = 0; i < postfixCount; i++) {
+        const opGen = operator(stream, depth + 1)
+        let opStep = opGen.next()
+        while (!opStep.done) {
+          yield opStep.value
+          opStep = opGen.next()
+        }
+        if (!opStep.value.success || !opStep.value.value) break
+        consumed += opStep.value.consumed
+        const operatorToken = opStep.value.value as Token<'OPERATOR'>
+        headTerm = {
+          type: 'Operation',
+          position: 'postfix',
+          span: { start: headTerm.span.start, end: operatorToken.span.end },
+          operator: operatorToken,
+          subject: headTerm,
+        }
+      }
     }
 
     const terms: TermNode[] = headTerm ? [headTerm] : []

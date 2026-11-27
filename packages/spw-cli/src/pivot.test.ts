@@ -16,7 +16,7 @@ describe('spw pivot', () => {
     expect(data.fragments.map((f: { name: string }) => f.name)).toEqual(['foo', 'bar'])
     expect(data.bonds[0].attaches).toEqual(['after_left', 'before_right'])
     expect(data.pivots.find((p: { kind: string }) => p.kind === 'side').line).toBe('foo=@(<bar>)')
-    expect(data.counts.side).toEqual({ total: 1, line: 1, parser: 0, spoken: 0 })
+    expect(data.counts.side).toEqual({ total: 1, line: 1, parser: 1, spoken: 1 })
   })
 
   it('turns marks along a given order, as a run of marks or comma-separated', async () => {

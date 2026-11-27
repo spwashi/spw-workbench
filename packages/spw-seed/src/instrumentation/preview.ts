@@ -26,6 +26,9 @@ function describeOperation(op: OperationNode): string {
   const frame = op.frame ? describeFrame(op.frame) : ''
   const body = op.body ? describeBody(op.body) : ''
   const inline = op.linePayload?.text ? ` ${op.linePayload.text}` : ''
+  if (op.position === 'postfix') {
+    return `${mod}${subject}${op.operator.value}${label}${frame}${body ? ` {${body}}` : ''}${inline}`.trim()
+  }
   return `${mod}${op.operator.value}${label}${subject}${frame}${body ? ` {${body}}` : ''}${inline}`.trim()
 }
 

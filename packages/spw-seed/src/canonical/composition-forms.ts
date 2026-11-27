@@ -232,12 +232,29 @@ function recognizeConceptualProbe(terms: TermNode[]): ConceptualProbeForm | null
   let probe = false
   let j = 0
 
-  // @"lens" as single op with subject
-  if (isOp(rest[j], '@')) {
-    lens = lensFromTerm(rest[j])
-    if (!lens && rest[j + 1]) {
-      // bare @ then literal
-      lens = lensFromTerm(rest[j + 1])
+  // @"lens"? (postfix ? wrapping @lens) or @"lens" followed by optional ?
+  let atTerm: TermNode | undefined = rest[j]
+  if (
+    atTerm
+    && isOp(atTerm, '?')
+    && atTerm.position === 'postfix'
+    && atTerm.subject
+    && isOp(atTerm.subject, '@')
+  ) {
+    probe = true
+    atTerm = atTerm.subject
+  }
+
+  if (isOp(atTerm, '@')) {
+    lens = lensFromTerm(atTerm)
+    if (!lens && !probe && rest[j + 1]) {
+      // bare @ then literal (possibly with postfix ? on the literal)
+      let litTerm: TermNode | undefined = rest[j + 1]
+      if (litTerm && isOp(litTerm, '?') && litTerm.position === 'postfix' && litTerm.subject) {
+        probe = true
+        litTerm = litTerm.subject
+      }
+      lens = lensFromTerm(litTerm)
       if (lens) j += 1
     }
     j += 1
@@ -247,7 +264,7 @@ function recognizeConceptualProbe(terms: TermNode[]): ConceptualProbeForm | null
 
   if (!lens) return null
 
-  if (rest[j] && isOp(rest[j], '?')) {
+  if (!probe && rest[j] && isOp(rest[j], '?')) {
     probe = true
     j += 1
   }
