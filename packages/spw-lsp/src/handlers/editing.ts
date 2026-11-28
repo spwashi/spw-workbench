@@ -6,7 +6,7 @@
  */
 
 import { pairLabelCodeActions } from './structure'
-import { landCommitActions } from './land-commit'
+import { landCommitActions, landCommitCompletion } from './land-commit'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import {
@@ -48,6 +48,15 @@ export async function completion(params: CompletionParams, deps: HandlerDeps): P
         workspaceRoot: deps.workspaceRoot,
     })
     if (streamItems) return streamItems
+
+    // 0b. Landing a planned commit: the candidates after `~[label](`
+    const landItems = await landCommitCompletion({
+        text: source,
+        filePath: deps.pathFromUri(uri),
+        position: pos,
+        root: deps.workspaceRoot,
+    })
+    if (landItems) return landItems
 
     // 1. @-root completion
     if (prefix.endsWith('@')) {

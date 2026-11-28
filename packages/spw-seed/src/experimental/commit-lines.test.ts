@@ -3,7 +3,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { lex } from '../lexer'
 import { revisionIdForm } from '../lexer/commit-ref'
-import { landCommit, landedLineText, quoteSubject, readCommitLines } from './commit-lines'
+import { inCommitsBlockAt, landCommit, landedLineText, quoteSubject, readCommitLines } from './commit-lines'
 
 const commitRefs = (source: string, forms?: Parameters<typeof lex>[1] extends infer O ? O extends { commitRefForms?: infer F } ? F : never : never) =>
   lex(source, { planStream: true, commitRefForms: forms }).tokens.filter((t) => t.kind === 'commit_ref').map((t) => t.value)
@@ -87,5 +87,13 @@ describe('commit lines', () => {
       checked += landed.length
     }
     expect(checked).toBeGreaterThan(200)
+  })
+})
+
+describe('inCommitsBlockAt', () => {
+  it('reads a line being edited as inside the commits block by the rule readCommitLines uses', () => {
+    const text = ['^["open"]{', ' ?[q]: "x"', '}', '^["commits"]{', ' ~[a](', ' .[b](1234abcd): "y"', '}', '~[c]('].join('\n')
+    expect([0, 1, 2, 3, 4, 5, 6, 7].map((line) => inCommitsBlockAt(text, line))).toEqual([false, false, false, false, true, true, false, false])
+    expect(readCommitLines(text).filter((row) => row.inCommitsBlock).map((row) => row.line)).toEqual([5])
   })
 })

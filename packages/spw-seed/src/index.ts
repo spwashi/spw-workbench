@@ -1065,6 +1065,7 @@ export {
   readFragments,
   splitMarks,
   COMMIT_LINES_SCHEMA,
+  inCommitsBlockAt,
   landCommit,
   landedLineText,
   quoteSubject,

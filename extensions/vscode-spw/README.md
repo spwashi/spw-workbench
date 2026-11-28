@@ -26,7 +26,7 @@ The steps come from `docs/learn/quest.spw`, the same file `spw quest` and spw.qu
 | **Spw: Rename Symbol** | How does this annotation, root, or frame name change at the caret? | Standard LSP Rename workspace edit |
 | **Spw: Plan Corpus Refactor...** | Where would a `mark|anchor|case|mood` rename change the saved corpus? | `spw refactor` JSON plan, never `--write` |
 
-VS Code's contour is guided and comparative: Quick Picks gather broader refactor intent, and live Form/Stack results open beside the source so a language idea can be read against its projection. File probes include unsaved text through the LSP. Corpus planning runs the CLI from the consumer workspace while selecting the executable from the workspace, mounted `.spw/_workbench`, or `spw.cli.toolRoot`. Commands use argument arrays and add no idle probe traffic.
+VS Code's contour is guided and comparative: Quick Picks gather broader refactor intent, and live Form/Stack results open beside the source so a language idea can be read against its projection. File probes include unsaved text through the LSP. Every report opens as a read-only `spw-report:` document: closing it asks nothing, and running the same report on the same file again refreshes the tab it already has. Corpus planning runs the CLI from the consumer workspace while selecting the executable from the workspace, mounted `.spw/_workbench`, or `spw.cli.toolRoot`. Commands use argument arrays and add no idle probe traffic.
 
 ## Build and package
 

@@ -388,6 +388,11 @@ describe('apposition hover and symbols', () => {
     expect(names.slice(1).every((name) => name.startsWith('~#lens(through a lens'))).toBe(true)
   })
 
+  it('names a frame in workspace symbols as the outline names it', () => {
+    const deps = makeDeps('^["roots"]{\n  @plan: ~"./PLAN.md"\n}')
+    expect(workspaceSymbols({ query: 'roots' }, deps).map((symbol) => symbol.name)).toContain('^roots')
+  })
+
   it('finds an apposition by its reading in workspace symbols', () => {
     const deps = makeDeps(text, siblings)
     const symbols = workspaceSymbols({ query: 'bandwidth' }, deps)

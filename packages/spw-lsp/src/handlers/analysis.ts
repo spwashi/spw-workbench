@@ -213,7 +213,7 @@ export async function publishDiagnostics(uri: string, deps: HandlerDeps): Promis
         // and a brace inside one is indistinguishable from a real one: this
         // file's prose holds twelve such braces, one of them unpaired, which
         // read as an unclosed body in a document the parser accepts cleanly.
-        const { tokens } = doc.parseResult ?? parse(doc.text)
+        const { tokens } = doc.parseResult ?? parse(doc.text, { eventPolicy: 'none', path: doc.filePath })
         for (const token of tokens) {
             const at = {
                 line: Math.max(0, token.span.start.line - 1),

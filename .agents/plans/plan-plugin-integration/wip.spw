@@ -11,7 +11,7 @@
  gist: "Editor plugins read and act on wip.spw plan facts through standard LSP products, one fact model."
  touches: [~"packages/spw-lsp/src/handlers/outline.ts", ~"scripts/plans/plan-index.ts", ~".agents/scripts/agent-lib.sh"]
  entry: ~"./PLAN.md"
- next: "~[outline_plan_facts] and ~[land_commit_completion]: both are server-side and testable in the language server's own suite, so all three editors receive them with no client code; ~[commit_ref_vscode_test] waits on an extension-host runner, which vscode-spw has lacked since 2026-10-27."
+ next: "land ~[outline_plan_facts] and ~[land_commit_completion] (in the working tree 2026-11-28), then ~[plan_fact_hover] and ~[drift_diagnostics]: server-side like them, so every editor receives them with no client code; ~[commit_ref_vscode_test] still waits on an extension-host runner, which vscode-spw has lacked since 2026-10-27."
 }
 
 ^["edges"]{
@@ -118,6 +118,7 @@
  >>[2026-11-06 20:20] note — Evidence for ?[declared_shape]: the consumer's plans now each open on a head line #>slug[operation]{concepts}(scene)<projection>, which seed's slot reader reads whole. A declared shape could start from that line (operation, concepts, scene, projection) and leave the cache and stream to the rest of the notebook; plan-tooling-design plans the same line for the workbench's own cards.
  >>[2026-11-16 06:47] observe — Read 2026-11-16: ~[land_commit_action] landed in 6716d590 as the code action only (landCandidates and landCommitActions in handlers/land-commit.ts, wired in editing.ts); completion after ]( did not, and is now ~[land_commit_completion]. Since the same commit commit-refs.ts asks detectVcs for the workspace's revision id forms, so PLAN.md's line that git calls stay in commit-refs.ts is rewritten. The next move had waited on an extension-host runner since 2026-10-27; it now names two server-side commits every editor receives.
  >>[2026-11-17 13:32] observe — Refined cross-consumer contract alignment (2026-11-17): beside the site consumer's 57 wip.spw notebooks (head_line, audit:plans, plans:twinkle), the story consumer runs .spw/tools/plan-gate.mjs over strict seed ASTs enforcing ^grant[wish, expect, boon, bane, receipt] completeness and per-slice size budgets (700 chars). ~[consumer_plan_shape] and ~[consumer_plan_rules] should allow a mounted workspace to declare both head-line notebooks and grant/slice budgets in its workspace shape so LSP hints and strict lint match both consumers.
+ >>[2026-11-28 05:29] implement — ~[outline_plan_facts] and ~[land_commit_completion] are in the working tree, both server-side, so VS Code, Neovim and IntelliJ receive them with no client code. handlers/plan-outline.ts fills a plan's ^commits with every planned and landed row (seed readCommitLines, ordinal and state in the detail, landed id shown) and ^cache and ^done with their ~# rows; a non-plan outline is unchanged (outline.test.ts). land-commit.ts completes after ~[label]( inside a commits block with the land action's own candidates, each item replacing the line with landedLineText; ( joins the trigger characters, and seed gains inCommitsBlockAt so the block rule keeps one home (commit-lines.test.ts, land-commit.test.ts). Uncommitted; next is ~[plan_fact_hover] or ~[drift_diagnostics].
 }
 
 ^["open"]{
@@ -167,7 +168,7 @@
  ~#files_hot: ".agents/plans/plan-plugin-integration/PLAN.md, .agents/plans/plan-plugin-integration/wip.spw"
  ~#next_commit: "outline_plan_facts"
  ~#open_count: "6"
- ~#last_stream: "2026-11-17 13:32"
+ ~#last_stream: "2026-11-28 05:29"
  ~#taste_debt: ""
 }
 

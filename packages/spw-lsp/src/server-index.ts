@@ -735,7 +735,7 @@ export class ServerIndex {
       const text = await fs.readFile(filePath, 'utf8')
       this.removeAnnotationsForFile(filePath)
       this.removeFramesForFile(filePath)
-      const parsed = parse(text)
+      const parsed = parse(text, { eventPolicy: 'none', path: filePath })
       const structure = analyzeDocumentContext(filePath, text, parsed)
       for (const entry of structure.annotations) {
         this.addAnnotation(entry)
@@ -907,7 +907,7 @@ export class ServerIndex {
   // ── Selector definitions ──────────────────────────────────────
 
   private extractSelectorDefs(filePath: string, text: string): void {
-    const { tokens } = parse(text)
+    const { tokens } = parse(text, { eventPolicy: 'none', path: filePath })
     const sig = significantTokens(tokens)
 
     for (let i = 0; i < sig.length; i++) {
@@ -976,7 +976,7 @@ export class ServerIndex {
     const genIndexPath = path.join(this.workspaceRoot, '.spw', 'gen', 'index.spw')
     try {
       const text = await fs.readFile(genIndexPath, 'utf8')
-      const { tokens } = parse(text)
+      const { tokens } = parse(text, { eventPolicy: 'none', path: genIndexPath })
       const sig = significantTokens(tokens)
 
       for (let i = 0; i < sig.length; i++) {

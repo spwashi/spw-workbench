@@ -73,4 +73,23 @@ class SpwLineParsersTest {
         assertNotNull(claim)
         assertEquals("c001-brace-symmetry", claim.id)
     }
+
+    @Test
+    fun `a hash glued to a word is structure, so the braces after it count`() {
+        val text = "^[\"x\"]{\n  #[set]{ a }\n  #tag\n}\nafter"
+        assertEquals(text.indexOf("}\nafter"), SpwLineParsers.matchingClose(text, text.indexOf('{')))
+    }
+
+    @Test
+    fun `a hash before a space comments out the rest of its line`() {
+        val text = "^[\"x\"]{\n  # prose with a brace }\n}"
+        assertEquals(text.length - 1, SpwLineParsers.matchingClose(text, text.indexOf('{')))
+    }
+
+    @Test
+    fun `slashes comment and strings hide braces`() {
+        val text = "{ // a } here\n  note: \"a } in prose\"\n}"
+        assertEquals(text.length - 1, SpwLineParsers.matchingClose(text, 0))
+        assertEquals(-1, SpwLineParsers.matchingClose("{ \"never closed }", 0))
+    }
 }

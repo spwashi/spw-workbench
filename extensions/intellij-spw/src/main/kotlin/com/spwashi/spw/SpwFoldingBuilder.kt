@@ -27,7 +27,7 @@ class SpwFoldingBuilder : FoldingBuilderEx() {
                 val frameEnd = lineStart + frame.range.last + 1
                 val braceStart = findOpenBrace(text, frameEnd)
                 if (braceStart >= 0) {
-                    val braceEnd = findMatchingClose(text, braceStart)
+                    val braceEnd = SpwLineParsers.matchingClose(text, braceStart)
                     if (braceEnd > braceStart) {
                         val endLine = document.getLineNumber(braceEnd)
                         if (endLine > lineIndex) {
@@ -86,44 +86,6 @@ class SpwFoldingBuilder : FoldingBuilderEx() {
                 '\n' -> {
                     newlines += 1
                     if (newlines > 1) return -1
-                }
-            }
-        }
-        return -1
-    }
-
-    private fun findMatchingClose(text: String, openIndex: Int): Int {
-        var depth = 0
-        var stringDelimiter: Char? = null
-        var inLineComment = false
-        var escaped = false
-        for (i in openIndex until text.length) {
-            val ch = text[i]
-
-            if (inLineComment) {
-                if (ch == '\n') inLineComment = false
-                continue
-            }
-
-            if (stringDelimiter != null) {
-                if (escaped) {
-                    escaped = false
-                    continue
-                }
-                when (ch) {
-                    '\\' -> escaped = true
-                    stringDelimiter -> stringDelimiter = null
-                }
-                continue
-            }
-
-            when (ch) {
-                '#' -> inLineComment = true
-                '"', '\'' -> stringDelimiter = ch
-                '{' -> depth++
-                '}' -> {
-                    depth--
-                    if (depth == 0) return i
                 }
             }
         }

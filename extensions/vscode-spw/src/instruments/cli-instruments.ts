@@ -1,7 +1,7 @@
 /**
  * Read-only CLI instruments for the active .spw file: each runs `spw` from
  * the resolved tool root with the consumer workspace as cwd, then opens a
- * markdown receipt beside the editor.
+ * read-only markdown receipt beside the editor.
  */
 import * as vscode from 'vscode'
 import {
@@ -31,6 +31,8 @@ import { CliCancelledError, runCli } from './run-cli'
 interface InstrumentRequest {
   heading: string
   folder: vscode.WorkspaceFolder
+  /** The file the instrument reads, when it reads one. */
+  source?: vscode.Uri
   build: (host: SpwCliHost) => SpwCliInvocation[]
   notes?: string[]
   present?: (runs: InstrumentRun[]) => { sections: string[]; runs: InstrumentRun[] }
@@ -57,6 +59,7 @@ async function inspectSource(): Promise<void> {
     await runInstrument({
       heading: 'Spw source inspection',
       folder,
+      source: document.uri,
       build: host => [sourceInvocation(host.consumerRoot, document.uri.fsPath, text)],
       notes: [`reading: selection, lines ${selection.start.line + 1}–${selection.end.line + 1}, passed inline`],
     })
@@ -67,6 +70,7 @@ async function inspectSource(): Promise<void> {
   await runInstrument({
     heading: 'Spw source inspection',
     folder,
+    source: document.uri,
     build: host => [sourceInvocation(host.consumerRoot, document.uri.fsPath)],
     notes: savedFileNotes(document),
   })
@@ -85,6 +89,7 @@ async function fingerprintSelection(): Promise<void> {
   await runInstrument({
     heading: 'Spw fingerprint',
     folder,
+    source: document.uri,
     build: () => [fingerprintInvocation(text)],
     notes: [fromSelection ? 'reading: selection' : `reading: line ${selection.active.line + 1}`],
   })
@@ -113,6 +118,7 @@ async function checkPerformance(): Promise<void> {
   await runInstrument({
     heading: 'Spw performance',
     folder,
+    source: editor.document.uri,
     build: host => [performanceInvocation(host.consumerRoot, file)],
     notes: [
       'walks the folder that holds this file and parses every .spw in it; reads saved files only',
@@ -131,6 +137,7 @@ async function showProjection(): Promise<void> {
   await runInstrument({
     heading: 'Spw projection',
     folder,
+    source: document.uri,
     build: host => [projectionInvocation(host.consumerRoot, document.uri.fsPath)],
     notes: [
       'projection: `spw.emit/1` emit IR — the host-neutral form every host pack is encoded from (traits, slots, dims, includes, optics, anchors, line)',
@@ -176,7 +183,7 @@ async function runInstrument(request: InstrumentRequest): Promise<void> {
       sections: presented.sections,
       runs: presented.runs,
     })
-    await showInstrument(lines, 'markdown')
+    await showInstrument(request.heading, lines, 'markdown', { source: request.source })
   } catch (error) {
     if (error instanceof CliCancelledError) return
     void vscode.window.showErrorMessage(`${request.heading} failed: ${errorMessage(error)}`)

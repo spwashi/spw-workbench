@@ -5,6 +5,7 @@
  */
 
 import { describe, it, expect, vi } from 'vitest'
+import { parse } from '@spwashi/spw-seed'
 import { publishDiagnostics, foldingRanges } from '../handlers/analysis'
 import type { HandlerDeps, LspDiagnostic } from '../types'
 
@@ -49,6 +50,34 @@ function makeDeps(overrides: Partial<HandlerDeps> & { text?: string; filePath?: 
     ...overrides,
   } as unknown as HandlerDeps & { diagnostics: LspDiagnostic[] }
 }
+
+// ── Lexer errors: the first tier ─────────────────────────────
+
+describe('diagnostics — lexer errors reach the editor', () => {
+  it('publishes a lexer error from a parse that still succeeds, in the lexer\'s words', async () => {
+    const text = '^["x"]{\n  a: "unterminated\n}'
+    const parseResult = parse(text, { eventPolicy: 'diagnostics' })
+    expect(parseResult.success).toBe(true)
+    const deps = makeDeps({ text })
+    ;(deps.serverIndex as any).getDocument = () => ({ text, filePath: '/workspace/test.spw', selectorHits: [], parseResult })
+    await publishDiagnostics('file:///test.spw', deps)
+    const lexed = deps.diagnostics.filter(d => d.source === 'spw' && d.severity === 1)
+    expect(lexed.map(d => d.message)).toContain('Unterminated string literal')
+    expect(lexed.find(d => d.message === 'Unterminated string literal')!.range.start.line).toBe(1)
+  })
+
+  it('warns where a surface the parser accepts degraded to prose', async () => {
+    const text = 'x }} ~"b.spw" {'
+    const parseResult = parse(text, { eventPolicy: 'diagnostics' })
+    expect(parseResult.completeness?.proseFallback).toBe(true)
+    const deps = makeDeps({ text })
+    ;(deps.serverIndex as any).getDocument = () => ({ text, filePath: '/workspace/test.spw', selectorHits: [], parseResult })
+    await publishDiagnostics('file:///test.spw', deps)
+    const degraded = deps.diagnostics.filter(d => d.source === 'spw' && d.message.startsWith('surface degraded to prose'))
+    expect(degraded).toHaveLength(1)
+    expect(degraded[0]!.severity).toBe(2)
+  })
+})
 
 // ── Brace physics: unmatched braces ──────────────────────────
 

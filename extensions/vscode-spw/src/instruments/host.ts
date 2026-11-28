@@ -4,6 +4,7 @@
  */
 import * as vscode from 'vscode'
 import { resolveSpwCliHost, type SpwCliHost } from './cli-invocation'
+import { showReport, type ReportLanguage, type ReportOptions } from '../report-surface'
 
 export function activeSpwEditor(): vscode.TextEditor | undefined {
   const editor = vscode.window.activeTextEditor
@@ -49,14 +50,12 @@ export async function resolveCliHostFor(
   return host
 }
 
+/** Show an instrument's report: read-only, refreshed in place when run again. */
 export async function showInstrument(
+  title: string,
   lines: string[],
-  language: string,
-  beside = true,
+  language: ReportLanguage,
+  options: ReportOptions = {},
 ): Promise<void> {
-  const doc = await vscode.workspace.openTextDocument({ content: lines.join('\n'), language })
-  await vscode.window.showTextDocument(doc, {
-    preview: true,
-    ...(beside ? { viewColumn: vscode.ViewColumn.Beside } : {}),
-  })
+  await showReport(title, lines.join('\n'), language, options)
 }

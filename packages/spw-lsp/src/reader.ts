@@ -85,7 +85,7 @@ export interface AnchorSpan {
 
 /** Every anchor a file declares, in the order the parser binds them. */
 export function anchors(text: string): AnchorSpan[] {
-  const ast = parse(text).ast
+  const ast = parse(text, { eventPolicy: 'none' }).ast
   if (!ast) return []
   return [...deixisTable(ast)].map(([name, binding]) => ({
     name,

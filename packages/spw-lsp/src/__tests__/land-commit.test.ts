@@ -9,7 +9,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { landCandidates, landCommitActions } from '../handlers/land-commit'
+import { landCandidates, landCommitActions, landCommitCompletion } from '../handlers/land-commit'
 
 let repo = ''
 const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim()
@@ -57,5 +57,26 @@ describe('landing a planned commit line', () => {
     const onPlanned = { start: { line: 2, character: 2 }, end: { line: 2, character: 2 } }
     expect(await landCommitActions('file:///x', PLAN, path.join(repo, 'notes.spw'), onPlanned, repo)).toEqual([])
     expect(await landCommitActions('file:///plan', PLAN, planPath(), onPlanned, undefined)).toEqual([])
+  })
+
+  it('completes after ~[label]( with the same candidates, each rewriting the whole line as landed', async () => {
+    const text = ['^["commits"]{', ' ~[parser_pass](: "^seed[x] — planned words"', '}', ''].join('\n')
+    const position = { line: 1, character: ' ~[parser_pass]('.length }
+    const items = await landCommitCompletion({ text, filePath: planPath(), position, root: repo })
+    expect(items).toHaveLength(2)
+    const [head] = items!
+    expect(head!.detail).toMatch(/^HEAD · /)
+    expect(head!.filterText).toBe(` ~[parser_pass](${head!.label}`)
+    expect(head!.textEdit!.range).toEqual({ start: { line: 1, character: 0 }, end: { line: 1, character: text.split('\n')[1]!.length } })
+    expect(head!.textEdit!.newText).toBe(` .[parser_pass](${head!.label}): "${'.[plans] — a later commit \\"with quotes\\"'}"`)
+  })
+
+  it('stays out of the way outside a commits block, before the paren, or outside a plan', async () => {
+    const outside = ['^["stream"]{', ' ~[parser_pass](', '}'].join('\n')
+    const at = { line: 1, character: ' ~[parser_pass]('.length }
+    expect(await landCommitCompletion({ text: outside, filePath: planPath(), position: at, root: repo })).toBeNull()
+    const inside = ['^["commits"]{', ' ~[parser_pass]: "x"', '}'].join('\n')
+    expect(await landCommitCompletion({ text: inside, filePath: planPath(), position: { line: 1, character: 15 }, root: repo })).toBeNull()
+    expect(await landCommitCompletion({ text: inside.replace(']:', ']('), filePath: path.join(repo, 'notes.spw'), position: at, root: repo })).toBeNull()
   })
 })

@@ -23,6 +23,7 @@ import { registerSpwCliInstruments } from './instruments/cli-instruments'
 import { registerSpwInstrumentCommands } from './instruments/commands'
 import { ProbeCache } from './instruments/probe-cache'
 import { registerQuestWalkthrough } from './quest/walkthrough'
+import { registerReportSurface } from './report-surface'
 import { readSurfaceConfig, registerSurfaceDecorations } from './surface-decorations'
 
 let client: LanguageClient | undefined
@@ -44,6 +45,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
   void annotationIndex.activate()
   registerCommitView(context)
+  registerReportSurface(context)
 
   const probeCache = new ProbeCache(readSurfaceConfig().probeCacheMs)
 

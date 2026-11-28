@@ -4,6 +4,7 @@
 import * as vscode from 'vscode'
 import type { LanguageClient } from 'vscode-languageclient/node'
 import type { SpwCustomRequestClient } from './lsp/custom-requests'
+import { showReport } from './report-surface'
 
 const FORM_SEQ = '& => {&} => {&[#label]} => {&<#tag>_label}'
 
@@ -26,16 +27,12 @@ export function registerSpwCommands(
       const lines = result.entries
         .slice(0, 12)
         .map(e => `${e.operator.padEnd(4)} ${String(e.count).padStart(5)}  ${e.percent.toFixed(1)}%`)
-      const doc = await vscode.workspace.openTextDocument({
-        content: [
-          `# Spw operator frequency`,
-          `dominant: ${result.dominantOperator ?? '—'}`,
-          '',
-          ...lines,
-        ].join('\n'),
-        language: 'markdown',
-      })
-      await vscode.window.showTextDocument(doc, { preview: true, viewColumn: vscode.ViewColumn.Beside })
+      await showReport('Spw operator frequency', [
+        `# Spw operator frequency`,
+        `dominant: ${result.dominantOperator ?? '—'}`,
+        '',
+        ...lines,
+      ].join('\n'), 'markdown', { source: editor.document.uri })
     }),
 
     vscode.commands.registerCommand('spw.showPhaseContext', async () => {
@@ -91,8 +88,7 @@ export function registerSpwCommands(
         '## Catalog',
         ...(result.catalog ?? []).map(c => `- ${c.id}: \`${c.surface}\` (${c.role})`),
       ].join('\n')
-      const doc = await vscode.workspace.openTextDocument({ content: body, language: 'markdown' })
-      await vscode.window.showTextDocument(doc, { preview: true, viewColumn: vscode.ViewColumn.Beside })
+      await showReport('Spw form sequence', body, 'markdown')
     }),
 
     vscode.commands.registerCommand('spw.showWorkspaceTemperature', async () => {
@@ -101,11 +97,7 @@ export function registerSpwCommands(
         void vscode.window.showInformationMessage('No workspace temperature data yet (open/save .spw files).')
         return
       }
-      const doc = await vscode.workspace.openTextDocument({
-        content: dualReadSpw,
-        language: 'spw',
-      })
-      await vscode.window.showTextDocument(doc, { preview: true })
+      await showReport('Spw workspace temperature', dualReadSpw, 'spw', { beside: false })
     }),
 
     vscode.commands.registerCommand('spw.showReferenceHubs', async () => {
@@ -201,11 +193,7 @@ export function registerSpwCommands(
           .slice(0, 24)
           .map(u => `- L${u.line} [${u.role}/${u.fixity}] \`${u.surface}\` (${u.confidence})`),
       ]
-      const doc = await vscode.workspace.openTextDocument({
-        content: lines.join('\n'),
-        language: 'markdown',
-      })
-      await vscode.window.showTextDocument(doc, { preview: true, viewColumn: vscode.ViewColumn.Beside })
+      await showReport('Spw flow protocol', lines.join('\n'), 'markdown', { source: editor.document.uri })
     }),
 
     vscode.commands.registerCommand('spw.showGeometricResonance', async () => {
@@ -231,11 +219,7 @@ export function registerSpwCommands(
           .slice(0, 30)
           .map(r => `- [${r.type}] ${r.ends[0]} ↔ ${r.ends[1]}  ${r.strength.toFixed(2)}  ${r.evidence}`),
       ]
-      const doc = await vscode.workspace.openTextDocument({
-        content: lines.join('\n'),
-        language: 'markdown',
-      })
-      await vscode.window.showTextDocument(doc, { preview: true, viewColumn: vscode.ViewColumn.Beside })
+      await showReport('Spw geometric resonance', lines.join('\n'), 'markdown', { source: editor.document.uri })
     }),
 
     vscode.commands.registerCommand('spw.showProbeMeasure', async () => {
@@ -259,11 +243,7 @@ export function registerSpwCommands(
         '',
         ...(result.probes ?? []).map(p => `- L${p.line} [${p.kind}] ${p.surface}${p.body ? ` — ${p.body}` : ''}`),
       ]
-      const doc = await vscode.workspace.openTextDocument({
-        content: lines.join('\n'),
-        language: 'markdown',
-      })
-      await vscode.window.showTextDocument(doc, { preview: true, viewColumn: vscode.ViewColumn.Beside })
+      await showReport('Spw probe measure', lines.join('\n'), 'markdown', { source: editor.document.uri })
     }),
 
   ]

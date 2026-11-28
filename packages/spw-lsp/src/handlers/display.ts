@@ -20,6 +20,7 @@ import {
     type HandlerDeps,
 } from '../types'
 import { outlineFromSource } from './outline'
+import { withPlanFacts } from './plan-outline'
 import { formContextHover } from './form-context'
 import { hoverCommitRef } from './commit-refs'
 import { citationTarget } from './navigation'
@@ -944,7 +945,7 @@ export function documentSymbols(params: DocumentParams, deps: HandlerDeps): LspD
     if (!doc) return []
 
     const warmTokens = doc.parseResult && !doc.parseResult.dialectPreprocessed ? doc.parseResult.tokens : undefined
-    return outlineFromSource(doc.text, warmTokens)
+    return withPlanFacts(outlineFromSource(doc.text, warmTokens), doc.text, doc.filePath)
 }
 
 // ── Workspace Symbols ───────────────────────────────────────────
@@ -960,7 +961,9 @@ export function workspaceSymbols(params: { query?: string }, deps: HandlerDeps):
     for (const entry of frameEntries.slice(0, 20)) {
         const parentPath = entry.framePath.slice(0, -1).join(' > ')
         results.push({
-            name: `^["${entry.name}"]`,
+            // The name the outline and breadcrumbs give the frame, so a
+            // search result and the outline row it lands on read alike.
+            name: `^${entry.name}`,
             kind: SK.Module,
             location: {
                 uri: deps.uriFromPath(entry.file),

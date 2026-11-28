@@ -39,6 +39,10 @@ export interface CommitLine {
 
 const LINE = /^(\s*)([~.])\[([A-Za-z0-9_]+)\](?:\(([0-9a-z]+)\))?:\s*"((?:[^"\\]|\\.)*)"\s*$/
 
+/** The line that opens a plan's commits block, and the line that closes a top-level block. */
+const COMMITS_OPEN = /^\^\["commits"\]\{\s*$/
+const BLOCK_CLOSE = /^\}\s*$/
+
 const unquote = (s: string) => s.replace(/\\(["\\])/g, '$1')
 
 /** A subject as a Spw string: backslashes and double quotes escaped, as landed lines write them. */
@@ -50,11 +54,11 @@ export function readCommitLines(text: string): CommitLine[] {
   const out: CommitLine[] = []
   let inCommits = false
   lines.forEach((raw, line) => {
-    if (/^\^\["commits"\]\{\s*$/.test(raw)) {
+    if (COMMITS_OPEN.test(raw)) {
       inCommits = true
       return
     }
-    if (inCommits && /^\}\s*$/.test(raw)) {
+    if (inCommits && BLOCK_CLOSE.test(raw)) {
       inCommits = false
       return
     }
@@ -66,6 +70,24 @@ export function readCommitLines(text: string): CommitLine[] {
     out.push({ state: landed ? 'landed' : 'planned', label: m[3]!, id: m[4] ?? null, subject: unquote(m[5]!), line, indent: m[1]!, inCommitsBlock: inCommits })
   })
   return out
+}
+
+/**
+ * Whether a zero-based line sits inside a ^["commits"]{ … } block, by the same
+ * rule readCommitLines uses. For a line being edited, which may not read as a
+ * commit line yet.
+ */
+export function inCommitsBlockAt(text: string, line: number): boolean {
+  const lines = text.split('\n')
+  const own = lines[line] ?? ''
+  // The block's own braces are not rows of it.
+  if (COMMITS_OPEN.test(own) || BLOCK_CLOSE.test(own)) return false
+  for (let at = Math.min(line, lines.length) - 1; at >= 0; at -= 1) {
+    const raw = lines[at]!
+    if (COMMITS_OPEN.test(raw)) return true
+    if (BLOCK_CLOSE.test(raw)) return false
+  }
+  return false
 }
 
 /** The text of a commit line landed in `id` with the subject as committed. */

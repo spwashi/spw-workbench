@@ -245,7 +245,7 @@ async function handleRequest(message: JsonRpcRequest): Promise<void> {
             workspaceSymbolProvider: true,
             codeActionProvider: true,
             executeCommandProvider: { commands: [...LSP_CACHE_COMMANDS] },
-            completionProvider: { triggerCharacters: ['@', '~', '/', '#', '$', '['] },
+            completionProvider: { triggerCharacters: ['@', '~', '/', '#', '$', '[', '('] },
             codeLensProvider: { resolveProvider: false },
             documentFormattingProvider: true,
             documentRangeFormattingProvider: true,

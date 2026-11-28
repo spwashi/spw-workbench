@@ -23,7 +23,7 @@ export interface Caret {
 
 /** The form context at a caret, or null when nothing there has a form to read. */
 export function formAt(text: string, caret: Caret, options: { uri?: string } = {}): FormContextAtPosition | null {
-  return assembleFormContext({ uri: options.uri ?? 'inline:spw', text, version: 0, parseResult: parse(text) }, caret)
+  return assembleFormContext({ uri: options.uri ?? 'inline:spw', text, version: 0, parseResult: parse(text, { eventPolicy: 'diagnostics' }) }, caret)
 }
 
 /** The editor's form hover at a caret, as Markdown, or null when it would show nothing. */

@@ -4,6 +4,7 @@ import type { SpwCacheLayerCard, SpwCustomRequestClient } from '../lsp/custom-re
 import type { ProbeCache, ProbeCacheReadState, ProbeCacheSnapshot } from './probe-cache'
 import { cliProcess, refactorPlanInvocation } from './cli-invocation'
 import { activeSpwEditor, activeWorkspaceFolder, resolveCliHostFor, showInstrument } from './host'
+import { showReport } from '../report-surface'
 import { CliCancelledError, firstLine, runCli } from './run-cli'
 
 interface GeometryResult {
@@ -84,23 +85,11 @@ export function registerSpwInstrumentCommands(
   requests: SpwCustomRequestClient,
   probeCache?: ProbeCache,
 ): vscode.Disposable[] {
-  const cards = new Map<string, string>()
-  const changed = new vscode.EventEmitter<vscode.Uri>()
-  async function showCard(name: string, source: vscode.Uri, content: string) {
-    const uri = vscode.Uri.from({ scheme: 'spw-card', path: '/' + name + '.spw', query: source.toString() })
-    cards.set(uri.toString(), content)
-    changed.fire(uri)
-    const doc = await vscode.workspace.openTextDocument(uri)
-    await vscode.window.showTextDocument(doc, { preview: true, viewColumn: vscode.ViewColumn.Beside })
-  }
+  // A card is the server's own Spw disclosure; it opens as Spw, read-only.
+  const showCard = (name: string, source: vscode.Uri, content: string) =>
+    showReport(`spw ${name}`, content, 'spw', { source })
 
   return [
-    changed,
-    vscode.workspace.registerTextDocumentContentProvider('spw-card', {
-      onDidChange: changed.event,
-      provideTextDocumentContent: uri => cards.get(uri.toString()) ?? '',
-    }),
-    vscode.workspace.onDidCloseTextDocument(doc => cards.delete(doc.uri.toString())),
     ...(['particleField', 'kinematics', 'particleEcology'] as const).map(probe =>
       vscode.commands.registerCommand('spw.' + probe, async () => {
         const editor = activeSpwEditor()
@@ -159,7 +148,7 @@ export function registerSpwInstrumentCommands(
         '## Lessons',
         ...(result.lessons ?? []).map(lesson => `- ${lesson}`),
       ]
-      await showInstrument(lines, 'markdown')
+      await showInstrument('Spw form', lines, 'markdown', { source: editor.document.uri })
     }),
 
     vscode.commands.registerCommand('spw.showSurfaceProfile', async () => {
@@ -194,7 +183,7 @@ export function registerSpwInstrumentCommands(
           .slice(0, 12)
           .map(([id, count]) => `- \`${id}\` ×${count}`),
       ]
-      await showInstrument(lines, 'markdown')
+      await showInstrument('Spw surface stack', lines, 'markdown', { source: editor.document.uri })
     }),
 
     vscode.commands.registerCommand('spw.inspectCache', async () => {
@@ -226,7 +215,7 @@ export function registerSpwInstrumentCommands(
             + `\n${family.uris.map(uri => `  - ${short(uri)}`).join('\n')}`,
         ),
       ]
-      await showInstrument(lines, 'markdown', false)
+      await showInstrument('Spw cache', lines, 'markdown', { beside: false })
     }),
 
     vscode.commands.registerCommand('spw.renameSymbol', async () => {
@@ -256,8 +245,7 @@ export function registerSpwInstrumentCommands(
         if (output.exitCode !== 0) {
           throw new Error(firstLine(output.stderr) || `the CLI exited with code ${output.exitCode}`)
         }
-        const doc = await vscode.workspace.openTextDocument({ content: output.stdout, language: 'json' })
-        await vscode.window.showTextDocument(doc, { preview: true, viewColumn: vscode.ViewColumn.Beside })
+        await showReport('Spw corpus refactor plan', output.stdout, 'json')
         void vscode.window.showInformationMessage(
           `Spw corpus plan completed in ${output.durationMs}ms · source: CLI · effect: read-only.`,
         )
