@@ -1,0 +1,187 @@
+# Wayfinding
+#
+# How a reader who cannot take in a whole surface at once finds where they are, what just changed, and how to move: a screen reader user, a braille reader, a magnifier user, and an expert who knows the structure and wants fewer words.
+# From the owner's listening of 2026-11-30 and their asks that day: cognitive affordances for low-sight or expert navigation, then textures and other affordances.
+# Read beside the spoken line and the brace sound (spoken-form), the caret crossing in earcons.ts, and the distances of threshold-distance.
+#
+# @see docs/theory/spw/threshold-distance.spw
+# @see .agents/plans/spoken-form/wip.spw
+# @see .agents/plans/interpretation-trials/interpretation-trials.spw
+
+#>wayfinding
+#:layer #!pragmatics
+#:status #!seeded
+
+^["contract"]{
+ exploratory: "A theory notebook of readings, not runtime or parser law; a claim here binds only once a host or seed contract repeats it."
+ evidence: "One sighted listener, the owner, heard two lines played back in two voices on 2026-11-30. No blind or low-vision reader has used any of this, and nobody has heard a cue while moving a caret."
+ measured: "Sample numbers come from the four renders of 2026-11-30 at 94fa3515 and the modal voice's own measures of 2026-11-13; depth and address counts are those of 2026-11-09 in threshold-distance."
+ citations: "Work outside Spw is named from memory so a reader can check it; none was re-read for this notebook, and none is cited as proof of a claim about Spw."
+ words: "Texture keeps the sense spoken-form gave it, a kind's recipe of overtones and decay. The story consumer's sound words stay its own."
+}
+
+^["roots"]{
+ @distance: ~"./threshold-distance.spw"
+ @spoken: ~"../../../packages/spw-seed/src/experimental/spoken.ts"
+ @pair_sound: ~"../../../packages/spw-seed/src/experimental/sound/pair-sound.ts"
+ @modal: ~"../../../packages/spw-seed/src/experimental/sound/modal-sound.ts"
+ @crossing: ~"../../../packages/spw-seed/src/experimental/sound/earcons.ts"
+ @pair_labels: ~"../../../packages/spw-seed/src/experimental/pair-labels.ts"
+ @structure: ~"../../../packages/spw-lsp/src/handlers/structure.ts"
+ @outline: ~"../../../packages/spw-lsp/src/handlers/outline.ts"
+ @plan: ~"../../../.agents/plans/spoken-form/wip.spw"
+ @trials: ~"../../../.agents/plans/interpretation-trials/interpretation-trials.spw"
+ @a11y_tree: ~"../../design/spw/a11y-tree.spw"
+ @memory: ~"../../../.spw/harness/memory-surface.spw"
+}
+
+^["heard"]{
+ # What happened on 2026-11-30, in order.
+ played: "Two lines through spw hear, in the first voice and in the modal voice: ^kept[thursday]{ ?soup(warm){_pot beans, salt }_pot } and [x] a{ b{ (y) } }"
+ said: "it's hard to differentiate the nesting/closing contexts auditorily and I wonder about identifiers having distinguishable sounds"
+ samples: "In the first voice every close is its open backward to the sample, and [ at depth 0 and ( at depth 2 differ by at most 0.000061 of full scale. In the modal voice they differ by up to 0.50, and a close is struck and stopped, not reversed."
+ reading: "Both voices keep the structure in the samples, and the listener could not recover it at the rate it arrived. The samples held what the ear could not use."
+ missed: "Each render opens and closes on a three-note phrase that the click lists shown beside it left out, so a listener counting heard fourteen sounds against eight listed."
+ not_asked: "Whether the three kinds were heard apart was not asked; the complaint named nesting and closing."
+}
+
+^["thesis"]{
+ ~#claim: "Wayfinding asks three things: where am I, what just changed, and how do I get there. Each has its own product: an address, a crossing and a move."
+ ~#law: "Cues carry changes; queries carry state. A cue says what a move crossed. Where the reader now is, is said when asked, or pinned where the reader is already looking."
+ ~#law: "A close is matched by its name, not by memory. Matching a close to its open by pitch or timbre asks the listener to hold every open pair across what sounds between; saying the name the source already gives asks nothing."
+ ~#law: "A mapping into a sense is a reading only if the reader can recover the structure at the rate it arrives. Keeping the structure in the samples is necessary and not enough."
+ ~#law: "Each channel carries the kind of set it is good at: a few fixed categories by texture, direction by contour, a small count by beats, an open set of names by words."
+ ~#law: "One part of the structure per dial. A host may leave a part silent; it may not put two parts on one dial."
+ ~#claim: "Help reverses with expertise: what orients a newcomer slows an expert. Every cue has one dial from words to blips, and the structure under it does not change."
+ ~#claim: "Orientation starts at the nearest anchor. Spw is shallow (nine tokens in ten sit three containers deep or less) and the lines back to an anchor are long (a median of 54 to 71 in plans and both consumers), so an address that starts at #> is short and lands where a reader can act."
+ ~#refuse: #[
+  "absolute pitch for depth: listeners sort one dimension of pitch into about five or six levels, and three kinds at seven depths asks for more",
+  "a hashed sound for an open set of names: ten rungs for thirty-six letters and digits give cat and cut one phrase",
+  "a cue that never stops: it fades from attention, and only its stopping is heard",
+  "a cue placed away from the caret: a magnifier shows only what is near the caret",
+  "a separate product per sense: the address a reader hears, the one pinned in a lens and the one a citation writes are one address",
+ ]
+}
+
+^["readers"]{
+ # Each reader takes in less than the surface and keeps the rest somewhere. Wayfinding moves what is kept from the reader's head to something a host can say or show when asked.
+ screen_reader: .{ takes_in: "a line or a word at a time, in time", keeps: "the open pairs, in memory", lost_when: "a close arrives and the open it answers is several sounds back", wants: "the address on a key, closes that say their names, moves by kind" }
+ braille: .{ takes_in: "one line of 14 to 80 cells under the fingers", keeps: "the open pairs, as a screen reader user does", lost_when: "a long line runs past the display and is read in pieces", wants: "the same address and moves; most marks are one cell in eight-dot computer braille and more in contracted literary braille" }
+ magnifier: .{ takes_in: "a few words around the caret, in space", keeps: "where the lens has been", lost_when: "the enclosing frame scrolls out of the lens, or a line runs past its edge", wants: "the address pinned inside the lens, soft wrap with an indent by depth, braces told apart by shape and weight" }
+ expert: .{ takes_in: "a region at a glance, or a fast voice", keeps: "the structure itself", lost_when: "words arrive that they already know", wants: "jumps, short cues, output they can cut off" }
+ tension: "The authoring rule of one claim per line with no hard wrap makes long lines, which a magnifier or braille reader reads in pieces. Soft wrap in the host keeps the rule and spares the reader."
+}
+
+^["products"]{
+ address: .{ is: "the anchor nearest above the caret, then the names of the pairs that hold the caret, outermost first", example: "#>plan_spoken_form › open › heard", projections: ["said on a key", "pinned at the top of the lens or editor", "a breadcrumb", "a tree row's level and n of m"], have: "the pair-label scan, the spoken reader's names, anchors from the lexer, an outline from the language server", missing: "one function from an offset to the address" }
+ crossing: .{ is: "the pairs a move left, innermost first, and entered, outermost first", have: "earcons.ts returns left, entered and within for any two offsets", cue: "for each pair crossed: contour for direction, material for kind, a short spoken name; past three pairs at once, the new address is said instead" }
+ moves: .{ is: "one table of moves: out to the parent, into the first child, next and previous sibling, matching close, next of a kind, next anchor, next open wonder", projections: ["Vim motions and text objects", "the language server's selection ranges", "a host's keys for a screen reader user", "a quest's steps"], have: "selection ranges and an outline in spw-lsp; anchor jumps in Neovim", missing: "the table as data every host reads" }
+ one_address: "The address a reader is told is the address a citation writes: a label path from an anchor. One function, so the place a reader hears is the place a link lands."
+}
+
+^["textures"]{
+ # Read as what a listener hears a source as, texture has three axes. Each can carry one part of the structure without touching another.
+ material: .{ is: "what is struck: wood, string, skin, glass", carries: "brace kind, a small fixed set", have: "the modal voice: { } a free bar, [ ] a plucked string, ( ) a drum skin, the nearest two kinds 0.588 apart in spectrum", open: "< > has no material yet (spoken-form ?[slot_depth_and_angle_sound])" }
+ action: .{ is: "how it is touched: struck, stopped, rubbed", carries: "the edge: an open is struck, a close is stopped, and being inside is a faint rub of the same material", have: "the modal voice damps a close 2.5 times harder than an open; on a labeled click the close lost half its energy in 3.0 ms where the open took 91.6 ms (2026-11-13)", missing: "a rub: nothing sounds between two edges" }
+ medium: .{ is: "what the sound passes through: open air, one wall, two", carries: "how far a pair is from the listener, as near or far rather than a number", have: "nothing; the permeability trial asks whether a boundary is a filter set by its kind", risk: "muffling is a magnitude, so it says deeper, not how deep" }
+ law: "Kind on material, edge on action and distance on medium leaves pitch free."
+ without_comparison: "A listener knows wood from string on one hearing, with nothing to compare it to. Pitch is heard against the sound before, and a close arrives several sounds after its open. That is why texture suits kind and pitch does not."
+ in_other_senses: .{ sight: "a fill pattern or line style per kind behind a pair's inside, so a lens in the middle of a body shows what it is inside with no brace in view; patterns and outlines survive forced colours and colour blindness where hue does not", touch: "a vibration's roughness or rhythm per kind, a tick on crossing", braille: "little texture to give: kind is the mark itself" }
+ limit: "Texture is for closed sets. Names are an open set, and given to texture they collide: the modal phrase plays cat and cut both as rungs 4 0 21, and thursday and topography share their first and last notes."
+}
+
+^["channels"]{
+ # Besides texture. Each row says what the channel carries well, what Spw would give it, and its cost.
+ contour: .{ carries: "direction, heard against the sound before", spw: "into a pair or out of it", cost: "nothing to learn once the direction is fixed; which way is in stays open at spoken-form ?[depth_direction]" }
+ beats: .{ carries: "a small count, up to about four quick beats", spw: "how many pairs one move crossed", cost: "time per beat; counts past four blur" }
+ words: .{ carries: "an open set: names", spw: "pair labels, operator labels and keys, as the spoken reader already says them: end pot; end kept", cost: "time; sped up until barely a word, a name becomes a spearcon an expert hears in a fraction of a second" }
+ voice: .{ carries: "the role of a word, by who says it", spw: "names in one voice, marks in another, joins quieter", cost: "only a host's own speech can change voice; a screen reader keeps the reader's one voice" }
+ space: .{ carries: "place left to right, and near or far by loudness, echo and lateness", spw: "place among siblings, how far a pair is from the caret", cost: "needs two ears and headphones; a one-eared listener gets none of it (spoken-form ?[listener_words])" }
+ touch: .{ carries: "a crossing as a tick, a count as taps", spw: "walls crossed", cost: "phones only, and a browser's vibration call works on some and not others" }
+ braille: .{ carries: "the exact text at the reader's own pace", spw: "the line as written, the address on a key", cost: "one line of the display at a time" }
+ shape: .{ carries: "kind and boundary by outline, weight and pattern", spw: "braces drawn distinct at high zoom, scope outlines, the address pinned in view", cost: "( and { blur together under magnification, and the small join marks . , ; : that carry meaning are the first lost" }
+ motion: .{ carries: "where to look", spw: "a crossing shown at the caret", cost: "motion outside the lens is unseen, and a reader may have asked for less motion" }
+ keys: .{ carries: "the reader's own question, asked by moving", spw: "the move table", cost: "every move is one more to learn, so the table is the same in every host" }
+}
+
+^["allocation"]{
+ # One part per dial. The first voice put kind and depth on pitch, and a frame at depth d became a scene at depth d + 2.
+ kind: "material"
+ edge: "action"
+ direction: "contour"
+ name: "words, shortened as the reader learns them"
+ crossed: "beats; past three, the new address said instead"
+ depth: "said in the address when asked; medium when a host wants it felt"
+ sibling: "space, or said as n of m"
+ anchor_distance: "said in the address; never a cue"
+ unpaired: "the first voice's rough tone, the one cue worth interrupting for"
+}
+
+^["other_affordances"]{
+ resumption: "After an interruption a reader needs the address before anything else; a host says or pins it on return, the same need the harness has when it resumes a task"
+ glance: "Overview before detail: a pair said as its name, kind and how many parts it holds, without entering it, so a reader decides whether to go in"
+ legend: "Each material heard once beside its name before it is used, as a chart shows its legend; the quest is where a newcomer meets it"
+ errors_first: "An edge with no partner interrupts; nothing else does. editor-reading-hierarchy puts errors first for sight, and the same order holds for sound"
+ reversible_probe: "A reader who cannot see a whole line fears a typo more; a probe that can be undone lowers that cost (the story consumer's quest notes)"
+ tuning: "Rate, band, ears and how much is said unasked live in one ear line the listener writes; the story consumer asks for the same, and holds that structure and synthesis stay apart so no one mapping is forced on anyone"
+ expertise_dial: "One dial per cue from words to blips, and one for how much is said unasked. Defaults differ by reader; the structure does not"
+}
+
+^["open"]{
+ depth_direction: "Does going in rise or fall? Inward as lower matches the first voice's depth; opening as rising matches a question's open interval. Held at spoken-form ?[depth_direction]."
+ name_source: "A pair with no label: is it named by its operator label (kept), its key, or its kind and place (body 2 of 3)?"
+ who_speaks: "Does a host speak names in its own voice, or hand words to the reader's screen reader through a live region, which keeps the reader's rate and voice but waits behind other speech?"
+ rub: "Is a faint rub while inside a pair worth its cost in attention, or is the address on return enough?"
+ collapse_at: "Past how many pairs crossed at once does a cue become the new address: three, or the reader's setting?"
+}
+
+^["grounding"]{
+ # Named so a reader can check them; from memory, not re-read.
+ absolute_judgment: "Miller, 1956, after Pollack: tones on one dimension of pitch are sorted into about five or six levels"
+ working_memory: "Cowan, 2001: about four items held at once"
+ subitizing: "Kaufman and colleagues, 1949: up to about four things counted at a glance; that heard beats behave the same is assumed here, not checked"
+ everyday_listening: "Gaver, 1993, What in the world do we hear?: listeners hear sources (material, size, how they were struck) before they hear pitch"
+ earcons: "Blattner, Sumikawa and Greenberg, 1989, on earcons; Gaver on auditory icons, sounds like the thing they stand for"
+ spearcons: "Walker, Nance and Lindsay, 2006: speech sped up until it is barely a word, learned faster than abstract earcons"
+ voice_lock: "Raman's Emacspeak: syntax spoken in different voices, as a highlighter colours it"
+ indentation_tones: "NVDA can report a line's indentation as a tone whose pitch follows the indent, heard as a change from line to line"
+ structure_navigation: "Baker, Milne and Ladner, 2015, StructJumper: a tree of a file's nesting for blind programmers to move by; Potluri and colleagues, 2018, CodeTalk"
+ headings: "WebAIM's screen reader surveys: moving by headings is the most common way to find things on a long page"
+ tree_semantics: "WAI-ARIA trees: aria-level, aria-posinset and aria-setsize, which screen readers say as level and n of m"
+ expertise_reversal: "Kalyuga, Ayres, Chandler and Sweller, 2003: guidance that helps novices costs experts"
+ overview: "Shneiderman, 1996: overview first, zoom and filter, details on demand"
+}
+
+^["falsify"]{
+ names_do_not_help: "If listeners asked which pair a cue just left answer no better with a spoken name than with today's clicks, matching is not a memory problem."
+ state_beats_change: "If a reader who hears only crossings, and asks for the address, is lost more often than one who hears the whole address at every move, cues should carry state."
+ texture_is_not_identity: "If listeners cannot name a pair's kind from its material after five of each with nothing between, kind needs a word too (threshold-distance mapping_is_decoration is the same test)."
+ anchors_do_not_orient: "If readers find a place as fast by counting containers from the top of a file as by an address from the nearest anchor, orientation does not start at anchors."
+ no_reversal: "If experts are no slower with full words than with blips, the expertise dial has nothing to serve."
+}
+
+^["probes"]{
+ # Cheapest first. None is planned; each is a reading a plan could take.
+ address_at: "One seed function from an offset to the nearest anchor and the names of the pairs holding it, built from the pair-label scan and the lexer's anchors; the spoken reader, a pinned header and a tree row read it."
+ caret_walk: "A caret walked through [x] a{ b{ (y) } } and two deeper lines, rendered two ways: today's clicks, and contour, material and a spoken name (macOS say at a high rate stands in for a spearcon), with the address said at each stop. The owner listens first, then a blind or low-vision reader."
+ tree_rows: "A surface projected as tree rows with level and n of m, the ?[surface_rows] question in spoken-form, so a screen reader announces place in the reader's own voice."
+ lens: "In one editor, the address pinned in view and a fill pattern per kind inside pairs, tried by a magnifier user at their own zoom."
+}
+
+#>wonder_docs_theory_spw_wayfinding_1
+?["Does a spoken name match a close better than a click?"]{
+ #:depth #!pragmatics ~#lens(comparison)
+ ~#hypothesis: "Matching by name needs no memory of the open, so a listener names the pair a cue just left more often with a short spoken name than with either voice's clicks."
+ ~#expect: "With names, right nearly every time to depth three; with clicks, worse past one level in either voice."
+ !probe{ "walk a caret through [x] a{ b{ (y) } } and two deeper lines; after each move ask which pair was left; compare the first voice, the modal voice, and contour with a spoken name" }
+ $%[match.names, match.first_voice, match.modal]
+}
+
+#>wonder_docs_theory_spw_wayfinding_2
+?["Can a reader zoomed into a body tell what it is inside without seeing a brace?"]{
+ #:depth #!pragmatics ~#lens(projection)
+ ~#hypothesis: "A fill pattern per kind behind a pair's inside, with the address pinned in view, answers it at any zoom; hue alone fails under forced colours."
+ ~#expect: "Pattern and pinned address together answer it at every zoom tried; hue alone fails at least once."
+ !probe{ "open a deep surface at the reader's zoom with the lens in the middle of a body; ask what it is inside under hue only, pattern only, and pattern with the pinned address" }
+ $%[inside.hue, inside.pattern, inside.pinned]
+}
