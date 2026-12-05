@@ -18,6 +18,7 @@ import {
   formatChangeReportSpw,
   type ChangeReport,
 } from '@spwashi/spw-seed'
+import { containersJson, formatContainersSpw, relateRevisionContainers } from './delta-containers'
 import { helpLoc, printHelpPage } from './help'
 import { defineLoc } from './loc'
 import {
@@ -35,7 +36,7 @@ import { meta } from './view'
 const d = defineLoc('delta', {
   'help.summary':
     'Lex + nest-path ChangeReport for two surface revisions (collate-only)',
-  'help.usage': 'spw delta <before> <after> [--json] [--cache] [--patch]',
+  'help.usage': 'spw delta <before> <after> [--json] [--cache] [--patch] [--containers]',
   'help.usage_list': 'spw delta --list [--json]',
   'help.usage_show': 'spw delta --show <id> [--json]',
   'help.opt_json': '--json         Machine envelope (report, patch, or cache entry)',
@@ -47,6 +48,8 @@ const d = defineLoc('delta', {
   'help.opt_show': '--show <id>    Show one cached delta/patch by id',
   'help.opt_clear': '--clear        Clear session delta cache for this workspace',
   'help.opt_quiet': '--quiet, -q    Suppress meta header',
+  'help.opt_containers':
+    '--containers   Relate named containers by name and nesting: moved, changed kind, added, removed, ambiguous',
   'help.note_vocab':
     'delta = sense narrative; patch = apply product; --cache = session memory (not a write to authored trees)',
   'help.note_layout':
@@ -56,6 +59,7 @@ const d = defineLoc('delta', {
   'help.ex_basic': 'spw delta a.spw b.spw',
   'help.ex_cache': 'spw delta --cache before.spw after.spw',
   'help.ex_patch': 'spw delta --patch before.spw after.spw',
+  'help.ex_containers': 'spw delta --containers draft.spw revised.spw',
   'help.ex_list': 'spw delta --list',
   'meta.header':
     '# spw delta  identity={identity} layoutOnly={layoutOnly} lexOps={lexOps} brace={brace} nest={nest} labels={labels}',
@@ -80,6 +84,7 @@ interface DeltaArgs {
   quiet: boolean
   patch: boolean
   cache: boolean
+  containers: boolean
   list: boolean
   clear: boolean
   showId?: string
@@ -91,6 +96,7 @@ function parseArgs(argv: string[]): DeltaArgs {
   let quiet = false
   let patch = false
   let cache = false
+  let containers = false
   let list = false
   let clear = false
   let showId: string | undefined
@@ -112,6 +118,10 @@ function parseArgs(argv: string[]): DeltaArgs {
     }
     if (a === '--cache' || a === '--cached') {
       cache = true
+      continue
+    }
+    if (a === '--containers') {
+      containers = true
       continue
     }
     if (a === '--list') {
@@ -141,7 +151,7 @@ function parseArgs(argv: string[]): DeltaArgs {
   }
 
   if (list || clear || showId) {
-    return { json, quiet, patch, cache, list, clear, showId }
+    return { json, quiet, patch, cache, containers, list, clear, showId }
   }
 
   if (paths.length !== 2) {
@@ -154,6 +164,7 @@ function parseArgs(argv: string[]): DeltaArgs {
     quiet,
     patch,
     cache,
+    containers,
     list,
     clear,
   }
@@ -175,6 +186,7 @@ export function printDeltaHelp(): void {
           d('help.opt_show'),
           d('help.opt_clear'),
           d('help.opt_quiet'),
+          d('help.opt_containers'),
         ],
       },
       {
@@ -186,6 +198,7 @@ export function printDeltaHelp(): void {
       d('help.ex_basic'),
       d('help.ex_cache'),
       d('help.ex_patch'),
+      d('help.ex_containers'),
       d('help.ex_list'),
     ],
   })
@@ -335,6 +348,7 @@ export async function runSpwDeltaCli(argv: string[]): Promise<void> {
     const body: Record<string, unknown> = {
       ...toJsonEnvelope(report, beforePath, afterPath),
     }
+    if (parsed.containers) body.containers = containersJson(relateRevisionContainers(before, after))
     if (product) {
       body.mode = 'patch'
       body.patch = {
@@ -396,4 +410,5 @@ export async function runSpwDeltaCli(argv: string[]): Promise<void> {
 
   if (product) console.log(formatPatchSpw(product))
   console.log(formatChangeReportSpw(report))
+  if (parsed.containers) console.log(formatContainersSpw(relateRevisionContainers(before, after)))
 }
