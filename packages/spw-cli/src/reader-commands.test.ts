@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { spokenLine } from '@spwashi/spw-seed'
+import { compileParts, parse, spokenLine } from '@spwashi/spw-seed'
 import { offsetAt } from './pairs'
 import { runSpwCli } from './run'
 
@@ -165,3 +165,40 @@ describe('spw hear', () => {
     expect(readFileSync(out).length).toBeGreaterThan(44)
   })
 })
+
+describe('spw part', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  const PLAN = '#>plan\nhosts{\n door{ ~#status: "open"\n k: 1\n see: ~"#lamp" }\n lamp{ on: true }\n}\n'
+
+  it('lists what can be selected, and reads each selector as seed compiles it', async () => {
+    const listed = await printed('part', file(PLAN))
+    expect(listed).toMatch(/hosts\.door\.~#status\s+field\s+3/)
+    const read = (await printed('part', file(PLAN), 'door.}', 'door.]', 'door.)', 'door.>', 'missing')).split('\n')
+    expect(read).toContain('  value: {"~#status":"open","k":1,"see":{"~":"~\\"#lamp\\""}}')
+    expect(read).toContain('  ~#status: "open"')
+    expect(read).toContain('  holders: hosts  anchor: #>plan')
+    expect(read).toContain('  ~"#lamp" → hosts.lamp  line 5')
+    expect(read).toContain('missing  (no part)')
+  })
+
+  it('gives the compiled parts and the parses paid as JSON', async () => {
+    const json = JSON.parse(await printed('part', file(PLAN), 'lamp.)', '--json'))
+    expect(json.data.selectors[0].parts[0]).toMatchObject({ key: 'hosts.lamp', reading: 'scene', scene: { holders: ['hosts'], beside: ['hosts.door'] } })
+    expect(json.summary.parses).toBe(0)
+    await expect(runSpwCli(['node', 'spw', 'part', file(PLAN), 'a b'])).rejects.toThrow('is not foo')
+  })
+
+  it('writes each part as a Spw card whose value reads back to the part read as JSON', async () => {
+    const plan = file(PLAN)
+    const cards = await printed('part', plan, 'door.}', 'door.]', 'door.)', 'door.>', '--spw')
+    expect(parse(cards).errors).toEqual([])
+    const json = JSON.parse(await printed('part', plan, 'door.}', '--json'))
+    // A card's title is its selector, one quoted name, so the card is itself a part a selector reaches.
+    // Read through the facet's name: the annotation rule drops the colon before .{ (~#value reads true).
+    expect(compileParts(cards, '"hosts.door.}".value.}')[0]!.value).toEqual(json.data.selectors[0].parts[0].value)
+    expect(cards).toContain('~#refs: #[ ~"#lamp" @hosts.lamp ]')
+    expect(cards).toContain('~#status: "open"')
+  })
+})
+

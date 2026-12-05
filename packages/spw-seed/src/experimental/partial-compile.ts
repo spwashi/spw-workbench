@@ -3,13 +3,21 @@
  * into plain data a host keeps and refers to by the part's key
  * (spw.partial-compile/1).
  *
- *   foo     lex       the part found: its name, kind, key, line and span; nothing inside read
- *   foo{    parse     the part opened: its direct parts named, their contents unread
- *   foo.}   semantic  the part closed: read whole into plain data, with a hash of its text
+ *   foo     found    lex        its name, kind, key, line and span; nothing inside read
+ *   foo{    opened   parse      its direct parts named, their contents unread
+ *   foo.}   body     semantic   what it holds, read whole into plain data, with a hash of its text
+ *   foo.]   mode     semantic   what holds it so: its head, operator, label, head frame and ~# notes
+ *   foo.)   scene    pragmatic  where it stands: its holders, the #> anchor above it, what is beside it
+ *   foo.>   concept  pragmatic  what it refers to: the references it writes, each one this surface
+ *                               can answer resolved to a part's key
  *
- * The phases are the first three of the runtime's PHASE_ORDER, so a register
- * cell compiled further keeps its earlier phases as facets, the ones a memory
- * policy lets go first (spw-runtime state/part-memory.ts writes them).
+ * After the ground act . a close names the slot the part is read through: the
+ * line reader's four pairs (line/names.ts PAIRS), { } body, [ ] mode, ( ) scene,
+ * < > concept. What a part holds and how it is held are its semantics; where it
+ * stands and what it points at are its pragmatics, as context and reference are
+ * in linguistics. The phases are the runtime's PHASE_ORDER less optimize, so a
+ * register cell read further keeps its earlier phases as facets, the ones a
+ * memory policy lets go first.
  *
  * A phase costs what it discloses. A table scans the surface's brace pairs once
  * (linear, no parse): that finds and keys every container, so foo costs no parse.
@@ -39,19 +47,9 @@
  * hosts.door{ only the one in hosts. Containers are keyed before fields, so a
  * field sharing its container sibling's name is the one keyed name[2].
  *
- * The semantic reading, with each fold it makes and why:
- *   key: value, ~#key: value   a record's fields; a key written again is key[2]
- *   name{ … }                  a field under the container's name, as the address names it
- *   [ a, b ]                   a list
- *   .{ … }                     the record or list its body reads as
- *   "text" `phrase` 3 true     the text, the phrase, the number, the boolean
- *   a bare name                its text
- *   any other form             { '~': source }: unread, kept as potential, so a host can parse it
- *                              again; a container headed by an operation (^door{ }) is one, and
- *                              its own selector (door.}) reads its body
- *   items beside fields        the fields, with the items listed under '_'
+ * The body reading and its folds live in part-reading.ts.
  *
- * Reading the three selectors as a ladder of disclosure is a trial reading
+ * Reading the selectors as a ladder of disclosure and four slots is a trial reading
  * (interpretation-trials, wonder_trial_part_selectors), not parser law. A part whose text
  * the parser cannot structure reads whole as { '~': source }. Browser-safe.
  */
@@ -59,32 +57,48 @@
 import { textHash } from '../canonical/content-hash'
 import { getNodeChildren } from '../instrumentation/audit'
 import { parse } from '../parser'
-import { decodeQuotedToken } from '../query/quoted'
 import { applyDialectPreprocess } from '../dialect/detect'
 import { resolveSurfaceProfile } from '../dialect/syntax-stack'
 import type { ASTNode } from '../types'
 import type { ProgressiveProductStatus } from '../ir/progressive'
-import type { AnnotationNode, BindingNode, BodyNode, ExpressionNode, FrameNode, LiteralNode, OperationNode, ParameterNode, SequenceNode } from '../types/ast/nodes'
-import { pairIdentifier } from './address'
+import type { AnnotationNode, BindingNode } from '../types/ast/nodes'
+import { PAIRS, type PairKey } from '../line/names'
+import { addressAt, pairIdentifier, writtenHead } from './address'
 import { scanPairLabels, type BracePair } from './pair-labels'
+import { fieldName, holdsContainer, read, readReferences, type PartValue, type ReadContext, type WrittenReference } from './part-reading'
+
+export type { PartValue, WrittenReference } from './part-reading'
 
 export const PARTIAL_COMPILE_SCHEMA = 'spw.partial-compile/1' as const
 
-export const PART_PHASES = ['lex', 'parse', 'semantic'] as const
+export const PART_PHASES = ['lex', 'parse', 'semantic', 'pragmatic'] as const
 export type PartPhase = (typeof PART_PHASES)[number]
 
-/** What a selector writes after its path to ask for each phase. */
-export const PART_SUFFIX: Readonly<Record<PartPhase, string>> = Object.freeze({ lex: '', parse: '{', semantic: '.}' })
+export type PartReading = 'found' | 'opened' | PairKey
 
-export type PartKind = 'body' | 'frame' | 'scene' | 'field'
+/** What a selector writes after its path for each reading, and the phase it reads to; a slot's close is its pair's. */
+export const PART_READINGS: Readonly<Record<PartReading, { suffix: string; phase: PartPhase }>> = Object.freeze({
+  found: { suffix: '', phase: 'lex' },
+  opened: { suffix: '{', phase: 'parse' },
+  body: { suffix: `.${PAIRS.body.close}`, phase: 'semantic' },
+  mode: { suffix: `.${PAIRS.mode.close}`, phase: 'semantic' },
+  scene: { suffix: `.${PAIRS.scene.close}`, phase: 'pragmatic' },
+  concept: { suffix: `.${PAIRS.concept.close}`, phase: 'pragmatic' },
+})
 
-export type PartValue = string | number | boolean | null | PartValue[] | { [key: string]: PartValue }
+/** Longest suffix first, so foo.} is never read as foo. then a stray close. */
+const BY_SUFFIX = (Object.keys(PART_READINGS) as PartReading[]).sort((a, b) => PART_READINGS[b].suffix.length - PART_READINGS[a].suffix.length)
+
+/** A container's slot (body { }, mode [ ], scene ( )), or a field. */
+export type PartKind = PairKey | 'field'
+
 
 export interface PartSelector {
   /** Key segments the part's key must end with. */
   path: string[]
+  reading: PartReading
   phase: PartPhase
-  /** The selector as written back: path joined by '.', then the phase's suffix. */
+  /** The selector as written back: path joined by '.', then the reading's suffix. */
   text: string
 }
 
@@ -95,8 +109,38 @@ export interface PartRef {
   line: number
 }
 
+/** foo.]: what holds a part so. */
+export interface PartMode {
+  /** The text before its open that heads it: ^door, =bias[axis], spw_quest: . */
+  head: string
+  /** The acts its head starts with. */
+  operator?: string
+  /** Its pair label. */
+  label?: string
+  /** What its head frame holds: 16 in chapter[16]{, axis in =bias[axis]{. */
+  frame?: string
+  /** Its ~# fields, read. */
+  notes: Record<string, PartValue>
+}
+
+/** foo.): where a part stands. */
+export interface PartScene {
+  /** The keys of the named containers holding it, outermost first. */
+  holders: string[]
+  /** The nearest #> anchor above it, without the #>. */
+  anchor: string | null
+  /** The keys of the named containers beside it, under the same holder. */
+  beside: string[]
+}
+
+/** foo.>: a reference the part writes, with the part it names when this surface has one. */
+export interface PartReference extends WrittenReference {
+  part?: string
+}
+
 export interface CompiledPart extends PartRef {
   schema: typeof PARTIAL_COMPILE_SCHEMA
+  reading: PartReading
   phase: PartPhase
   status: ProgressiveProductStatus
   /** The selector that compiles this part, and only parts keyed as it is, to this phase. */
@@ -107,8 +151,11 @@ export interface CompiledPart extends PartRef {
   parts?: PartRef[]
   /** The part read whole, at semantic. */
   value?: PartValue
-  /** textHash of the part's source, at semantic: a kept cell whose hash differs is stale. */
+  /** textHash of the part's source, at body: a kept cell whose hash differs is stale. */
   hash?: string
+  mode?: PartMode
+  scene?: PartScene
+  refs?: PartReference[]
 }
 
 interface Part extends PartRef {
@@ -120,10 +167,13 @@ interface Part extends PartRef {
   fields?: Part[]
   /** A field's node and the parse it came from. */
   field?: { node: BindingNode | AnnotationNode; ctx: ReadContext }
+  /** A container's brace pair. */
+  pair?: BracePair
 }
 
 const SEGMENT = /^(?:~#)?[A-Za-z_][A-Za-z0-9_-]*(?:\[\d+\])*$/
-const KIND_WORD: Readonly<Record<string, PartKind>> = Object.freeze({ '{': 'body', '[': 'frame', '(': 'scene' })
+/** A container's kind is the slot its pair is in the line reader, the slot a selector's close names. */
+const KIND_OF_OPEN: Readonly<Record<string, PartKind>> = Object.freeze(Object.fromEntries((Object.keys(PAIRS) as PairKey[]).map((slot) => [PAIRS[slot].open, slot])))
 const CONTAINER_TYPES = new Set(['Body', 'Frame', 'Scope'])
 
 /** A part name as key segments: a dotted name splits on its dots, a name that is not a word is quoted. */
@@ -161,18 +211,19 @@ function splitPath(text: string): string[] | null {
   return path.length ? path : null
 }
 
-/** Read `foo`, `foo{` or `foo.}`, with a dotted path; null when it is none of them. */
+/** Read foo, foo{, foo.}, foo.], foo.) or foo.>, with a dotted path; null when it is none of them. */
 export function parsePartSelector(text: string): PartSelector | null {
   const written = text.trim()
-  const phase: PartPhase = written.endsWith('.}') ? 'semantic' : written.endsWith('{') ? 'parse' : 'lex'
-  const path = splitPath(written.slice(0, written.length - PART_SUFFIX[phase].length))
-  return path ? { path, phase, text: partSelector(path.join('.'), phase) } : null
+  const reading = BY_SUFFIX.find((r) => written.endsWith(PART_READINGS[r].suffix))!
+  const path = splitPath(written.slice(0, written.length - PART_READINGS[reading].suffix.length))
+  return path ? { path, reading, phase: PART_READINGS[reading].phase, text: partSelector(path.join('.'), reading) } : null
 }
 
-/** The selector that compiles the part with this key to this phase. */
-export function partSelector(key: string, phase: PartPhase): string {
-  return `${key}${PART_SUFFIX[phase]}`
+/** The selector that reads the part with this key this way. */
+export function partSelector(key: string, reading: PartReading): string {
+  return `${key}${PART_READINGS[reading].suffix}`
 }
+
 
 const endsWith = (key: string, path: readonly string[]): boolean => {
   const segments = splitPath(key) ?? []
@@ -194,110 +245,6 @@ function lineAt(starts: number[], offset: number): number {
     else hi = mid - 1
   }
   return lo + 1
-}
-
-/** The single term of an expression that holds nothing else, or null. */
-function soleTerm(expr: ExpressionNode): ASTNode | null {
-  const e = expr as ExpressionNode & { frame?: unknown; scope?: unknown; capsule?: unknown; body?: unknown }
-  if (e.terms.length !== 1 || e.connectors.length > 0 || e.frame || e.scope || e.capsule || e.body || e.modifiers) return null
-  return e.terms[0] as ASTNode
-}
-
-function isFacet(node: ASTNode): node is OperationNode & { body: BodyNode } {
-  const op = node as OperationNode
-  return node.type === 'Operation' && op.operator.value === '.' && !!op.body && !op.frame && !op.operatorLabel && !op.modifiers
-}
-
-/** A field's value when it is a container: the container is the part, not the field. */
-function holdsContainer(value: ExpressionNode): boolean {
-  const term = soleTerm(value)
-  return !!term && (isFacet(term) || term.type === 'Body' || term.type === 'Frame')
-}
-
-function fieldName(node: BindingNode | AnnotationNode): string | null {
-  if (node.type === 'Annotation') return `~#${node.name.value}`
-  const key = node.key as ASTNode & { token?: { type: string; value: string } }
-  if (key.type === 'Identifier' && key.token) return key.token.value
-  if (key.type === 'Literal' && key.token?.type === 'STRING') return decodeQuotedToken(key.token.value)
-  return null
-}
-
-/** One parse: the text it read, where that text starts in the surface, and the address's names for its containers. */
-interface ReadContext {
-  source: string
-  base: number
-  nameOf(node: ASTNode): string | null
-}
-
-function read(node: ASTNode | undefined, ctx: ReadContext): PartValue {
-  if (!node) return null
-  const form = (): PartValue => ({ '~': ctx.source.slice(node.span.start.offset, node.span.end.offset).trim() })
-  switch (node.type) {
-    case 'Body':
-      return readSequence((node as BodyNode).sequence, ctx)
-    case 'Sequence':
-      return readSequence(node as SequenceNode, ctx)
-    case 'Frame':
-      return (node as FrameNode).content.map((item) => read(item as ASTNode, ctx))
-    case 'Parameter': {
-      const param = node as ParameterNode
-      const value = read(param.value as ASTNode, ctx)
-      return param.name ? { [param.name.type === 'STRING' ? decodeQuotedToken(param.name.value) : param.name.value]: value } : value
-    }
-    case 'Expression': {
-      const term = soleTerm(node as ExpressionNode)
-      return term ? read(term, ctx) : form()
-    }
-    case 'Literal': {
-      const token = (node as LiteralNode).token
-      if (token.type === 'NUMBER') return Number(token.value)
-      if (token.type === 'BOOLEAN') return token.value === 'true'
-      if (token.type === 'PHRASE') return token.value.replace(/^`+|`+$/g, '')
-      return decodeQuotedToken(token.value)
-    }
-    case 'Identifier':
-      return (node as ASTNode & { token: { value: string } }).token.value
-    case 'Operation':
-      return isFacet(node) ? read(node.body, ctx) : form()
-    default:
-      return form()
-  }
-}
-
-/** name{ … }: an expression of bare names holding a body the address names. */
-function namedBody(expr: ExpressionNode, ctx: ReadContext): { name: string; body: BodyNode } | null {
-  const e = expr as ExpressionNode & { body?: BodyNode; scope?: unknown; capsule?: unknown }
-  if (!e.body || e.connectors.length > 0 || e.scope || e.capsule || e.modifiers) return null
-  if (!e.terms.every((term) => (term as ASTNode).type === 'Identifier')) return null
-  const name = ctx.nameOf(e.body)
-  return name ? { name, body: e.body } : null
-}
-
-function readSequence(sequence: SequenceNode, ctx: ReadContext): PartValue {
-  const fields: Record<string, PartValue> = {}
-  const items: PartValue[] = []
-  let named = false
-  const put = (name: string, value: PartValue): void => {
-    named = true
-    let key = name
-    for (let n = 2; key in fields; n++) key = `${name}[${n}]`
-    fields[key] = value
-  }
-  for (const expr of sequence.expressions) {
-    const term = soleTerm(expr)
-    const field = term && (term.type === 'Binding' || term.type === 'Annotation') ? (term as BindingNode | AnnotationNode) : null
-    const name = field ? fieldName(field) : null
-    if (field && name) {
-      put(name, field.type === 'Binding' ? read(field.value, ctx) : field.value ? read(field.value as ASTNode, ctx) : true)
-      continue
-    }
-    const held = namedBody(expr, ctx)
-    if (held) put(held.name, read(held.body, ctx))
-    else items.push(read(expr, ctx))
-  }
-  if (!named) return items
-  if (items.length) fields._ = items
-  return fields
 }
 
 const refOf = (part: Part): PartRef => ({ key: part.key, name: part.name, kind: part.kind, line: part.line })
@@ -381,7 +328,8 @@ export function partTable(source: string, options: PartTableOptions = {}): PartT
   }
 
   // The scan: every container, keyed, with no parse.
-  const pairs = [...scanPairLabels(source).pairs].sort((a, b) => a.open.at - b.open.at)
+  const scan = scanPairLabels(source)
+  const pairs = [...scan.pairs].sort((a, b) => a.open.at - b.open.at)
   for (const pair of pairs) pairAt.set(pair.open.at, pair)
   const open: Array<{ close: number; part: Part | null }> = []
   for (const pair of pairs) {
@@ -394,7 +342,7 @@ export function partTable(source: string, options: PartTableOptions = {}): PartT
     if (name) {
       const parent = [...open].reverse().find((entry) => entry.part)?.part ?? root
       const span: [number, number] = [pair.open.at, pair.close.at + 1]
-      const part: Part = { key: keyFor(parent, name), name, kind: KIND_WORD[pair.kind] ?? 'body', line: lineAt(starts, span[0]), span, parent, containers: [] }
+      const part: Part = { key: keyFor(parent, name), name, kind: KIND_OF_OPEN[pair.kind] ?? 'body', line: lineAt(starts, span[0]), span, parent, containers: [], pair }
       parent.containers.push(part)
       containers.push(part)
       open.push({ close: pair.close.at, part })
@@ -475,25 +423,90 @@ export function partTable(source: string, options: PartTableOptions = {}): PartT
     for (const part of [...parts].sort(bySpan)) fieldsOf(part)
   }
 
-  const compiled = (part: Part, phase: PartPhase): CompiledPart => {
+  /** The node a part is read from and the parse it came from; null where the parser could not structure it. */
+  const nodeOf = (part: Part): { node: ASTNode | undefined; ctx: ReadContext } | null => {
+    if (part.field) return { node: part.field.node.type === 'Binding' ? part.field.node.value : (part.field.node.value as ASTNode | undefined), ctx: part.field.ctx }
+    return readOf(part)
+  }
+
+  /** A part name in this surface, resolved as a selector of one segment resolves it: the first part keyed so. */
+  const resolveName = (name: string): string | undefined => {
+    const segments = splitPath(name.includes('.') || SEGMENT.test(name) ? name : JSON.stringify(name))
+    if (!segments) return undefined
+    const container = containers.find((c) => endsWith(c.key, segments))
+    if (container) return container.key
+    mentions ??= indexMentions(source)
+    for (const at of mentions.get(writtenName(segments[segments.length - 1]!)) ?? []) {
+      const field = fieldsOf(innermost(at)).find((f) => endsWith(f.key, segments))
+      if (field) return field.key
+    }
+    return undefined
+  }
+
+  const modeOf = (part: Part): PartMode => {
+    if (!part.pair) return { head: part.name, notes: {} }
+    const head = writtenHead(source, part.span[0])
+    const mode: PartMode = { head, notes: {} }
+    const operator = /^(?:<>|[!~@^#?=&*$%])+/.exec(head)?.[0]
+    if (operator) mode.operator = operator
+    if (part.pair.label) mode.label = part.pair.label
+    const frame = /\[([^\]]*)\]\s*:?\s*\.?$/.exec(head)?.[1]?.trim()
+    if (frame) mode.frame = frame
+    for (const field of fieldsOf(part)) {
+      if (!field.name.startsWith('~#') || !field.field) continue
+      const { node, ctx } = field.field
+      mode.notes[field.name] = node.type === 'Annotation' && node.value ? read(node.value as ASTNode, ctx) : node.type === 'Annotation' ? true : read((node as BindingNode).value, ctx)
+    }
+    return mode
+  }
+
+  const sceneOf = (part: Part): PartScene => {
+    const holders: string[] = []
+    for (let holder = part.parent; holder && holder !== root; holder = holder.parent) holders.unshift(holder.key)
+    const beside = (part.parent ?? root).containers.filter((c) => c !== part).map((c) => c.key)
+    return { holders, anchor: addressAt(source, part.span[0], scan).anchor, beside }
+  }
+
+  const refsOf = (part: Part): PartReference[] => {
+    const found = nodeOf(part)
+    if (!found?.node) return []
+    const own = options.path?.replace(/\\/g, '/')
+    return readReferences(found.node, found.ctx).map(({ at, ...written }): PartReference => {
+      const ref: PartReference = { ...written, line: lineAt(starts, found.ctx.base + at) }
+      const local = ref.kind === 'reference' || ref.path === '' || (!!own && !!ref.path && own.endsWith(ref.path.replace(/^\.\//, '')))
+      const key = local && ref.name ? resolveName(ref.name) : undefined
+      return key ? { ...ref, part: key } : ref
+    })
+  }
+
+  const compiled = (part: Part, reading: PartReading): CompiledPart => {
+    const { phase } = PART_READINGS[reading]
     const out: CompiledPart = {
       schema: PARTIAL_COMPILE_SCHEMA,
       ...refOf(part),
+      reading,
       phase,
-      status: phase === 'semantic' ? 'complete' : 'partial',
-      selector: partSelector(part.key, phase),
+      status: reading === 'found' || reading === 'opened' ? 'partial' : 'complete',
+      selector: partSelector(part.key, reading),
       span: part.span,
     }
-    if (phase === 'lex') return out
-    out.parts = [...part.containers, ...fieldsOf(part)].sort(bySpan).map(refOf)
-    if (phase === 'parse') return out
-    if (part.field) {
-      const { node, ctx } = part.field
-      out.value = node.type === 'Binding' ? read(node.value, ctx) : node.value ? read(node.value as ASTNode, ctx) : true
-    } else {
-      const found = readOf(part)
-      out.value = found ? read(found.node, found.ctx) : { '~': source.slice(part.span[0], part.span[1]).trim() }
+    if (reading === 'found') return out
+    if (reading === 'scene') {
+      out.scene = sceneOf(part)
+      return out
     }
+    if (reading === 'mode') {
+      out.mode = modeOf(part)
+      return out
+    }
+    if (reading === 'concept') {
+      out.refs = refsOf(part)
+      return out
+    }
+    out.parts = [...part.containers, ...fieldsOf(part)].sort(bySpan).map(refOf)
+    if (reading === 'opened') return out
+    const found = nodeOf(part)
+    out.value = part.field && !found?.node ? true : found ? read(found.node, found.ctx) : { '~': source.slice(part.span[0], part.span[1]).trim() }
     out.hash = textHash(source.slice(part.span[0], part.span[1]))
     return out
   }
@@ -507,7 +520,7 @@ export function partTable(source: string, options: PartTableOptions = {}): PartT
     },
     compile(selector) {
       const sel = typeof selector === 'string' ? parsePartSelector(selector) : selector
-      if (!sel) throw new Error(`partial compile: ${JSON.stringify(selector)} is not foo, foo{ or foo.}`)
+      if (!sel) throw new Error(`partial compile: ${JSON.stringify(selector)} is not foo, foo{, foo.}, foo.], foo.) or foo.>`)
       const scope = sel.path.length === 1 ? [root, ...containers] : containers.filter((c) => endsWith(c.key, sel.path.slice(0, -1)))
       const inScope = new Set(scope)
       const holders = new Set<Part>()
@@ -518,7 +531,7 @@ export function partTable(source: string, options: PartTableOptions = {}): PartT
       }
       openAll([...holders])
       const fields = [...holders].flatMap((holder) => holder.fields ?? []).filter((f) => endsWith(f.key, sel.path))
-      return [...containers.filter((c) => endsWith(c.key, sel.path)), ...fields].sort(bySpan).map((part) => compiled(part, sel.phase))
+      return [...containers.filter((c) => endsWith(c.key, sel.path)), ...fields].sort(bySpan).map((part) => compiled(part, sel.reading))
     },
     at(offset) {
       const inner = innermost(offset)

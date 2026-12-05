@@ -4,7 +4,8 @@
  * part, and what the semantic reading cannot read it keeps as source.
  */
 import { describe, expect, it } from 'vitest'
-import { PART_PHASES, compileParts, parsePartSelector, partSelector, partTable } from './partial-compile'
+import { PAIRS } from '../line/names'
+import { PART_READINGS, compileParts, parsePartSelector, partSelector, partTable } from './partial-compile'
 
 const SURFACE = [
   '^["hosts"]{',
@@ -20,15 +21,22 @@ const SURFACE = [
 
 describe('part selectors', () => {
   it('reads foo, foo{ and foo.} as the lex, parse and semantic phases, and writes each back as written', () => {
-    expect(['foo', 'foo{', 'foo.}'].map((s) => parsePartSelector(s)?.phase)).toEqual([...PART_PHASES])
-    for (const text of ['foo', 'a.b.c{', 'chapter[16].}', 'hosts.~#claim.}', '"heard about"{']) {
+    expect(['foo', 'foo{', 'foo.}'].map((s) => parsePartSelector(s)?.phase)).toEqual(['lex', 'parse', 'semantic'])
+    for (const text of ['foo', 'a.b.c{', 'chapter[16].}', 'hosts.~#claim.}', '"heard about"{', 'door.]', 'door.)', 'door.>']) {
       expect(parsePartSelector(text)?.text, text).toBe(text)
     }
-    expect(partSelector('hosts.door', 'parse')).toBe('hosts.door{')
+    expect(partSelector('hosts.door', 'opened')).toBe('hosts.door{')
   })
 
-  it('refuses what is none of the three', () => {
-    for (const text of ['', '{', '.}', 'foo.{', 'foo..}', 'a b', 'a.', '.a', 'foo}', '"open']) {
+  it('after the ground act, reads a close as the slot its pair names in the line reader', () => {
+    expect(['door.}', 'door.]', 'door.)', 'door.>'].map((s) => parsePartSelector(s)?.reading)).toEqual(['body', 'mode', 'scene', 'concept'])
+    for (const slot of Object.keys(PAIRS) as Array<keyof typeof PAIRS>) expect(PART_READINGS[slot].suffix).toBe(`.${PAIRS[slot].close}`)
+    // What a part holds and how it is held are semantics; where it stands and what it points at, pragmatics.
+    expect(['body', 'mode', 'scene', 'concept'].map((r) => PART_READINGS[r as keyof typeof PART_READINGS].phase)).toEqual(['semantic', 'semantic', 'pragmatic', 'pragmatic'])
+  })
+
+  it('refuses what is none of them', () => {
+    for (const text of ['', '{', '.}', '.]', 'foo.{', 'foo..}', 'a b', 'a.', '.a', 'foo}', 'foo]', 'foo.>>', '"open']) {
       expect(parsePartSelector(text), JSON.stringify(text)).toBeNull()
     }
   })
@@ -42,10 +50,10 @@ describe('partial compilation', () => {
       'hosts.spw_quest body',
       'hosts.spw_quest.mark field',
       'hosts.spw_quest.sense field',
-      'hosts.list frame',
+      'hosts.list mode',
       'hosts.n field',
       'hosts.door body',
-      'hosts.door.open frame',
+      'hosts.door.open mode',
       'hosts.door[2] body',
       'hosts.door[2].k field',
       'hosts.lamp body',
@@ -64,7 +72,7 @@ describe('partial compilation', () => {
     expect(whole).toMatchObject({ phase: 'semantic', status: 'complete', value: { mark: '?', sense: 'reading' } })
     expect(whole!.hash).toMatch(/^[0-9a-f]{16}$/)
     // Each phase keeps what the one before it found.
-    expect({ ...opened, phase: 'lex', status: 'partial', selector: lex!.selector, parts: undefined }).toEqual({ ...lex, parts: undefined })
+    expect({ ...opened, reading: 'found', phase: 'lex', selector: lex!.selector, parts: undefined }).toEqual({ ...lex, parts: undefined })
   })
 
   it('matches every part whose key ends with the path, and only those', () => {
@@ -73,7 +81,7 @@ describe('partial compilation', () => {
     expect(compileParts(SURFACE, 'hosts.door.open').map((p) => p.key)).toEqual(['hosts.door.open'])
     expect(compileParts(SURFACE, 'on').map((p) => p.key)).toEqual(['hosts.lamp.on'])
     expect(compileParts(SURFACE, 'missing.}')).toEqual([])
-    expect(() => compileParts(SURFACE, 'a b')).toThrow(/not foo, foo\{ or foo\.\}/)
+    expect(() => compileParts(SURFACE, 'a b')).toThrow(/is not foo, foo\{/)
   })
 
   it('reads a part whole into plain data, keeping each form it does not read as source', () => {
@@ -147,6 +155,33 @@ describe('partial compilation', () => {
     const quoted = '"scripts/"{ a: 1 }\n"scripts/"{ a: 2 }'
     expect(partTable(quoted).parts.filter((p) => p.kind !== 'field').map((p) => p.key)).toEqual(['"scripts/"', '"scripts/"[2]'])
     expect(compileParts(quoted, '"scripts/"[2].}')[0]!.value).toEqual({ a: 2 })
+  })
+
+  it('reads a part through its mode: head, operator, label, head frame and ~# notes', () => {
+    const surface = '#>place\n^door{\n ~#status: "open"\n ~#seen\n k: 1\n}\nchapter[16]{ a: 1 }\n=bias[axis]{ b }'
+    expect(compileParts(surface, 'door.]')[0]!.mode).toEqual({ head: '^door', operator: '^', notes: { '~#status': 'open', '~#seen': true } })
+    expect(compileParts(surface, 'chapter[16].]')[0]!.mode).toMatchObject({ head: 'chapter[16]', frame: '16' })
+    expect(compileParts(surface, 'bias.]')[0]!.mode).toMatchObject({ head: '=bias[axis]', operator: '=', frame: 'axis' })
+    expect(compileParts(SURFACE, 'spw_quest.]')[0]!.mode).toEqual({ head: 'spw_quest: .', notes: {} })
+  })
+
+  it('reads a part through its scene with no parse: holders, the anchor above, what is beside it', () => {
+    const surface = '#>place\nhosts{\n door{ a: 1 }\n lamp{ b: 2 }\n}'
+    const table = partTable(surface)
+    expect(table.compile('door.)')[0]!.scene).toEqual({ holders: ['hosts'], anchor: 'place', beside: ['hosts.lamp'] })
+    expect(table.parses).toBe(0)
+  })
+
+  it('reads a part through its concept: the references it writes, resolved to parts this surface has', () => {
+    const surface = 'door{ see: ~"#lamp" far: ~"guide.spw#lamp" here: ~"own.spw#lamp" @lamp @root/nowhere }\nlamp{ on: true }'
+    const refs = partTable(surface, { path: 'docs/own.spw' }).compile('door.>')[0]!.refs!
+    expect(refs.map((r) => [r.kind, r.text, r.path ?? null, r.name ?? null, r.part ?? null, r.line])).toEqual([
+      ['path', '~"#lamp"', '', 'lamp', 'lamp', 1],
+      ['path', '~"guide.spw#lamp"', 'guide.spw', 'lamp', null, 1],
+      ['path', '~"own.spw#lamp"', 'own.spw', 'lamp', 'lamp', 1],
+      ['reference', '@lamp', null, 'lamp', 'lamp', 1],
+      ['reference', '@root/nowhere', null, 'nowhere', null, 1],
+    ])
   })
 
   it('names a facet by its key and finds the part a caret is in', () => {

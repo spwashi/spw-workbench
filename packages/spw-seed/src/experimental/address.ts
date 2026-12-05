@@ -97,6 +97,14 @@ function pairPlaces(scan: PairLabelScan): Map<BracePair, PairPlace> {
   return places
 }
 
+/** The head written before `openAt` on its line: its acts, name, frames, and a closing : or ground act (^door, =bias[axis], spw_quest: .). */
+export function writtenHead(source: string, openAt: number): string {
+  const lineStart = source.lastIndexOf('\n', Math.max(0, openAt - 1)) + 1
+  return (HEAD.exec(source.slice(lineStart, openAt))?.[0] ?? '').trim()
+}
+
+const HEAD = /(?:<>|[!~@^#.?=&*$%])*(?:"[^"]*"|'[^']*'|[A-Za-z_][A-Za-z0-9_.-]*)?(?:\[[^\]]*\])*\s*:?\s*\.?\s*$/
+
 /** Extract a human name written immediately before `openAt` on the same line, if any. */
 function precedingName(source: string, openAt: number, exact = false): string | null {
   const lineStart = source.lastIndexOf('\n', Math.max(0, openAt - 1)) + 1

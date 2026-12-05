@@ -49,6 +49,7 @@ import { printResolveHelp, runSpwResolveCli } from './resolve'
 import { printLintHelp, runSpwLintCli } from './lint'
 import { printSayHelp, runSpwSayCli } from './say'
 import { printGlyphsHelp, runSpwGlyphsCli } from './glyphs'
+import { printPartHelp, runSpwPartCli } from './part'
 import { printPairsHelp, runSpwPairsCli } from './pairs'
 import { printHearHelp, runSpwHearCli } from './hear'
 import { printRewriteHelp, runSpwRewriteCli } from './rewrite'
@@ -388,6 +389,13 @@ export const COMMANDS: CommandSpec[] = [
     summary: 'List each glyph reading by class and position, with what the lexer, speech, sound and word diff perceive of it',
     printHelp: () => printGlyphsHelp(),
     run: (_invoked, args) => runSpwGlyphsCli(args),
+  },
+  {
+    name: 'part',
+    group: 'select',
+    summary: 'Read a part of a surface as far as its selector asks: foo found, foo{ opened, foo.} body, foo.] mode, foo.) scene, foo.> concept',
+    printHelp: () => printPartHelp(),
+    run: (_invoked, args) => runSpwPartCli(args),
   },
   {
     name: 'pairs',
