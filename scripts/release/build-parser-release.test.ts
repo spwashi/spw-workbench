@@ -146,6 +146,18 @@ describe('bundle:parser --allow-dirty into a temp directory', () => {
     }
   })
 
+  it('ships code that renders sound and never sound itself', async () => {
+    // The reader exports renderPairSound and wavBytes; a host renders. No audio file is written, listed or inlined.
+    const written = (await fs.readdir(releaseDir, { recursive: true })).map(String).sort()
+    assert.deepEqual(written, [...manifest.files.map((file) => file.path), 'manifest.json'].sort(), 'everything written is in the manifest')
+    for (const name of written) {
+      assert.doesNotMatch(name, /\.(wav|wave|aiff?|mp3|ogg|oga|opus|flac|m4a|webm)$/i, `${name} is an audio file`)
+      const bytes = await fs.readFile(path.join(releaseDir, name))
+      assert.ok(!(bytes.subarray(0, 4).toString('latin1') === 'RIFF' && bytes.subarray(8, 12).toString('latin1') === 'WAVE'), `${name} is WAV data`)
+      assert.doesNotMatch(bytes.toString('latin1'), /data:audio\/|UklGR[A-Za-z0-9+/]{7}QVZF/, `${name} inlines audio`)
+    }
+  })
+
   it('makes parser.js the default file byte for byte', async () => {
     const alias = manifest.files.find((file) => file.path === 'parser.js')
     assert.ok(alias && 'alias' in alias)
