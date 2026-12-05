@@ -12,6 +12,7 @@ import { DEFAULT_CONNECTOR_MAP, DEFAULT_LEX_PROFILE, DEFAULT_OPERATOR_MAP } from
 import { lex } from '../../lexer/lex'
 import { multiCharacterMarks } from '../../lexer/word-pattern'
 import { GAP_CLASSES } from '../../types/gaps'
+import { ACT_MARKS } from '../pivots'
 import { GLYPH_TABLE, UNCLASSIFIED, VACUUM_TEXT, glyphClassAt, glyphReadings, glyphsOfClass, type GlyphClass } from './classes'
 
 const GLYPH_PHYSICS = fileURLToPath(new URL('../../../../../docs/theory/spw/glyph-physics.spw', import.meta.url))
@@ -29,6 +30,8 @@ const firstOfClass = (cls: GlyphClass): string[] => glyphsOfClass(cls).filter((g
 describe('glyph classes', () => {
   it('holds the glyphs glyph physics lists for acts, joins, bounds and particles', () => {
     expect(new Set(glyphsOfClass('act'))).toEqual(new Set(theoryGlyphs('acts')))
+    // The pivot reader keeps its own list of acts, in the order a host's turns fall back to; it is the same twelve.
+    expect([...ACT_MARKS]).toEqual(glyphsOfClass('act'))
     expect(new Set(glyphsOfClass('bound'))).toEqual(new Set(theoryGlyphs('bounds')))
     expect(new Set(glyphsOfClass('particle'))).toEqual(new Set(theoryGlyphs('particles')))
     // The joins it lists are the glyphs whose first reading is a join, less + (a connector the theory has not classed).

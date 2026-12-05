@@ -6,7 +6,7 @@
  */
 
 import type { StabilityChannel } from './channels'
-import type { SpwMountResolution } from '../site-install'
+import type { SpwMountResolution } from '../mount-resolution'
 
 export type ConsumerMode = 'canonical' | 'mounted-consumer' | 'biome-regional'
 

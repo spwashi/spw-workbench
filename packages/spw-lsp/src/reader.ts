@@ -41,6 +41,9 @@ export { readContainers, relateContainers, containerPathText, describeContainerR
 export { readResonanceRegion, compareResonanceRegions, regionResonance, resonanceClicks } from '@spwashi/spw-seed'
 export type { WayfindEvent, WayfindKind, WayfindTexture, SurfaceAddress, AddressSegment, SaidWithClicks, SaidWithClickItem, CaretWalkStep } from '@spwashi/spw-seed'
 export type { ContainerReading, ContainerRelation, NamedContainer, RegionResonance, ResonanceRelation } from '@spwashi/spw-seed'
+// Glyph classes read from the lexer's tables: each glyph's class at each position it reads in (glyph physics). Experimental.
+export { GLYPH_CLASSES, GLYPH_TABLE, UNCLASSIFIED, glyphReadings, glyphClassAt, glyphsOfClass } from '@spwashi/spw-seed'
+export type { GlyphClass, GlyphPosition, GlyphReading } from '@spwashi/spw-seed'
 // A settings line (^board{ … }, ?find[id]{ … }, ^ear{ … }) read against a host's own vocabulary. Experimental.
 export { readSettingsLine, writeSettingsLine, readSettingsTerms, SETTINGS_LINE_SCHEMA } from '@spwashi/spw-seed'
 // A written number read whole: sign, exponent, ratio, percent, range and unit. Experimental.

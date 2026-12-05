@@ -1,18 +1,8 @@
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
+import type { SpwMountResolution } from './mount-resolution'
 
-export interface SpwMountResolution {
-  siteRoot: string
-  spwRoot: string
-  mountFile: string
-  trackedVersion: string | null
-  workbenchRoot: string
-  specRoot: string | null
-  cliRoot: string | null
-  lspRoot: string | null
-  engagedSurfaces: string[]
-  resolutionPaths: string[]
-}
+export type { SpwMountResolution } from './mount-resolution'
 
 const DEFAULT_WORKBENCH_REL = './_workbench'
 const DEFAULT_VERSION = '0.3.0'
