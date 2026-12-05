@@ -54,8 +54,12 @@ export const EARCON_WORDS = Object.freeze({
   gain: { range: [0, 1] as Range, says: 'the loudest a click may be' },
   rough: { range: [1.01, 4] as Range, says: 'the rough tone of an edge with no partner, as a ratio of its pitch; off for none' },
   phrase: { range: [40, 4000] as Range, says: 'the start phrase, up to six notes in hertz; the stop phrase is the same notes backward', units: HERTZ },
-  voice: { range: [0, 0] as Range, says: 'which voice renders a click: click (the first) or modal (kind as a texture, a label as a phrase, a struck close, one level)' },
-  level: { range: [-40, -6] as Range, says: 'the modal voice\'s level, RMS in dB of full scale' },
+  voice: { range: [0, 0] as Range, says: 'which voice renders a click: click (the first), modal (struck objects), or wayfind (material, rising/falling contour, depth medium, whole-label phrase)' },
+  labels: { range: [0, 0] as Range, says: 'label melodies in the modal and wayfind voices: melody or off' },
+  level: { range: [-40, -6] as Range, says: 'the modal/wayfind voice\'s level, RMS in dB of full scale' },
+  echo: { range: [0, 1] as Range, says: 'span echo strength (0 to 1) for multi-line opens in the wayfind voice' },
+  low: { range: [20, 2000] as Range, says: 'listener usable low frequency edge in hertz', units: HERTZ },
+  high: { range: [500, 20000] as Range, says: 'listener usable high frequency edge in hertz', units: HERTZ },
 })
 
 export type EarconWord = keyof typeof EARCON_WORDS
@@ -133,7 +137,12 @@ function tune(
     return
   }
   if (word === 'voice') {
-    if (value === 'click' || value === 'modal') settings.voice = value
+    if (value === 'click' || value === 'modal' || value === 'wayfind') settings.voice = value
+    else problems.push({ word, at, problem: 'not_a_choice', written: value })
+    return
+  }
+  if (word === 'labels') {
+    if (value === 'melody' || value === 'off') settings.labels = value
     else problems.push({ word, at, problem: 'not_a_choice', written: value })
     return
   }
@@ -167,6 +176,9 @@ function tune(
     case 'gain': settings.gain = used; break
     case 'rough': settings.rough = used; break
     case 'level': settings.level = used; break
+    case 'echo': settings.echo = used; break
+    case 'low': settings.low = used; break
+    case 'high': settings.high = used; break
   }
 }
 
@@ -208,9 +220,13 @@ export function writeEarcons(settings: PairSoundSettings, options: { base?: Pair
   put('gain', num(settings.gain), num(base.gain))
   put('rough', settings.rough ? num(settings.rough) : 'off', base.rough ? num(base.rough) : 'off')
   put('phrase', settings.phrase.map(num).join(', '), base.phrase.map(num).join(', '))
-  // The voice and its level are written only when set, so a line from before they existed reads back the same.
+  // The voice, level, echo and listener band are written only when set, so a line from before they existed reads back the same.
   if (settings.voice !== undefined && (all || settings.voice !== base.voice)) out.push(`=voice[${settings.voice}]`)
+  if (settings.labels !== undefined && (all || settings.labels !== base.labels)) out.push(`=labels[${settings.labels}]`)
   if (settings.level !== undefined && (all || settings.level !== base.level)) out.push(`%level[${num(settings.level)}]`)
+  if (settings.echo !== undefined && (all || settings.echo !== base.echo)) out.push(`%echo[${num(settings.echo)}]`)
+  if (settings.low !== undefined && (all || settings.low !== base.low)) out.push(`%low[${num(settings.low)}]`)
+  if (settings.high !== undefined && (all || settings.high !== base.high)) out.push(`%high[${num(settings.high)}]`)
   const word = options.word ?? '^ear'
   return out.length ? `${word}{ ${out.join(' ')} }` : `${word}{}`
 }

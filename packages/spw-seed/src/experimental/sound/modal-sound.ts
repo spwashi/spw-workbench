@@ -114,7 +114,7 @@ export function modalEvents(click: PairClick, settings: PairSoundSettings): Moda
     damping: click.edge === 'close' ? CLOSE_DAMPING : 1,
     rough,
   })
-  const notes = labelPhrase(click.label ?? '').map((semitones) => click.pitch * 2 ** (semitones / 12))
+  const notes = labelPhrase(settings.labels === 'off' ? '' : click.label ?? '').map((semitones) => click.pitch * 2 ** (semitones / 12))
   if (click.edge === 'open') {
     const events: ModalEvent[] = notes.map((hertz, i) => ({ role: 'note', at: i * NOTE_SECONDS, seconds: NOTE_SECONDS, hertz, weight: NOTE_WEIGHT, damping: 1, rough: 0 }))
     events.push(strike(notes.length * NOTE_SECONDS))

@@ -31,6 +31,7 @@
 
 import type { BraceEdge, BraceKind, PairLabelScan } from '../pair-labels'
 import { renderModalClick } from './modal-sound'
+import { renderWayfindClick } from './wayfind-sound'
 
 export const PAIR_SOUND_SCHEMA = 'spw.pair-sound/1' as const
 
@@ -53,12 +54,22 @@ export interface PairSoundSettings {
   /** The start phrase, in hertz, each note one click long; the stop phrase is the same notes backward. */
   phrase: readonly number[]
   /**
-   * Which voice renders a click: the first voice (a tone and overtones, a close its open backward), or the
-   * modal voice (modal-sound.ts: kind as a texture, a label as a phrase, a struck close, one level). Absent is the first.
+   * Which voice renders a click: the first voice (a tone and overtones, a close its open backward),
+   * the modal voice (modal-sound.ts: kind as a texture, a label as a phrase, a struck close, one level),
+   * or the wayfind voice (wayfind-sound.ts: material + onset excitation, rising/falling contour,
+   * depth medium filter, whole-label phrase, optional span echo). Absent is the first.
    */
-  voice?: 'click' | 'modal'
-  /** The modal voice's level, RMS in dB of full scale. Absent is MODAL_LEVEL_DB. */
+  voice?: 'click' | 'modal' | 'wayfind'
+  /** Whether the modeled voices play a label melody. Speech can carry the name instead. */
+  labels?: 'melody' | 'off'
+  /** The modal/wayfind voice's level, RMS in dB of full scale. Absent is MODAL_LEVEL_DB. */
   level?: number
+  /** Span echo strength (0 to 1) for multi-line opens in the wayfind voice. Absent is 0 (none). */
+  echo?: number
+  /** Listener's usable low frequency edge in hertz (advisory for band checks). */
+  low?: number
+  /** Listener's usable high frequency edge in hertz (advisory for band checks). */
+  high?: number
 }
 
 export const PAIR_SOUND: PairSoundSettings = Object.freeze({
@@ -188,9 +199,10 @@ function strike(pitch: number, timbre: readonly number[], rough: number, seconds
   return out
 }
 
-/** The samples of one click. In the first voice a close is its open's samples backward; =voice[modal] renders it as modal-sound.ts says. */
+/** The samples of one click. In the first voice a close is its open's samples backward; =voice[modal] and =voice[wayfind] render as their modules say. */
 export function renderClick(click: PairClick, sampleRate = 44100, settings: PairSoundSettings = PAIR_SOUND): Float32Array {
   if (settings.voice === 'modal') return renderModalClick(click, sampleRate, settings)
+  if (settings.voice === 'wayfind') return renderWayfindClick(click, sampleRate, settings)
   const out = strike(click.pitch, click.timbre, click.paired ? 0 : settings.rough, click.seconds, click.gain, settings.decay, sampleRate)
   return click.edge === 'close' ? out.reverse() : out
 }

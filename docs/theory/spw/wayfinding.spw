@@ -25,6 +25,8 @@
  @spoken: ~"../../../packages/spw-seed/src/experimental/spoken.ts"
  @pair_sound: ~"../../../packages/spw-seed/src/experimental/sound/pair-sound.ts"
  @modal: ~"../../../packages/spw-seed/src/experimental/sound/modal-sound.ts"
+ @wayfind_sound: ~"../../../packages/spw-seed/src/experimental/sound/wayfind-sound.ts"
+ @wayfind: ~"../../../packages/spw-seed/src/experimental/sound/wayfind.ts"
  @crossing: ~"../../../packages/spw-seed/src/experimental/sound/earcons.ts"
  @pair_labels: ~"../../../packages/spw-seed/src/experimental/pair-labels.ts"
  @structure: ~"../../../packages/spw-lsp/src/handlers/structure.ts"
@@ -73,17 +75,17 @@
 }
 
 ^["products"]{
- address: .{ is: "the anchor nearest above the caret, then the names of the pairs that hold the caret, outermost first", example: "#>plan_spoken_form › open › heard", projections: ["said on a key", "pinned at the top of the lens or editor", "a breadcrumb", "a tree row's level and n of m"], have: "the pair-label scan, the spoken reader's names, anchors from the lexer, an outline from the language server", missing: "one function from an offset to the address" }
- crossing: .{ is: "the pairs a move left, innermost first, and entered, outermost first", have: "earcons.ts returns left, entered and within for any two offsets", cue: "for each pair crossed: contour for direction, material for kind, a short spoken name; past three pairs at once, the new address is said instead" }
+ address: .{ is: "the anchor nearest above the caret, then the names of the pairs that hold the caret, outermost first", example: "#>plan_spoken_form › open › heard", projections: ["said on a key", "pinned at the top of the lens or editor", "a breadcrumb", "a tree row's level and n of m"], have: "addressAt() in sound/wayfind.ts over the pair-label scan and #> anchors, plus the spoken reader and LSP outline", missing: "editor lens pinning and tree-row projection" }
+ crossing: .{ is: "the pairs a move left, innermost first, and entered, outermost first", have: "earcons.ts pairMoves() and wayfind.ts caretWalkCues(), rendered by spw hear --walk [--speak]", cue: "for each pair crossed: rising/falling contour for direction, material + onset excitation for kind, medium low-pass for depth, and a short spoken name; past three pairs at once, the new address is said instead" }
  moves: .{ is: "one table of moves: out to the parent, into the first child, next and previous sibling, matching close, next of a kind, next anchor, next open wonder", projections: ["Vim motions and text objects", "the language server's selection ranges", "a host's keys for a screen reader user", "a quest's steps"], have: "selection ranges and an outline in spw-lsp; anchor jumps in Neovim", missing: "the table as data every host reads" }
  one_address: "The address a reader is told is the address a citation writes: a label path from an anchor. One function, so the place a reader hears is the place a link lands."
 }
 
 ^["textures"]{
  # Read as what a listener hears a source as, texture has three axes. Each can carry one part of the structure without touching another.
- material: .{ is: "what is struck: wood, string, skin, glass", carries: "brace kind, a small fixed set", have: "the modal voice: { } a free bar, [ ] a plucked string, ( ) a drum skin, the nearest two kinds 0.588 apart in spectrum", open: "< > has no material yet (spoken-form ?[slot_depth_and_angle_sound])" }
- action: .{ is: "how it is touched: struck, stopped, rubbed", carries: "the edge: an open is struck, a close is stopped, and being inside is a faint rub of the same material", have: "the modal voice damps a close 2.5 times harder than an open; on a labeled click the close lost half its energy in 3.0 ms where the open took 91.6 ms (2026-11-13)", missing: "a rub: nothing sounds between two edges" }
- medium: .{ is: "what the sound passes through: open air, one wall, two", carries: "how far a pair is from the listener, as near or far rather than a number", have: "nothing; the permeability trial asks whether a boundary is a filter set by its kind", risk: "muffling is a magnitude, so it says deeper, not how deep" }
+ material: .{ is: "what is struck: wood, string, skin, glass", carries: "brace kind, a small fixed set", have: "modal and wayfind voices: { } free bar + mallet tap, [ ] plucked string + pluck, ( ) drum skin + thump, and < > glass chime + ping defined in WAYFIND_TEXTURES", open: "< > still waits on pair-label-reading ?[angle_pairs] to enter BraceKind" }
+ action: .{ is: "how it is touched: struck, stopped, rubbed", carries: "the edge: an open is struck and glides up 3 semitones, a close glides down 3 and is stopped hard (2.8x damping)", have: "wayfind-sound.ts separates open/close by both damping and pitch contour; modal-sound.ts damps close 2.5x", missing: "a rub: nothing sounds between two edges" }
+ medium: .{ is: "what the sound passes through: open air, one wall, two", carries: "how far a pair is from the listener, as near or far rather than a number", have: "wayfind-sound.ts applies a 1-pole low-pass medium filter whose cutoff drops with depth (18 kHz at depth 0, 5.2 kHz at 1, a 1.25 kHz floor from depth 7) while keeping >50% energy in 300–3,000 Hz", risk: "muffling is a magnitude, so it says deeper, not how deep" }
  law: "Kind on material, edge on action and distance on medium leaves pitch free."
  without_comparison: "A listener knows wood from string on one hearing, with nothing to compare it to. Pitch is heard against the sound before, and a close arrives several sounds after its open. That is why texture suits kind and pitch does not."
  in_other_senses: .{ sight: "a fill pattern or line style per kind behind a pair's inside, so a lens in the middle of a body shows what it is inside with no brace in view; patterns and outlines survive forced colours and colour blindness where hue does not", touch: "a vibration's roughness or rhythm per kind, a tick on crossing", braille: "little texture to give: kind is the mark itself" }

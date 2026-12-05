@@ -30,6 +30,15 @@ export type { SpokenLine, SpokenClause, SpokenNames, SpokenOptions, PairLabelSca
 export { readEarcons, writeEarcons, pairMoves, EARCON_WORDS } from '@spwashi/spw-seed'
 // The modal voice's tables and events, for a host that renders with its own audio graph instead of samples.
 export { TEXTURES, labelPhrase, modalEvents, MODAL_LEVEL_DB } from '@spwashi/spw-seed'
+// The wayfind voice's tables and events (=voice[wayfind]): kind on material, edge on contour, depth on medium. Experimental.
+export { WAYFIND_TEXTURES, WAYFIND_LADDER, wayfindEvents, wayfindLabelPhrase, mediumCutoff, spanEchoLag } from '@spwashi/spw-seed'
+// The address a caret stands at, a line's clauses and clicks in one order, and the crossings of a caret walk. Experimental.
+export { addressAt, pairIdentifier, resolvePairName, saidWithClicks, caretWalkCues, ADDRESS_SCHEMA, SAID_WITH_CLICKS_SCHEMA } from '@spwashi/spw-seed'
+// The named containers of two regions related by name and nesting, as text and as clicks. Experimental.
+export { readContainers, relateContainers, containerPathText, describeContainerRelation } from '@spwashi/spw-seed'
+export { readResonanceRegion, compareResonanceRegions, regionResonance, resonanceClicks } from '@spwashi/spw-seed'
+export type { WayfindEvent, WayfindKind, WayfindTexture, SurfaceAddress, AddressSegment, SaidWithClicks, SaidWithClickItem, CaretWalkStep } from '@spwashi/spw-seed'
+export type { ContainerReading, ContainerRelation, NamedContainer, RegionResonance, ResonanceRelation } from '@spwashi/spw-seed'
 // A settings line (^board{ … }, ?find[id]{ … }, ^ear{ … }) read against a host's own vocabulary. Experimental.
 export { readSettingsLine, writeSettingsLine, readSettingsTerms, SETTINGS_LINE_SCHEMA } from '@spwashi/spw-seed'
 // A written number read whole: sign, exponent, ratio, percent, range and unit. Experimental.

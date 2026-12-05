@@ -79,10 +79,24 @@ export type { EarconProblem, EarconReading, EarconWord, PairMove } from './sound
 export { EARCON_WORDS, EARCONS_SCHEMA, pairMoves, readEarcons, writeEarcons } from './sound/earcons'
 export type { ModalEvent, Texture } from './sound/modal-sound'
 export { MODAL_LEVEL_DB, PHRASE_LADDER, TEXTURES, labelPhrase, modalEvents, renderModalClick } from './sound/modal-sound'
+export type { ExcitationKind, WayfindEvent, WayfindKind, WayfindTexture } from './sound/wayfind-sound'
+export {
+  WAYFIND_LADDER,
+  WAYFIND_TEXTURES,
+  mediumCutoff,
+  renderWayfindClick,
+  spanEchoLag,
+  wayfindEvents,
+  wayfindLabelPhrase,
+} from './sound/wayfind-sound'
 export type { AddressSegment, SurfaceAddress } from './address'
 export { ADDRESS_SCHEMA, addressAt, pairIdentifier, resolvePairName } from './address'
 export type { ContainerPath, ContainerReading, ContainerRelation, NamedContainer } from './container-relations'
 export { containerPathText, describeContainerRelation, readContainers, relateContainers } from './container-relations'
+export type { CaretWalkStep, SaidWithClickItem, SaidWithClicks } from './sound/wayfind'
+export { SAID_WITH_CLICKS_SCHEMA, caretWalkCues, saidWithClicks } from './sound/wayfind'
+export { compareResonanceRegions, readResonanceRegion, regionResonance, resonanceClicks } from './sound/region-resonance'
+export type { RegionContainer, RegionResonance, ResonanceRegion, ResonanceRelation } from './sound/region-resonance'
 export type { ShapeHit, ShapeMatch, ShapePattern, ShapePatternProblem, ShapeSurface } from './columns/shape-match'
 export { SHAPE_MATCH_SCHEMA, compileShape, findShape, isShapePattern, matchShape, matchShapeAt, wordHolePattern } from './columns/shape-match'
 export { COLUMNS_BYTES_SCHEMA, columnsFromBytes, columnsToBytes } from './columns/columns-bytes'

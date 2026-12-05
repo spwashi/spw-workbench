@@ -320,6 +320,43 @@ describe('bundle:parser --allow-dirty into a temp directory', () => {
     }
   })
 
+  it('reader sounds a click in the wayfind voice, says where a caret stands, and relates the named containers of two regions', async () => {
+    for (const form of ['min', 'debug']) {
+      const reader = await importBundle<{
+        readEarcons: (text: string) => { settings: unknown; problems: unknown[] }
+        scanPairLabels: (text: string) => unknown
+        pairSound: (scan: unknown, settings?: unknown) => { clicks: unknown[] }
+        renderClick: (click: unknown, sampleRate?: number, settings?: unknown) => Float32Array
+        wayfindEvents: (click: unknown, settings: unknown) => unknown[]
+        WAYFIND_TEXTURES: Record<string, unknown>
+        addressAt: (source: string, offset: number) => { text: string; anchor: string | null }
+        caretWalkCues: (source: string) => Array<{ enteredNames: string[]; leftNames: string[] }>
+        saidWithClicks: (source: string) => { items: Array<{ kind: string }> }
+        regionResonance: (reference: string, candidate: string) => { relations: unknown[] | null }
+        describeContainerRelation: (relation: unknown) => string
+        resonanceClicks: (relation: unknown) => unknown[]
+      }>(path.join(releaseDir, `reader.${form}.js`))
+      const wayfind = reader.readEarcons('^ear{ =voice[wayfind] }')
+      assert.deepEqual(wayfind.problems, [])
+      const text = '#>plan\n^kept{_pot beans }_pot'
+      const open = reader.pairSound(reader.scanPairLabels(text), wayfind.settings).clicks[0]
+      assert.ok(reader.wayfindEvents(open, wayfind.settings).length > 0)
+      assert.ok(reader.renderClick(open, 44100, wayfind.settings).length > 0)
+      assert.deepEqual(Object.keys(reader.WAYFIND_TEXTURES), ['{', '[', '(', '<'])
+      assert.equal(reader.addressAt(text, text.indexOf('beans')).text, '#>plan › pot')
+      assert.deepEqual(reader.caretWalkCues(text).map((step) => [step.enteredNames, step.leftNames]), [[['pot'], []], [[], ['pot']]])
+      assert.equal(reader.saidWithClicks('^kept{_pot beans }_pot').items.filter((item) => item.kind === 'click').length, 2)
+      const relations = reader.regionResonance('^root{ branch{ task{ old } } }', '^root{ task{ new } lamp[on] }').relations ?? []
+      assert.deepEqual(relations.map(reader.describeContainerRelation), [
+        'shared {root',
+        'removed {root › {branch',
+        'moved {root › {branch › {task → {root › {task',
+        'added {root › [lamp',
+      ])
+      assert.deepEqual(relations.map((relation) => reader.resonanceClicks(relation).length), [1, 1, 2, 1])
+    }
+  })
+
   it('reader reads a settings line against a host\'s own vocabulary and writes it back', async () => {
     for (const form of ['min', 'debug']) {
       const reader = await importBundle<{

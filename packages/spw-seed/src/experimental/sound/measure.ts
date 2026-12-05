@@ -15,8 +15,9 @@ export function power(samples: Float32Array, hertz: number, sampleRate: number):
   const coeff = 2 * Math.cos(w)
   let s1 = 0
   let s2 = 0
-  for (const x of samples) {
-    const s0 = x + coeff * s1 - s2
+  const n = samples.length
+  for (let i = 0; i < n; i++) {
+    const s0 = samples[i] + coeff * s1 - s2
     s2 = s1
     s1 = s0
   }
@@ -43,11 +44,15 @@ export function bandShare(samples: Float32Array, low: number, high: number, samp
 /** Root mean square of the samples. */
 export function rms(samples: Float32Array): number {
   let sum = 0
-  for (const x of samples) sum += x * x
+  for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i]
   return Math.sqrt(sum / Math.max(1, samples.length))
 }
 
-export const energy = (samples: Float32Array): number => samples.reduce((sum, x) => sum + x * x, 0)
+export function energy(samples: Float32Array): number {
+  let sum = 0
+  for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i]
+  return sum
+}
 
 /** Share of the energy in the first `seconds`. */
 export function onsetShare(samples: Float32Array, seconds: number, sampleRate: number): number {
@@ -75,3 +80,28 @@ export function spectrum(samples: Float32Array, sampleRate: number, bins = 160):
 
 /** Distance between two spectra scaled to length one: 0 for the same shape, up to √2. */
 export const spectralDistance = (a: readonly number[], b: readonly number[]): number => Math.hypot(...a.map((x, i) => x - (b[i] ?? 0)))
+
+/** Energy-weighted spectral centroid in hertz, measured on a 25 Hz grid from 50 Hz to 10 kHz. */
+export function spectralCentroid(samples: Float32Array, sampleRate: number): number {
+  let weighted = 0
+  let total = 0
+  const maxHz = Math.min(10000, sampleRate / 2 - 50)
+  for (let f = 50; f <= maxHz; f += 25) {
+    const p = power(samples, f, sampleRate)
+    weighted += f * p
+    total += p
+  }
+  return total > 0 ? weighted / total : 0
+}
+
+/**
+ * Difference in spectral centroid (Hz) between the second half and first half
+ * of a click: positive for a rising contour, negative for a falling contour.
+ */
+export function contourSlope(samples: Float32Array, sampleRate: number): number {
+  const mid = Math.floor(samples.length / 2)
+  if (mid < 8) return 0
+  const early = spectralCentroid(samples.subarray(0, mid), sampleRate)
+  const late = spectralCentroid(samples.subarray(mid), sampleRate)
+  return late - early
+}

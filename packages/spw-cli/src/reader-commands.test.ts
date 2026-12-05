@@ -83,4 +83,68 @@ describe('spw hear', () => {
   it('refuses to run without somewhere to write', async () => {
     await expect(runSpwCli(['node', 'spw', 'hear', '--line', '{ }'])).rejects.toThrow('--out')
   })
+
+  it('supports --compare to render two ear lines and print side-by-side measures', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'spw-hear-cmp-'))
+    const outA = path.join(dir, 'a.wav')
+    const outB = path.join(dir, 'b.wav')
+    const text = await printed(
+      'hear',
+      '--line',
+      '[x] a{ b{ (y) } }',
+      '--out',
+      outA,
+      '--out-b',
+      outB,
+      '--ear',
+      '^ear{ =voice[modal] }',
+      '--compare',
+      '^ear{ =voice[wayfind] }',
+      '--no-phrases',
+    )
+    expect(text).toContain('compare (modal vs wayfind)')
+    expect(text).toContain('open centroid change (Hz)')
+    expect(readFileSync(outA).subarray(0, 4).toString()).toBe('RIFF')
+    expect(readFileSync(outB).subarray(0, 4).toString()).toBe('RIFF')
+  })
+
+  it('supports --walk to render caret crossing cues with addresses', async () => {
+    const out = path.join(mkdtempSync(path.join(tmpdir(), 'spw-hear-walk-')), 'walk.wav')
+    const text = await printed('hear', '--line', '[x] a{ b{ (y) } }', '--out', out, '--ear', '^ear{ =voice[wayfind] }', '--walk')
+    expect(text).toContain('caret steps, voice wayfind')
+    expect(text).toContain('@ a › b')
+    expect(readFileSync(out).subarray(0, 4).toString()).toBe('RIFF')
+  })
+
+  it('compares the same named caret walk with and without label melodies', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'spw-hear-walk-compare-'))
+    const out = path.join(dir, 'walk.wav')
+    const text = await printed('hear', '--line', '{_pot x }_pot', '--out', out, '--walk',
+      '--ear', '^ear{ =voice[wayfind] }', '--compare', '^ear{ =voice[wayfind] =labels[off] }')
+    expect(text).toContain('2 caret steps')
+    expect(text).toContain('compare (wayfind vs wayfind)')
+    expect(readFileSync(path.join(dir, 'walk.b.wav')).length).toBeLessThan(readFileSync(out).length)
+  })
+
+  it.runIf(process.platform === 'darwin')('says a close by name when no spoken clause ends it, with speech decoded from say', async () => {
+    const out = path.join(mkdtempSync(path.join(tmpdir(), 'spw-hear-speak-')), 'speak.wav')
+    const plain = path.join(path.dirname(out), 'plain.wav')
+    const text = await printed('hear', '--line', '{_pot x }_pot', '--out', out, '--ear', '^ear{ =voice[wayfind] }', '--speak', '--rate', '400')
+    await printed('hear', '--line', '{_pot x }_pot', '--out', plain, '--ear', '^ear{ =voice[wayfind] }')
+    expect(text).toContain('say   ')
+    expect(text).toContain('+ speak(400 wpm)')
+    // The spoken clips are decoded, trimmed and levelled into the take, so it outlasts the clicks alone.
+    expect(readFileSync(out).length).toBeGreaterThan(readFileSync(plain).length)
+  }, 30_000) // each distinct phrase is one run of say, about a second each when cold
+
+  it('sounds structural changes relative to a supplied region and prints their paths', async () => {
+    const out = path.join(mkdtempSync(path.join(tmpdir(), 'spw-hear-region-')), 'region.wav')
+    const source = file('#>first\n^root{ branch{ task{ old } } }\n#>second\n^root{ task{ new } lamp[on] }')
+    const text = await printed('hear', `${source}#second`, '--against', `${source}#first`, '--out', out)
+    expect(text).toContain('moved {root › {branch › {task → {root › {task')
+    expect(text).toContain('shared {root')
+    expect(text).toContain('added {root › [lamp')
+    expect(text).toContain('voice wayfind')
+    expect(readFileSync(out).length).toBeGreaterThan(44)
+  })
 })

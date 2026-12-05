@@ -17,7 +17,7 @@ export interface LineInput {
 }
 
 /** Flags that take a value, so their values are never read as a file name. */
-const VALUED = new Set(['--line', '--out', '--ear', '--gap', '--names', '--at', '-o'])
+const VALUED = new Set(['--line', '--out', '--out-b', '--ear', '--compare', '--against', '--gap', '--rate', '--names', '--at', '-o'])
 
 export interface SplitArgs {
   positionals: string[]
@@ -41,11 +41,15 @@ export function splitArgs(args: string[]): SplitArgs {
 }
 
 /** Read the input the arguments name, or throw a usage message naming the command. */
-export async function readLineInput(command: string, split: SplitArgs): Promise<LineInput> {
+export async function readLineInput(
+  command: string,
+  split: SplitArgs,
+  readFile: (file: string) => Promise<string> = (file) => fs.readFile(file, 'utf8'),
+): Promise<LineInput> {
   const line = split.values.get('--line')
   if (line !== undefined) return { uri: '<line>', text: line, isLine: true }
   if (split.switches.has('--stdin')) return { uri: '<stdin>', text: await readStdin(), isLine: false }
   const file = split.positionals[0]
   if (!file) throw new Error(`spw ${command}: name a file, or pass --line '<spw>' or --stdin`)
-  return { uri: file, text: await fs.readFile(path.resolve(file), 'utf8'), isLine: false }
+  return { uri: file, text: await readFile(path.resolve(file)), isLine: false }
 }

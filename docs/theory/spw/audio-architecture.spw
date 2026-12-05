@@ -256,6 +256,30 @@
  ~<valence>"./valence-architecture.spw"
  ~<spatial>"./spatial-model.spw"
  ~<operator_atlas>"./operator-atlas.spw"
+ ~<wayfinding>"./wayfinding.spw"
+}
+
+^["structural_earcons"]{
+ # Beside the genre and ambient mixing console sits a deterministic structural audio model in seed's experimental sound folder.
+ @pair_sound: ~"../../../packages/spw-seed/src/experimental/sound/pair-sound.ts" "the first voice (=voice[click]) and the WAV/PCM kernel"
+ @modal: ~"../../../packages/spw-seed/src/experimental/sound/modal-sound.ts" "struck objects (=voice[modal])"
+ @wayfind_sound: ~"../../../packages/spw-seed/src/experimental/sound/wayfind-sound.ts" "one part per dial (=voice[wayfind]): kind on material and onset excitation, edge on a rising or falling contour and damping, depth on a low-pass medium, a whole-label phrase, an optional %echo"
+ @wayfind: ~"../../../packages/spw-seed/src/experimental/sound/wayfind.ts" "saidWithClicks and caretWalkCues, over addressAt in experimental/address.ts"
+ @region_resonance: ~"../../../packages/spw-seed/src/experimental/sound/region-resonance.ts" "the relations of experimental/container-relations.ts, sounded (relative_region_resonance below)"
+ ~#principle: "Structure and synthesis stay separate: seed produces pure arithmetic samples and timelines; hosts choose speech, spatialization and genre gain staging."
+}
+
+#>relative_region_resonance
+^"relative_region_resonance"{
+ .command: "spw hear <file.spw#candidate> --against <file.spw#reference> --out relation.wav"
+ .comparison: "The reference is a selected region, such as a saved draft, a nearby corpus passage or an earlier board state. Compare explicit pair labels and inferred local names within complete, noncrossing brace trees. A shared named path sounds once. A moved or retyped container plays its old close and new open with the same label melody. Additions enter and removals leave."
+ .scope: "A matching name is evidence of a matching name. Unnamed containers, ambiguous repeats and source ranges are available for inspection. The sketch uses braces, frames and scopes. It models containment and kind changes, with no inferred meaning for motion on the screen or edits to scalar values."
+ .names: "An identifier keeps its source spelling and can shape the phrase. Label melodies are finite. Show or say exact names when the listener needs to recognise a particular container. With speech, the modeled voices default to =labels[off]. Solo the crossing with this option when comparing materials, or opt into both with =labels[melody]."
+ .revision: "Pin the reference's source URI, range and revision in the host. readResonanceRegion prepares the region once and compareResonanceRegions can use it for multiple comparisons. Cache it by revision and ear settings. A corpus browser could propose references from known names and citations and let the listener choose."
+ .workbench: "Use the same relative facts for printed paths, source inspection and sound. Compare ear lines over the same walk with --walk --compare. The numeric report describes PCM samples. Check recognition and workload with listeners during an actual move."
+ .lore_land: "Compare a known board or room spell against the current one as a deliberate audition. A stable player-chosen name can carry a repeated phrase between encounters. Distinguish a change in container kind from a changed numeric setting or an authored game action. Keep urgent obstacle and activation cues audible through the score. Put the same result in board text and the accessible mirror."
+ .factshift: "Offer Compare with held region from the concept or file-map surface. Show the reference and candidate side by side. Emphasise retained names and movement along syntactic parent edges with a distinct line treatment. Physics may move both drawings while those edges stay the same. Play only on request or when stepping through a comparison. Opening, auditioning and applying an expression remain separate and use the existing document and action paths."
+ .authoring: "A script can give the same task a body here and a scene there to make the changed relation audible. Reuse a stable name for a continuing role. If the names change to carry a joke or reveal, the authored comparison can show removal and arrival until an explicit relation explains the continuity."
 }
 
 #>wonder_docs_theory_spw_audioarchitecture_1
