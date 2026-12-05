@@ -159,9 +159,13 @@ describe('partial compilation', () => {
 
   it('reads a part through its mode: head, operator, label, head frame and ~# notes', () => {
     const surface = '#>place\n^door{\n ~#status: "open"\n ~#seen\n k: 1\n}\nchapter[16]{ a: 1 }\n=bias[axis]{ b }'
-    expect(compileParts(surface, 'door.]')[0]!.mode).toEqual({ head: '^door', operator: '^', notes: { '~#status': 'open', '~#seen': true } })
-    expect(compileParts(surface, 'chapter[16].]')[0]!.mode).toMatchObject({ head: 'chapter[16]', frame: '16' })
-    expect(compileParts(surface, 'bias.]')[0]!.mode).toMatchObject({ head: '=bias[axis]', operator: '=', frame: 'axis' })
+    const table = partTable(surface)
+    // Containers without ~# notes pay 0 parses for mode.
+    expect(table.compile('chapter[16].]')[0]!.mode).toMatchObject({ head: 'chapter[16]', frame: '16', notes: {} })
+    expect(table.compile('bias.]')[0]!.mode).toMatchObject({ head: '=bias[axis]', operator: '=', frame: 'axis', notes: {} })
+    expect(table.parses).toBe(0)
+    expect(table.compile('door.]')[0]!.mode).toEqual({ head: '^door', operator: '^', notes: { '~#status': 'open', '~#seen': true } })
+    expect(table.parses).toBe(1)
     expect(compileParts(SURFACE, 'spw_quest.]')[0]!.mode).toEqual({ head: 'spw_quest: .', notes: {} })
   })
 
@@ -172,16 +176,35 @@ describe('partial compilation', () => {
     expect(table.parses).toBe(0)
   })
 
-  it('reads a part through its concept: the references it writes, resolved to parts this surface has', () => {
-    const surface = 'door{ see: ~"#lamp" far: ~"guide.spw#lamp" here: ~"own.spw#lamp" @lamp @root/nowhere }\nlamp{ on: true }'
-    const refs = partTable(surface, { path: 'docs/own.spw' }).compile('door.>')[0]!.refs!
+  it('reads a part through its concept: resolves local and dotted refs without crossing roots or path suffixes', () => {
+    const surface = [
+      'a{ door{ see: ~"#lamp" far: ~"guide.spw#lamp" suffix: ~"own.spw#lamp" exact: ~"my-own.spw#lamp" @lamp @root/lamp @b.lamp } }',
+      'b{ lamp{ on: true } }',
+      'lamp{ on: false }',
+      'quiet{ k: 1 }',
+    ].join('\n')
+    const table = partTable(surface, { path: 'docs/my-own.spw' })
+    // Parts with no @ or ~ pay 0 parses for concept.
+    expect(table.compile('quiet.>')[0]!.refs).toEqual([])
+    expect(table.parses).toBe(0)
+    const refs = table.compile('door.>')[0]!.refs
     expect(refs.map((r) => [r.kind, r.text, r.path ?? null, r.name ?? null, r.part ?? null, r.line])).toEqual([
-      ['path', '~"#lamp"', '', 'lamp', 'lamp', 1],
+      ['path', '~"#lamp"', '', 'lamp', 'b.lamp', 1],
       ['path', '~"guide.spw#lamp"', 'guide.spw', 'lamp', null, 1],
-      ['path', '~"own.spw#lamp"', 'own.spw', 'lamp', 'lamp', 1],
-      ['reference', '@lamp', null, 'lamp', 'lamp', 1],
-      ['reference', '@root/nowhere', null, 'nowhere', null, 1],
+      ['path', '~"own.spw#lamp"', 'own.spw', 'lamp', null, 1],
+      ['path', '~"my-own.spw#lamp"', 'my-own.spw', 'lamp', 'b.lamp', 1],
+      ['reference', '@lamp', null, 'lamp', 'b.lamp', 1],
+      ['reference', '@root/lamp', null, 'lamp', null, 1],
+      ['reference', '@b.lamp', null, 'lamp', 'b.lamp', 1],
     ])
+  })
+
+  it('does not mis-parent crossing brace pairs', () => {
+    const crossed = '{_A x {_B y }_A z }_B'
+    const table = partTable(crossed)
+    expect(table.compile('A.)')[0]!.scene.holders).toEqual([])
+    expect(table.compile('B.)')[0]!.scene.holders).toEqual([])
+    expect(table.compile('B.)')[0]!.scene.beside).toEqual(['A'])
   })
 
   it('names a facet by its key and finds the part a caret is in', () => {

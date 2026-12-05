@@ -4,6 +4,8 @@
  * again) as well as JSON.
  */
 import { describe, expect, it } from 'vitest'
+import { parse } from '../parser'
+import { formatPartCard } from './part-card'
 import { compileParts, partTable } from './partial-compile'
 import { writePartValue } from './part-reading'
 
@@ -34,10 +36,32 @@ describe('writePartValue', () => {
     expect(writePartValue({ door: 1, 'door[2]': 2 })).toBe('.{ door: 1 door: 2 }')
   })
 
+  it('preserves literal indexed keys while collapsing duplicate suffixes', () => {
+    expect(writePartValue({ 'chapter[1]': 10 })).toBe('.{ "chapter[1]": 10 }')
+    expect(read(writePartValue({ 'chapter[1]': 10 }))).toEqual({ 'chapter[1]': 10 })
+    expect(writePartValue({ 'chapter[1]': 10, 'chapter[1][2]': 20 })).toBe('.{ "chapter[1]": 10 "chapter[1]": 20 }')
+    expect(read(writePartValue({ 'chapter[1]': 10, 'chapter[1][2]': 20 }))).toEqual({ 'chapter[1]': 10, 'chapter[1][2]': 20 })
+  })
+
   it('names the folds that do not come back: null is written _, an empty record reads as a list', () => {
     expect(writePartValue(null)).toBe('_')
     expect(read('_')).toEqual({ '~': '_' })
     expect(writePartValue({})).toBe('.{ }')
     expect(read('.{ }')).toEqual([])
+  })
+})
+
+describe('formatPartCard', () => {
+  it('renders valid Spw cards for empty refs, quoted targets, and backtick heads', () => {
+    const surface = 'door{ see: ~"#scripts/" }\n"scripts/"{ k: 1 }\nquiet{ k: 2 }'
+    const [doorRefs] = compileParts(surface, 'door.>')
+    const [quietRefs] = compileParts(surface, 'quiet.>')
+    const doorCard = formatPartCard(doorRefs!)
+    const quietCard = formatPartCard(quietRefs!)
+    expect(parse(doorCard).errors).toEqual([])
+    expect(parse(quietCard).errors).toEqual([])
+    expect(quietCard).toContain('~#refs: #[]')
+    // Non-identifier target key stays safely quoted rather than emitting invalid @"scripts/".
+    expect(doorCard).toContain('~"#scripts/" "\\"scripts/\\""')
   })
 })

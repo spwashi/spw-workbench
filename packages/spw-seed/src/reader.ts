@@ -44,10 +44,27 @@ export type { EarconProblem, EarconReading, PairMove } from './experimental/soun
 export { MODAL_LEVEL_DB, TEXTURES, labelPhrase, modalEvents } from './experimental/sound/modal-sound'
 export { WAYFIND_LADDER, WAYFIND_TEXTURES, mediumCutoff, renderWayfindClick, spanEchoLag, wayfindEvents, wayfindLabelPhrase } from './experimental/sound/wayfind-sound'
 export { ADDRESS_SCHEMA, addressAt, pairIdentifier, resolvePairName } from './experimental/address'
-// Partial compilation: foo, foo{ and foo.} read a part to the lex, parse or semantic phase, as plain data a host keeps by key.
+// Partial compilation: foo, foo{, foo.}, foo.], foo.) and foo.> read a part to its phase/slot as plain data or a Spw card.
 export { PARTIAL_COMPILE_SCHEMA, PART_PHASES, PART_READINGS, compileParts, parsePartSelector, partSelector, partTable } from './experimental/partial-compile'
 export { writePartValue } from './experimental/part-reading'
-export type { CompiledPart, PartKind, PartMode, PartPhase, PartReading, PartRef, PartReference, PartScene, PartSelector, PartTable, PartValue, WrittenReference } from './experimental/partial-compile'
+export { formatPartCard } from './experimental/part-card'
+export type {
+  CompiledPart,
+  CompiledPartFor,
+  PartKind,
+  PartMode,
+  PartPhase,
+  PartReading,
+  PartRef,
+  PartReference,
+  PartScene,
+  PartSelector,
+  PartTable,
+  PartTableOptions,
+  PartValue,
+  SelectorReading,
+  WrittenReference,
+} from './experimental/partial-compile'
 export { containerPathText, describeContainerRelation, readContainers, relateContainers } from './experimental/container-relations'
 export { SAID_WITH_CLICKS_SCHEMA, caretWalkCues, saidWithClicks } from './experimental/sound/wayfind'
 export { compareResonanceRegions, readResonanceRegion, regionResonance, resonanceClicks } from './experimental/sound/region-resonance'

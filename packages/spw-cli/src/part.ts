@@ -10,7 +10,7 @@
 
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
-import { PARTIAL_COMPILE_SCHEMA, facet, formatSpwCard, formatSpwCards, partTable, writePartValue, type CompiledPart, type PartValue, type SpwCardPart } from '@spwashi/spw-seed'
+import { PARTIAL_COMPILE_SCHEMA, formatPartCard, formatSpwCards, partTable, type CompiledPart, type PartValue } from '@spwashi/spw-seed'
 import { formatJsonEnvelope } from './envelope'
 import { printHelpPage } from './help'
 import { splitArgs } from './line-input'
@@ -70,27 +70,8 @@ function partLines(part: CompiledPart): string[] {
   return lines
 }
 
-/** A compiled part as a Spw card (canonical/spw-card.ts), the form a host or agent can keep, diff or read again. */
-export function partCard(part: CompiledPart): string {
-  const parts: SpwCardPart[] = [facet.atom('key', part.key), facet.atom('kind', part.kind), facet.atom('line', part.line)]
-  if (part.parts) parts.push(facet.list('parts', part.parts.map((p) => p.key)))
-  if (part.reading === 'body' && part.value !== undefined) parts.push(facet.raw('value', writePartValue(part.value)), facet.str('hash', part.hash))
-  if (part.mode) {
-    const { head, operator, label, frame, notes } = part.mode
-    parts.push(facet.raw('head', head ? `\`${head}\`` : '_'))
-    if (operator) parts.push(facet.raw('operator', `\`${operator}\``))
-    if (label) parts.push(facet.str('label', label))
-    if (frame) parts.push(facet.raw('frame', `\`${frame}\``))
-    const written = Object.entries(notes)
-    if (written.length) parts.push(facet.group('notes', written.map(([name, value]) => facet.raw(name.slice(2), writePartValue(value)))))
-  }
-  if (part.scene) {
-    parts.push(facet.list('holders', part.scene.holders), facet.atom('anchor', part.scene.anchor ? `#>${part.scene.anchor}` : '_'), facet.list('beside', part.scene.beside))
-  }
-  // A reference is Spw already, so it is written as it was; one this surface answers is followed by @ the part's key.
-  if (part.refs) parts.push(facet.raw('refs', `#[${part.refs.map((ref) => ` ${ref.text}${ref.part ? ` @${ref.part}` : ''}`).join(' ;')} ]`))
-  return formatSpwCard(part.selector, parts)
-}
+/** A compiled part as a Spw card (seed's formatPartCard), the form a host or agent can keep, diff or read again. */
+export const partCard = formatPartCard
 
 export async function runSpwPartCli(args: string[]): Promise<void> {
   const split = splitArgs(args)

@@ -143,8 +143,8 @@ function readSequence(sequence: SequenceNode, ctx: ReadContext): PartValue {
 }
 
 /** Every reference written inside a node, in source order, with its offset in the parsed text. */
-export function readReferences(node: ASTNode, ctx: ReadContext): Array<WrittenReference & { at: number }> {
-  const out: Array<WrittenReference & { at: number }> = []
+export function readReferences(node: ASTNode, ctx: ReadContext): Array<WrittenReference & { at: number; target?: string; rooted?: boolean }> {
+  const out: Array<WrittenReference & { at: number; target?: string; rooted?: boolean }> = []
   const visit = (n: ASTNode): void => {
     if (n.type === 'PathRef') {
       const ref = n as PathRefNode
@@ -160,7 +160,15 @@ export function readReferences(node: ASTNode, ctx: ReadContext): Array<WrittenRe
     } else if (n.type === 'Reference') {
       const ref = n as ReferenceNode
       const raw = ref.raw ?? ref.path.map((t) => t.value).join('/')
-      out.push({ kind: 'reference', at: n.span.start.offset, text: ctx.source.slice(n.span.start.offset, n.span.end.offset).trim(), name: raw.split(/[/.]/).pop() ?? raw })
+      const rooted = raw.includes('/')
+      out.push({
+        kind: 'reference',
+        at: n.span.start.offset,
+        text: ctx.source.slice(n.span.start.offset, n.span.end.offset).trim(),
+        name: raw.split(/[/.]/).pop() ?? raw,
+        target: rooted ? undefined : raw,
+        rooted,
+      })
     }
     for (const child of getNodeChildren(n)) visit(child)
   }
@@ -176,9 +184,11 @@ const WORD = /^(?:~#)?[A-Za-z_][A-Za-z0-9_-]*$/
  * misses are not yet sorted): records as
  * .{ key: value }, lists as [ a, b ], text quoted, numbers and booleans bare, an
  * unread form as its own source, items beside fields as bare items, a repeated
- * key (door[2]) as the key written again. The folds that do not come back: null
- * (what an empty field reads as) is written _ and reads back unread, { '~': '_' };
- * an empty record is written .{ } and reads back as an empty list.
+ * key (door[2]) as the key written again. Literal indexed keys without an
+ * unindexed sibling (chapter[1]) stay quoted so their index is preserved. The
+ * folds that do not come back: null (what an empty field reads as) is written _
+ * and reads back unread, { '~': '_' }; an empty record is written .{ } and reads
+ * back as an empty list.
  */
 export function writePartValue(value: PartValue): string {
   if (value === null) return '_'
@@ -187,13 +197,15 @@ export function writePartValue(value: PartValue): string {
   if (Array.isArray(value)) return `[ ${value.map(writePartValue).join(', ')} ]`
   const entries = Object.entries(value)
   if (entries.length === 1 && entries[0]![0] === '~' && typeof entries[0]![1] === 'string') return entries[0]![1]
+  const keys = new Set(entries.map(([key]) => key))
   const out: string[] = []
   for (const [key, field] of entries) {
     if (key === '_' && Array.isArray(field)) {
       out.push(...field.map(writePartValue))
       continue
     }
-    const name = key.replace(/\[\d+\]$/, '')
+    const dup = /^(.+)\[(\d+)\]$/.exec(key)
+    const name = dup && Number(dup[2]) >= 2 && keys.has(dup[1]!) ? dup[1]! : key
     out.push(`${WORD.test(name) ? name : JSON.stringify(name)}: ${writePartValue(field)}`)
   }
   return out.length ? `.{ ${out.join(' ')} }` : '.{ }'

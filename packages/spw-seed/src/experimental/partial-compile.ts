@@ -20,13 +20,14 @@
  * memory policy lets go first.
  *
  * A phase costs what it discloses. A table scans the surface's brace pairs once
- * (linear, no parse): that finds and keys every container, so foo costs no parse.
- * Opening a part parses its own text and nothing else (a brace pair is a
- * compilation unit: its text parses alone as it does in place, a law the tests
- * and a corpus census hold), and a parse is kept for every container inside it,
- * so a part opened once is never parsed again and opening outer parts first
- * parses each character once. A field is found when the part holding it opens.
- * table.parses counts the parses paid.
+ * (linear, no parse): that finds and keys every container, so foo and foo.)
+ * cost no parse; foo.] parses only when the part contains ~# notes, and foo.>
+ * parses only when the part contains @ or ~. Opening a part parses its own text
+ * and nothing else (a brace pair is a compilation unit: its text parses alone
+ * as it does in place, a law the tests and a corpus census hold), and a parse
+ * is kept for every container inside it, so a part opened once is never parsed
+ * again and opening outer parts first parses each character once. A field is
+ * found when the part holding it opens. table.parses counts the parses paid.
  *
  * A dialect belongs to the surface, not the part: the table resolves the
  * surface's dialect once (its header, pragma or path) and parses every part
@@ -47,7 +48,8 @@
  * hosts.door{ only the one in hosts. Containers are keyed before fields, so a
  * field sharing its container sibling's name is the one keyed name[2].
  *
- * The body reading and its folds live in part-reading.ts.
+ * Selector syntax lives in part-selector.ts; body reading in part-reading.ts;
+ * Spw card rendering in part-card.ts.
  *
  * Reading the selectors as a ladder of disclosure and four slots is a trial reading
  * (interpretation-trials, wonder_trial_part_selectors), not parser law. A part whose text
@@ -63,44 +65,30 @@ import type { ASTNode } from '../types'
 import type { ProgressiveProductStatus } from '../ir/progressive'
 import type { AnnotationNode, BindingNode } from '../types/ast/nodes'
 import { PAIRS, type PairKey } from '../line/names'
-import { addressAt, pairIdentifier, writtenHead } from './address'
+import { anchorAtOffset, pairIdentifier, scanAnchorOffsets, writtenHead } from './address'
 import { scanPairLabels, type BracePair } from './pair-labels'
 import { fieldName, holdsContainer, read, readReferences, type PartValue, type ReadContext, type WrittenReference } from './part-reading'
+import {
+  KEY_SEGMENT,
+  PARTIAL_COMPILE_SCHEMA,
+  PART_PHASES,
+  PART_READINGS,
+  parsePartSelector,
+  partSelector,
+  segmentsEndWith,
+  segmentsOf,
+  splitPath,
+  writtenName,
+  type PartKind,
+  type PartPhase,
+  type PartReading,
+  type PartSelector,
+  type SelectorReading,
+} from './part-selector'
 
+export { PARTIAL_COMPILE_SCHEMA, PART_PHASES, PART_READINGS, parsePartSelector, partSelector } from './part-selector'
+export type { PartKind, PartPhase, PartReading, PartSelector, SelectorReading } from './part-selector'
 export type { PartValue, WrittenReference } from './part-reading'
-
-export const PARTIAL_COMPILE_SCHEMA = 'spw.partial-compile/1' as const
-
-export const PART_PHASES = ['lex', 'parse', 'semantic', 'pragmatic'] as const
-export type PartPhase = (typeof PART_PHASES)[number]
-
-export type PartReading = 'found' | 'opened' | PairKey
-
-/** What a selector writes after its path for each reading, and the phase it reads to; a slot's close is its pair's. */
-export const PART_READINGS: Readonly<Record<PartReading, { suffix: string; phase: PartPhase }>> = Object.freeze({
-  found: { suffix: '', phase: 'lex' },
-  opened: { suffix: '{', phase: 'parse' },
-  body: { suffix: `.${PAIRS.body.close}`, phase: 'semantic' },
-  mode: { suffix: `.${PAIRS.mode.close}`, phase: 'semantic' },
-  scene: { suffix: `.${PAIRS.scene.close}`, phase: 'pragmatic' },
-  concept: { suffix: `.${PAIRS.concept.close}`, phase: 'pragmatic' },
-})
-
-/** Longest suffix first, so foo.} is never read as foo. then a stray close. */
-const BY_SUFFIX = (Object.keys(PART_READINGS) as PartReading[]).sort((a, b) => PART_READINGS[b].suffix.length - PART_READINGS[a].suffix.length)
-
-/** A container's slot (body { }, mode [ ], scene ( )), or a field. */
-export type PartKind = PairKey | 'field'
-
-
-export interface PartSelector {
-  /** Key segments the part's key must end with. */
-  path: string[]
-  reading: PartReading
-  phase: PartPhase
-  /** The selector as written back: path joined by '.', then the reading's suffix. */
-  text: string
-}
 
 export interface PartRef {
   key: string
@@ -149,7 +137,7 @@ export interface CompiledPart extends PartRef {
   span: [number, number]
   /** Direct parts, from parse on. */
   parts?: PartRef[]
-  /** The part read whole, at semantic. */
+  /** The part read whole, at body. */
   value?: PartValue
   /** textHash of the part's source, at body: a kept cell whose hash differs is stale. */
   hash?: string
@@ -158,10 +146,23 @@ export interface CompiledPart extends PartRef {
   refs?: PartReference[]
 }
 
+/** Narrowed compiled part shape when a selector's reading is known statically. */
+export type CompiledPartFor<R extends PartReading = PartReading> =
+  PartReading extends R ? CompiledPart
+    : R extends 'found' ? CompiledPart & { reading: 'found'; phase: 'lex'; status: 'partial' }
+    : R extends 'opened' ? CompiledPart & { reading: 'opened'; phase: 'parse'; status: 'partial'; parts: PartRef[] }
+    : R extends 'body' ? CompiledPart & { reading: 'body'; phase: 'semantic'; status: 'complete'; parts: PartRef[]; value: PartValue; hash: string }
+    : R extends 'mode' ? CompiledPart & { reading: 'mode'; phase: 'semantic'; status: 'complete'; mode: PartMode }
+    : R extends 'scene' ? CompiledPart & { reading: 'scene'; phase: 'pragmatic'; status: 'complete'; scene: PartScene }
+    : R extends 'concept' ? CompiledPart & { reading: 'concept'; phase: 'pragmatic'; status: 'complete'; refs: PartReference[] }
+    : CompiledPart
+
 interface Part extends PartRef {
+  /** Pre-split key segments for O(k) suffix matching without re-parsing key strings. */
+  segments: string[]
   span: [number, number]
   parent: Part | null
-  /** Named containers directly inside, from the scan. */
+  /** Named containers directly inside, from the scan (sorted by span[0]). */
   containers: Part[]
   /** Fields directly inside, once the part is opened. */
   fields?: Part[]
@@ -171,64 +172,11 @@ interface Part extends PartRef {
   pair?: BracePair
 }
 
-const SEGMENT = /^(?:~#)?[A-Za-z_][A-Za-z0-9_-]*(?:\[\d+\])*$/
 /** A container's kind is the slot its pair is in the line reader, the slot a selector's close names. */
-const KIND_OF_OPEN: Readonly<Record<string, PartKind>> = Object.freeze(Object.fromEntries((Object.keys(PAIRS) as PairKey[]).map((slot) => [PAIRS[slot].open, slot])))
+const KIND_OF_OPEN: Readonly<Record<string, PartKind>> = Object.freeze(
+  Object.fromEntries((Object.keys(PAIRS) as PairKey[]).map((slot) => [PAIRS[slot].open, slot])),
+)
 const CONTAINER_TYPES = new Set(['Body', 'Frame', 'Scope'])
-
-/** A part name as key segments: a dotted name splits on its dots, a name that is not a word is quoted. */
-function segmentsOf(name: string): string[] {
-  const dotted = name.split('.')
-  return dotted.every((s) => SEGMENT.test(s)) ? dotted : [JSON.stringify(name)]
-}
-
-const PIECE = /^"(?:[^"\\]|\\.)*"(?:\[\d+\])*|^[^."]+/
-
-/** A key or a selector's path, read into its segments; null when a piece is not a segment. */
-function splitPath(text: string): string[] | null {
-  const path: string[] = []
-  let at = 0
-  while (at < text.length) {
-    const piece = PIECE.exec(text.slice(at))?.[0]
-    if (!piece) return null
-    if (piece.startsWith('"')) {
-      const indices = /(\[\d+\])*$/.exec(piece)![0]
-      let name: unknown
-      try {
-        name = JSON.parse(piece.slice(0, piece.length - indices.length))
-      } catch {
-        return null
-      }
-      if (typeof name !== 'string' || !name) return null
-      path.push(JSON.stringify(name) + indices)
-    } else if (SEGMENT.test(piece)) path.push(piece)
-    else return null
-    at += piece.length
-    if (at === text.length) break
-    if (text[at] !== '.' || at + 1 === text.length) return null
-    at += 1
-  }
-  return path.length ? path : null
-}
-
-/** Read foo, foo{, foo.}, foo.], foo.) or foo.>, with a dotted path; null when it is none of them. */
-export function parsePartSelector(text: string): PartSelector | null {
-  const written = text.trim()
-  const reading = BY_SUFFIX.find((r) => written.endsWith(PART_READINGS[r].suffix))!
-  const path = splitPath(written.slice(0, written.length - PART_READINGS[reading].suffix.length))
-  return path ? { path, reading, phase: PART_READINGS[reading].phase, text: partSelector(path.join('.'), reading) } : null
-}
-
-/** The selector that reads the part with this key this way. */
-export function partSelector(key: string, reading: PartReading): string {
-  return `${key}${PART_READINGS[reading].suffix}`
-}
-
-
-const endsWith = (key: string, path: readonly string[]): boolean => {
-  const segments = splitPath(key) ?? []
-  return path.length <= segments.length && path.every((s, i) => segments[segments.length - path.length + i] === s)
-}
 
 function lineStarts(source: string): number[] {
   const starts = [0]
@@ -250,11 +198,25 @@ function lineAt(starts: number[], offset: number): number {
 const refOf = (part: Part): PartRef => ({ key: part.key, name: part.name, kind: part.kind, line: part.line })
 const bySpan = (a: Part, b: Part): number => a.span[0] - b.span[0]
 
+/** True when a path ref's target path names the same surface file on a path-segment boundary. */
+function matchesOwnPath(ownPath: string, refPath: string): boolean {
+  const rel = refPath.replace(/\\/g, '/').replace(/^\.\//, '')
+  return rel.length > 0 && (ownPath === rel || ownPath.endsWith(`/${rel}`))
+}
+
+/** True when `needle` appears anywhere within `source.slice(start, end)`. */
+function sliceHas(source: string, start: number, end: number, needle: string): boolean {
+  const idx = source.indexOf(needle, start)
+  return idx !== -1 && idx + needle.length <= end
+}
+
 /** One surface, its containers scanned once, each part parsed only when a selector opens it. */
 export interface PartTable {
   /** Every part, keyed, in source order: what a host can refer to. Opens the whole surface. */
   readonly parts: PartRef[]
   /** Every part the selector names, in source order, compiled as far as its phase. */
+  compile<S extends string>(selector: S): CompiledPartFor<SelectorReading<S>>[]
+  compile<R extends PartReading>(selector: PartSelector<R>): CompiledPartFor<R>[]
   compile(selector: string | PartSelector): CompiledPart[]
   /** The innermost part holding an offset, or null: the part a caret is in. */
   at(offset: number): PartRef | null
@@ -301,33 +263,38 @@ function indexMentions(source: string): Map<string, number[]> {
   return index
 }
 
-/** The name a key segment was written as: quotes and occurrence indices off. */
-function writtenName(segment: string): string {
-  const bare = segment.replace(/(\[\d+\])+$/, '')
-  return bare.startsWith('"') ? (JSON.parse(bare) as string) : bare
-}
-
 export function partTable(source: string, options: PartTableOptions = {}): PartTable {
   const profile = resolveSurfaceProfile(source, { path: options.path })
   const rewritten = profile.metasyntax.newlineAsSpace && applyDialectPreprocess(source, profile.dialect, true) !== source
   const parseOptions = { eventPolicy: 'none' as const, dialect: profile.dialect, path: options.path }
   let mentions: Map<string, number[]> | null = null
+  let anchorIndex: Array<{ offset: number; anchor: string }> | null = null
   const pairAt = new Map<number, BracePair>()
   const starts = lineStarts(source)
   const taken = new Set<string>()
-  const root: Part = { key: '', name: '', kind: 'body', line: 1, span: [0, source.length], parent: null, containers: [] }
+  const root: Part = { key: '', segments: [], name: '', kind: 'body', line: 1, span: [0, source.length], parent: null, containers: [] }
   const containers: Part[] = []
   let parses = 0
 
-  const keyFor = (parent: Part, name: string): string => {
-    const base = [...(parent === root ? [] : [parent.key]), ...segmentsOf(name)].join('.')
+  const keyFor = (parent: Part, name: string): { key: string; segments: string[] } => {
+    const added = segmentsOf(name)
+    const baseSegments = parent === root ? added : [...parent.segments, ...added]
+    const base = baseSegments.join('.')
     let key = base
-    for (let n = 2; taken.has(key); n++) key = `${base}[${n}]`
+    let suffix = ''
+    for (let n = 2; taken.has(key); n++) {
+      suffix = `[${n}]`
+      key = `${base}${suffix}`
+    }
     taken.add(key)
-    return key
+    if (!suffix) return { key, segments: baseSegments }
+    const segments = [...baseSegments]
+    segments[segments.length - 1] = `${segments[segments.length - 1]}${suffix}`
+    return { key, segments }
   }
 
   // The scan: every container, keyed, with no parse.
+  // Crossing pairs are skipped as parents (a holder must close after its child), matching address.ts.
   const scan = scanPairLabels(source)
   const pairs = [...scan.pairs].sort((a, b) => a.open.at - b.open.at)
   for (const pair of pairs) pairAt.set(pair.open.at, pair)
@@ -340,13 +307,33 @@ export function partTable(source: string, options: PartTableOptions = {}): PartT
       continue
     }
     if (name) {
-      const parent = [...open].reverse().find((entry) => entry.part)?.part ?? root
+      let parent: Part = root
+      for (let i = open.length - 1; i >= 0; i--) {
+        const entry = open[i]!
+        if (entry.part && pair.close.at < entry.close) {
+          parent = entry.part
+          break
+        }
+      }
       const span: [number, number] = [pair.open.at, pair.close.at + 1]
-      const part: Part = { key: keyFor(parent, name), name, kind: KIND_OF_OPEN[pair.kind] ?? 'body', line: lineAt(starts, span[0]), span, parent, containers: [], pair }
+      const { key, segments } = keyFor(parent, name)
+      const part: Part = {
+        key,
+        segments,
+        name,
+        kind: KIND_OF_OPEN[pair.kind] ?? 'body',
+        line: lineAt(starts, span[0]),
+        span,
+        parent,
+        containers: [],
+        pair,
+      }
       parent.containers.push(part)
       containers.push(part)
       open.push({ close: pair.close.at, part })
-    } else open.push({ close: pair.close.at, part: null })
+    } else {
+      open.push({ close: pair.close.at, part: null })
+    }
   }
 
   // Parses, kept by the surface offset of every container they hold.
@@ -369,11 +356,14 @@ export function partTable(source: string, options: PartTableOptions = {}): PartT
     const stack: ASTNode[] = [ast]
     while (stack.length) {
       const node = stack.pop()!
-      if (CONTAINER_TYPES.has(node.type) && !nodes.has(start + node.span.start.offset)) nodes.set(start + node.span.start.offset, { node, ctx })
+      if (CONTAINER_TYPES.has(node.type) && !nodes.has(start + node.span.start.offset)) {
+        nodes.set(start + node.span.start.offset, { node, ctx })
+      }
       stack.push(...getNodeChildren(node))
     }
     return { node: ast, ctx }
   }
+
   const readOf = (part: Part): { node: ASTNode; ctx: ReadContext } | null => {
     if (part === root) return (rootRead ??= parseText(0, source.length))
     if (!nodes.has(part.span[0])) parseText(part.span[0], part.span[1])
@@ -386,9 +376,9 @@ export function partTable(source: string, options: PartTableOptions = {}): PartT
     if (part.kind === 'field') return []
     if (part.fields) return part.fields
     const found: Part[] = []
-    const read = readOf(part)
-    if (read) {
-      const { ctx } = read
+    const readResult = readOf(part)
+    if (readResult) {
+      const { ctx } = readResult
       const visit = (node: ASTNode, top: boolean): void => {
         if (!top && CONTAINER_TYPES.has(node.type)) {
           const pair = pairAt.get(ctx.base + node.span.start.offset)
@@ -400,21 +390,67 @@ export function partTable(source: string, options: PartTableOptions = {}): PartT
           const value = field.type === 'Binding' ? field.value : undefined
           if (name && !(value && holdsContainer(value))) {
             const span: [number, number] = [ctx.base + node.span.start.offset, ctx.base + node.span.end.offset]
-            found.push({ key: keyFor(part, name), name, kind: 'field', line: lineAt(starts, span[0]), span, parent: part, containers: [], field: { node: field, ctx } })
+            const { key, segments } = keyFor(part, name)
+            found.push({
+              key,
+              segments,
+              name,
+              kind: 'field',
+              line: lineAt(starts, span[0]),
+              span,
+              parent: part,
+              containers: [],
+              field: { node: field, ctx },
+            })
           }
         }
         for (const child of getNodeChildren(node)) visit(child, false)
       }
-      visit(read.node, true)
+      visit(readResult.node, true)
     }
     part.fields = found
     return found
   }
 
-  /** The innermost named container holding an offset, or the root: where a field written there belongs. */
+  /**
+   * The innermost named container holding an offset, or the root: where a field
+   * written there belongs. Descends the container tree in O(depth * log(siblings))
+   * for nested trees, falling back safely across crossing pairs.
+   */
   const innermost = (offset: number): Part => {
     let inner: Part = root
-    for (const part of containers) if (part.span[0] <= offset && offset < part.span[1] && part.span[0] >= inner.span[0]) inner = part
+    while (inner.containers.length > 0) {
+      const kids = inner.containers
+      // Binary search for the rightmost child with span[0] <= offset.
+      let lo = 0
+      let hi = kids.length - 1
+      let hit = -1
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1
+        if (kids[mid]!.span[0] <= offset) {
+          hit = mid
+          lo = mid + 1
+        } else {
+          hi = mid - 1
+        }
+      }
+      if (hit === -1) break
+      const candidate = kids[hit]!
+      if (offset < candidate.span[1]) {
+        inner = candidate
+        continue
+      }
+      // Crossing pairs can leave an earlier sibling whose span still covers offset.
+      let crossed: Part | null = null
+      for (let i = hit - 1; i >= 0; i--) {
+        if (offset < kids[i]!.span[1]) {
+          crossed = kids[i]!
+          break
+        }
+      }
+      if (!crossed) break
+      inner = crossed
+    }
     return inner
   }
 
@@ -425,26 +461,35 @@ export function partTable(source: string, options: PartTableOptions = {}): PartT
 
   /** The node a part is read from and the parse it came from; null where the parser could not structure it. */
   const nodeOf = (part: Part): { node: ASTNode | undefined; ctx: ReadContext } | null => {
-    if (part.field) return { node: part.field.node.type === 'Binding' ? part.field.node.value : (part.field.node.value as ASTNode | undefined), ctx: part.field.ctx }
+    if (part.field) {
+      return {
+        node: part.field.node.type === 'Binding' ? part.field.node.value : (part.field.node.value as ASTNode | undefined),
+        ctx: part.field.ctx,
+      }
+    }
     return readOf(part)
   }
 
-  /** A part name in this surface, resolved as a selector of one segment resolves it: the first part keyed so. */
+  /** A part name in this surface, resolved as a selector resolves it: the first part keyed so. */
   const resolveName = (name: string): string | undefined => {
-    const segments = splitPath(name.includes('.') || SEGMENT.test(name) ? name : JSON.stringify(name))
+    const segments = splitPath(name.includes('.') || KEY_SEGMENT.test(name) ? name : JSON.stringify(name))
     if (!segments) return undefined
-    const container = containers.find((c) => endsWith(c.key, segments))
+    const container = containers.find((c) => segmentsEndWith(c.segments, segments))
     if (container) return container.key
     mentions ??= indexMentions(source)
     for (const at of mentions.get(writtenName(segments[segments.length - 1]!)) ?? []) {
-      const field = fieldsOf(innermost(at)).find((f) => endsWith(f.key, segments))
+      const field = fieldsOf(innermost(at)).find((f) => segmentsEndWith(f.segments, segments))
       if (field) return field.key
     }
     return undefined
   }
 
   const modeOf = (part: Part): PartMode => {
-    if (!part.pair) return { head: part.name, notes: {} }
+    if (!part.pair) {
+      const mode: PartMode = { head: part.name, notes: {} }
+      if (part.name.startsWith('~#')) mode.operator = '~#'
+      return mode
+    }
     const head = writtenHead(source, part.span[0])
     const mode: PartMode = { head, notes: {} }
     const operator = /^(?:<>|[!~@^#?=&*$%])+/.exec(head)?.[0]
@@ -452,10 +497,18 @@ export function partTable(source: string, options: PartTableOptions = {}): PartT
     if (part.pair.label) mode.label = part.pair.label
     const frame = /\[([^\]]*)\]\s*:?\s*\.?$/.exec(head)?.[1]?.trim()
     if (frame) mode.frame = frame
-    for (const field of fieldsOf(part)) {
-      if (!field.name.startsWith('~#') || !field.field) continue
-      const { node, ctx } = field.field
-      mode.notes[field.name] = node.type === 'Annotation' && node.value ? read(node.value as ASTNode, ctx) : node.type === 'Annotation' ? true : read((node as BindingNode).value, ctx)
+    // Only parse the container if its source text actually mentions a ~# note.
+    if (sliceHas(source, part.span[0], part.span[1], '~#')) {
+      for (const field of fieldsOf(part)) {
+        if (!field.name.startsWith('~#') || !field.field) continue
+        const { node, ctx } = field.field
+        mode.notes[field.name] =
+          node.type === 'Annotation' && node.value
+            ? read(node.value as ASTNode, ctx)
+            : node.type === 'Annotation'
+              ? true
+              : read((node as BindingNode).value, ctx)
+      }
     }
     return mode
   }
@@ -464,17 +517,26 @@ export function partTable(source: string, options: PartTableOptions = {}): PartT
     const holders: string[] = []
     for (let holder = part.parent; holder && holder !== root; holder = holder.parent) holders.unshift(holder.key)
     const beside = (part.parent ?? root).containers.filter((c) => c !== part).map((c) => c.key)
-    return { holders, anchor: addressAt(source, part.span[0], scan).anchor, beside }
+    anchorIndex ??= scanAnchorOffsets(source)
+    return { holders, anchor: anchorAtOffset(anchorIndex, part.span[0]), beside }
   }
 
   const refsOf = (part: Part): PartReference[] => {
+    // Only parse if the part's slice can contain a Reference (@) or PathRef (~).
+    if (!part.field && !sliceHas(source, part.span[0], part.span[1], '@') && !sliceHas(source, part.span[0], part.span[1], '~')) {
+      return []
+    }
     const found = nodeOf(part)
     if (!found?.node) return []
     const own = options.path?.replace(/\\/g, '/')
-    return readReferences(found.node, found.ctx).map(({ at, ...written }): PartReference => {
+    return readReferences(found.node, found.ctx).map(({ at, target, rooted, ...written }): PartReference => {
       const ref: PartReference = { ...written, line: lineAt(starts, found.ctx.base + at) }
-      const local = ref.kind === 'reference' || ref.path === '' || (!!own && !!ref.path && own.endsWith(ref.path.replace(/^\.\//, '')))
-      const key = local && ref.name ? resolveName(ref.name) : undefined
+      const local =
+        ref.kind === 'reference'
+          ? !rooted
+          : ref.path === '' || (!!own && !!ref.path && matchesOwnPath(own, ref.path))
+      const lookup = ref.kind === 'reference' ? (target ?? ref.name) : ref.name
+      const key = local && lookup ? resolveName(lookup) : undefined
       return key ? { ...ref, part: key } : ref
     })
   }
@@ -513,26 +575,31 @@ export function partTable(source: string, options: PartTableOptions = {}): PartT
 
   if (options.whole) openAll([root, ...containers])
 
+  const compileImpl = (selector: string | PartSelector): CompiledPart[] => {
+    const sel = typeof selector === 'string' ? parsePartSelector(selector) : selector
+    if (!sel) throw new Error(`partial compile: ${JSON.stringify(selector)} is not foo, foo{, foo.}, foo.], foo.) or foo.>`)
+    const parentPath = sel.path.slice(0, -1)
+    const scope = sel.path.length === 1 ? [root, ...containers] : containers.filter((c) => segmentsEndWith(c.segments, parentPath))
+    const inScope = new Set(scope)
+    const holders = new Set<Part>()
+    mentions ??= indexMentions(source)
+    for (const at of mentions.get(writtenName(sel.path[sel.path.length - 1]!)) ?? []) {
+      const holder = innermost(at)
+      if (inScope.has(holder)) holders.add(holder)
+    }
+    openAll([...holders])
+    const fields = [...holders].flatMap((holder) => holder.fields ?? []).filter((f) => segmentsEndWith(f.segments, sel.path))
+    return [...containers.filter((c) => segmentsEndWith(c.segments, sel.path)), ...fields]
+      .sort(bySpan)
+      .map((part) => compiled(part, sel.reading))
+  }
+
   return {
     get parts() {
       openAll([root, ...containers])
       return [...containers, ...containers.flatMap((c) => c.fields ?? []), ...(root.fields ?? [])].sort(bySpan).map(refOf)
     },
-    compile(selector) {
-      const sel = typeof selector === 'string' ? parsePartSelector(selector) : selector
-      if (!sel) throw new Error(`partial compile: ${JSON.stringify(selector)} is not foo, foo{, foo.}, foo.], foo.) or foo.>`)
-      const scope = sel.path.length === 1 ? [root, ...containers] : containers.filter((c) => endsWith(c.key, sel.path.slice(0, -1)))
-      const inScope = new Set(scope)
-      const holders = new Set<Part>()
-      mentions ??= indexMentions(source)
-      for (const at of mentions.get(writtenName(sel.path[sel.path.length - 1]!)) ?? []) {
-        const holder = innermost(at)
-        if (inScope.has(holder)) holders.add(holder)
-      }
-      openAll([...holders])
-      const fields = [...holders].flatMap((holder) => holder.fields ?? []).filter((f) => endsWith(f.key, sel.path))
-      return [...containers.filter((c) => endsWith(c.key, sel.path)), ...fields].sort(bySpan).map((part) => compiled(part, sel.reading))
-    },
+    compile: compileImpl as PartTable['compile'],
     at(offset) {
       const inner = innermost(offset)
       const field = fieldsOf(inner).find((f) => f.span[0] <= offset && offset < f.span[1])
@@ -546,6 +613,9 @@ export function partTable(source: string, options: PartTableOptions = {}): PartT
 }
 
 /** Compile every part the selector names in one source; partTable reads a source once for many selectors. */
-export function compileParts(source: string, selector: string | PartSelector): CompiledPart[] {
-  return partTable(source).compile(selector)
+export function compileParts<S extends string>(source: string, selector: S, options?: PartTableOptions): CompiledPartFor<SelectorReading<S>>[]
+export function compileParts<R extends PartReading>(source: string, selector: PartSelector<R>, options?: PartTableOptions): CompiledPartFor<R>[]
+export function compileParts(source: string, selector: string | PartSelector, options?: PartTableOptions): CompiledPart[]
+export function compileParts(source: string, selector: string | PartSelector, options?: PartTableOptions): CompiledPart[] {
+  return partTable(source, options).compile(selector)
 }

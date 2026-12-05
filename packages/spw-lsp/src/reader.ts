@@ -39,9 +39,25 @@ export { WAYFIND_TEXTURES, WAYFIND_LADDER, wayfindEvents, wayfindLabelPhrase, me
 export { addressAt, pairIdentifier, resolvePairName, saidWithClicks, caretWalkCues, ADDRESS_SCHEMA, SAID_WITH_CLICKS_SCHEMA } from '@spwashi/spw-seed'
 // The named containers of two regions related by name and nesting, as text and as clicks. Experimental.
 export { readContainers, relateContainers, containerPathText, describeContainerRelation } from '@spwashi/spw-seed'
-// Partial compilation: foo, foo{ and foo.} read a part to the lex, parse or semantic phase, as plain data a host keeps by key. Experimental.
-export { PARTIAL_COMPILE_SCHEMA, PART_PHASES, PART_READINGS, compileParts, parsePartSelector, partSelector, partTable, writePartValue } from '@spwashi/spw-seed'
-export type { CompiledPart, PartKind, PartMode, PartPhase, PartReading, PartRef, PartReference, PartScene, PartSelector, PartTable, PartValue, WrittenReference } from '@spwashi/spw-seed'
+// Partial compilation: foo, foo{, foo.}, foo.], foo.) and foo.> read a part to its phase/slot as plain data or a Spw card. Experimental.
+export { PARTIAL_COMPILE_SCHEMA, PART_PHASES, PART_READINGS, compileParts, formatPartCard, parsePartSelector, partSelector, partTable, writePartValue } from '@spwashi/spw-seed'
+export type {
+  CompiledPart,
+  CompiledPartFor,
+  PartKind,
+  PartMode,
+  PartPhase,
+  PartReading,
+  PartRef,
+  PartReference,
+  PartScene,
+  PartSelector,
+  PartTable,
+  PartTableOptions,
+  PartValue,
+  SelectorReading,
+  WrittenReference,
+} from '@spwashi/spw-seed'
 export { readResonanceRegion, compareResonanceRegions, regionResonance, resonanceClicks } from '@spwashi/spw-seed'
 export type { WayfindEvent, WayfindKind, WayfindTexture, SurfaceAddress, AddressSegment, SaidWithClicks, SaidWithClickItem, CaretWalkStep } from '@spwashi/spw-seed'
 export type { ContainerReading, ContainerRelation, NamedContainer, RegionResonance, ResonanceRelation } from '@spwashi/spw-seed'

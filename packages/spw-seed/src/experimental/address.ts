@@ -148,6 +148,36 @@ export function resolvePairName(source: string, scan: PairLabelScan, pair: Brace
   return { name: `${KIND_WORD[pair.kind]} ${index} of ${of}`, index, of }
 }
 
+const ANCHOR_LINE = /^#>([A-Za-z0-9_.-]+)/
+
+/** Every `#>` anchor line in `source`, sorted by its line-start offset. */
+export function scanAnchorOffsets(source: string): Array<{ offset: number; anchor: string }> {
+  const anchors: Array<{ offset: number; anchor: string }> = []
+  let pos = 0
+  while (pos <= source.length) {
+    const nl = source.indexOf('\n', pos)
+    const end = nl === -1 ? source.length : nl
+    const match = source.slice(pos, end).trim().match(ANCHOR_LINE)
+    if (match) anchors.push({ offset: pos, anchor: match[1] })
+    if (nl === -1) break
+    pos = nl + 1
+  }
+  return anchors
+}
+
+/** Nearest `#>` anchor at or before `offset` from a sorted `scanAnchorOffsets` table, or null. */
+export function anchorAtOffset(anchors: ReadonlyArray<{ offset: number; anchor: string }>, offset: number): string | null {
+  if (anchors.length === 0 || offset < anchors[0]!.offset) return null
+  let lo = 0
+  let hi = anchors.length - 1
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1
+    if (anchors[mid]!.offset <= offset) lo = mid
+    else hi = mid - 1
+  }
+  return anchors[lo]!.anchor
+}
+
 /** Nearest #> anchor at or above `offset`, plus 1-based line number of `offset`. */
 function anchorAbove(source: string, offset: number): { anchor: string | null; line: number } {
   const clamped = Math.max(0, Math.min(source.length, offset))
@@ -158,7 +188,7 @@ function anchorAbove(source: string, offset: number): { anchor: string | null; l
     const nl = source.indexOf('\n', pos)
     const end = nl === -1 ? source.length : nl
     const text = source.slice(pos, end).trim()
-    const match = text.match(/^#>([A-Za-z0-9_.-]+)/)
+    const match = text.match(ANCHOR_LINE)
     if (match) anchor = match[1]
     if (nl === -1 || nl >= clamped) break
     line++
