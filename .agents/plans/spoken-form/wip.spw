@@ -8,7 +8,7 @@
 !["card"]{
  phase: #active
  gist: "A line is said in the names of its mark, slots and join, and every brace has a click whose timbre follows its label, both from the browser reader; what either should be is held as trials"
- touches: [~"packages/spw-seed/src/experimental/spoken.ts", ~"packages/spw-seed/src/experimental/sound/pair-sound.ts", ~"packages/spw-seed/src/experimental/sound/earcons.ts", ~"packages/spw-seed/src/experimental/sound/wayfind-sound.ts", ~"packages/spw-seed/src/experimental/sound/wayfind.ts", ~"packages/spw-cli/src/hear.ts", ~"packages/spw-seed/src/reader.ts", ~"packages/spw-lsp/src/reader.ts", ~"packages/spw-seed/src/line/read.ts", ~"packages/spw-seed/src/canonical/geometry-inspect-position.ts"]
+ touches: [~"packages/spw-seed/src/experimental/spoken.ts", ~"packages/spw-seed/src/experimental/sound/pair-sound.ts", ~"packages/spw-seed/src/experimental/sound/earcons.ts", ~"packages/spw-seed/src/experimental/sound/rests.ts", ~"packages/spw-seed/src/experimental/sound/signal.ts", ~"packages/spw-seed/src/experimental/sound/wayfind-sound.ts", ~"packages/spw-seed/src/experimental/sound/wayfind.ts", ~"packages/spw-cli/src/hear.ts", ~"packages/spw-seed/src/reader.ts", ~"packages/spw-lsp/src/reader.ts", ~"packages/spw-seed/src/line/read.ts", ~"packages/spw-seed/src/canonical/geometry-inspect-position.ts"]
  entry: ~"./PLAN.md"
  next: "Someone listens, playing back and then moving a caret: spw hear --line '<spw>' --out a.wav --ear '^ear{ =voice[modal] }' --compare '^ear{ =voice[wayfind] }', then the same line with --walk and with --walk --speak, and says which kinds, edges, depths and names they can follow in each; then no_audio_in_manifest."
 }
@@ -63,6 +63,9 @@
  .[lone_separator](4a81f833): "![seed,release] — say a body that holds only its separator instead of throwing, and expect the side pivot read by all three readers since d14dff40"
  .[musical_projections](fd314cd3): "^seed[seed,sound,theory] — three musical projections of a line beside the structural voices: call numbers on slotHash with APUPA shelf order, the seam and cantus firmus, and solfege with a cloze memory palace"
  ~[listener_words]: "^seed[seed] — read a listener's usable band and ears from the ear line, in the words picked at ?[listener_words]. Law: with a band written, every click holds at least half its energy inside it or the reading reports the click that cannot; a level is written in dB and a pitch step in semitones, and a written line reads back the same."
+ .[one_signal](34089081): "vocab[seed,sound,cli] — one hash and one level for every voice: signal.ts holds FNV-1a, its mixed form and an RMS level, with each material's headroom named"
+ ~[source_rests]: "^seed[seed,sound,cli,theory,plans] — =rests[gaps] sets clicks apart by the source's spacing, each gap class twice the one below; glyph classes and a census of what each reader perceives. Law: =rests[even] and no ear word render today's samples"
+ ~[joins_said]: "^seed[seed] — say each join the lexer reads (.. -> || | / + =>) by a name of its own and <> as the couple, in names the owner picks. Law: the glyph census shows every join named"
 }
 
 ^["stream"]{
@@ -104,16 +107,18 @@
  >>[2026-12-04 18:35] surprise — saidWithClicks took clauses to come in written order. They come in said order, and a join's list of 2 is said before its items, so in home{a{b}, c[d]} the open and close of a's body sounded before a was said. Its test checked counts only. A click now sounds after the latest-said clause that ends at or before its brace, beside the clause that holds its brace (an open before it, a close after) unless that would put it earlier, and in written order among clicks. The law holds over the line fixtures and 1,500 generated lines; a mutant without the first rule and one without written order each fail it. In 59 of 3,037 generated lines one long unread clause holds several braces, and an open inside it sounds after it.
  >>[2026-12-04 18:35] surprise — A second seed for the generator (20261204) found spokenLine throwing on a body that holds only its separator, as in { ,} and {x: ]{;}: a join with no parts reached for the last part's end. Such a body now says its separator as unread, and 100,000 generated lines over five seeds read without a throw. Separately, test:parser-release failed one case on main: the side pivot of =foo@(<bar>) still expected parser and spoken to fail, which d14dff40 changed.
  >>[2026-12-04 18:35] decide — compare_two, span_echo and said_with_clicks fold into wayfind_voice. Their laws: one source is scanned once for both takes and an ear line reads back to its settings (earcons); the echo lag never falls as span grows, stays under 0.18 s, and a one-line pair renders as with no echo; and the ordering law above. listener_words stays planned: %low and %high are read and written back, but only the --compare report uses them, and no reading yet reports a click outside the band. The questions stay open, and nobody has heard the wayfind voice.
+ >>[2026-12-05 02:28] implement — The owner asked for a refactoring and physics integration pass. signal.ts now holds the hash and level that five places had copied; a digest of 96 renders across the voices and the musical modules is identical before and after. =rests[gaps] gives vacuum its percept in sound: each click carries the strongest gap class since the brace before it (the lexer's own gaps) and waits half, one, two or four gaps for tight, open, cadence and episode. =rests[even] and no ear word render today's samples.
+ >>[2026-12-05 02:28] surprise — The glyph census (experimental/glyphs/senses.ts, spw glyphs) shows speech names every act and the four separators but says .. -> || | / + => as part of the words beside them, leaves <> and the hole _ unread, and says ~# as two acts. The pair voice never clicks < >. Each is a fold of one class into another with no reason stated; joins_said is the first to take up.
 }
 
 ^["cache"]{
  ~#status: "active"
  ~#base_ref: "main@ba75100c"
  ~#rebased_at: ""
- ~#files_hot: "packages/spw-seed/src/experimental/sound/wayfind.ts, packages/spw-cli/src/hear.ts, packages/spw-lsp/src/reader.ts"
+ ~#files_hot: "packages/spw-seed/src/experimental/sound/rests.ts, packages/spw-seed/src/experimental/sound/signal.ts, packages/spw-seed/src/experimental/glyphs/senses.ts, packages/spw-cli/src/hear.ts"
  ~#next_commit: "no_audio_in_manifest"
  ~#open_count: "13"
- ~#last_stream: "2026-12-04 18:35"
+ ~#last_stream: "2026-12-05 02:28"
 }
 
 ^["done"]{

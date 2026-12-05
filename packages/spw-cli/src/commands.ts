@@ -48,6 +48,7 @@ import { printFingerprintHelp, runSpwFingerprintCli } from './fingerprint'
 import { printResolveHelp, runSpwResolveCli } from './resolve'
 import { printLintHelp, runSpwLintCli } from './lint'
 import { printSayHelp, runSpwSayCli } from './say'
+import { printGlyphsHelp, runSpwGlyphsCli } from './glyphs'
 import { printPairsHelp, runSpwPairsCli } from './pairs'
 import { printHearHelp, runSpwHearCli } from './hear'
 import { printRewriteHelp, runSpwRewriteCli } from './rewrite'
@@ -380,6 +381,13 @@ export const COMMANDS: CommandSpec[] = [
     summary: 'Say each line in the names of its marks, slots, and joins',
     printHelp: () => printSayHelp(),
     run: (_invoked, args) => runSpwSayCli(args),
+  },
+  {
+    name: 'glyphs',
+    group: 'select',
+    summary: 'List each glyph reading by class and position, with what the lexer, speech, sound and word diff perceive of it',
+    printHelp: () => printGlyphsHelp(),
+    run: (_invoked, args) => runSpwGlyphsCli(args),
   },
   {
     name: 'pairs',

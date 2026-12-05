@@ -20,13 +20,13 @@ describe('readEarcons', () => {
     expect(writeEarcons(PAIR_SOUND)).toBe('^ear{}')
     // Written whole, the default line names every word, so a listener sees what can be tuned.
     const whole = writeEarcons(PAIR_SOUND, { all: true })
-    const optional = new Set(['voice', 'labels', 'level', 'echo', 'low', 'high'])
+    const optional = new Set(['voice', 'labels', 'rests', 'level', 'echo', 'low', 'high'])
     expect(readEarcons(whole).set).toEqual(Object.keys(EARCON_WORDS).filter((w) => !optional.has(w)))
     expect(readEarcons(whole).settings).toEqual(PAIR_SOUND)
   })
 
   it('tunes every setting from one line', () => {
-    const reading = readEarcons('^ear{ %body[300] %frame[400] %scene[500] %step[3] %deepest[4] %ms[60] %decay[7] %gain[0.4] =rough[off] %phrase[440, 550] =voice[wayfind] =labels[off] %level[-18] %echo[0.5] %low[250] %high[3500] }')
+    const reading = readEarcons('^ear{ %body[300] %frame[400] %scene[500] %step[3] %deepest[4] %ms[60] %decay[7] %gain[0.4] =rough[off] %phrase[440, 550] =voice[wayfind] =labels[off] =rests[gaps] %level[-18] %echo[0.5] %low[250] %high[3500] }')
     expect(reading.problems).toEqual([])
     expect(reading.set).toEqual(Object.keys(EARCON_WORDS))
     expect(reading.settings).toEqual({
@@ -40,6 +40,7 @@ describe('readEarcons', () => {
       phrase: [440, 550],
       voice: 'wayfind',
       labels: 'off',
+      rests: 'gaps',
       level: -18,
       echo: 0.5,
       low: 250,

@@ -17,7 +17,7 @@ import type { LexerState } from '../state'
 import { getPosition, advance, peek, isAtEnd } from '../state'
 
 /** Aims recognized as PARTICLE tokens. */
-const PARTICLE_AIMS: ReadonlySet<string> = new Set(['>', ':', '!'])
+export const PARTICLE_AIMS: ReadonlySet<string> = new Set(['>', ':', '!'])
 
 /**
  * Match `#⟨aim⟩name` (e.g. `#>anchor`, `#:layer`). The name is required —

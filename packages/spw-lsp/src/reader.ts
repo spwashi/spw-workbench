@@ -28,6 +28,8 @@ export { scanPairLabels, pairLabelsAround, pairSound, renderClick, renderPairSou
 export type { SpokenLine, SpokenClause, SpokenNames, SpokenOptions, PairLabelScan, PairClick, PairSound } from '@spwashi/spw-seed'
 // The brace sound tuned in one line of Spw, and the pairs a caret leaves and enters. Experimental.
 export { readEarcons, writeEarcons, pairMoves, EARCON_WORDS } from '@spwashi/spw-seed'
+// Rests from the source's spacing (=rests[gaps]): each click waits as long as the vacuum before it. Experimental.
+export { withRests, restsBetween, REST_SCALE } from '@spwashi/spw-seed'
 // The modal voice's tables and events, for a host that renders with its own audio graph instead of samples.
 export { TEXTURES, labelPhrase, modalEvents, MODAL_LEVEL_DB } from '@spwashi/spw-seed'
 // The wayfind voice's tables and events (=voice[wayfind]): kind on material, edge on contour, depth on medium. Experimental.

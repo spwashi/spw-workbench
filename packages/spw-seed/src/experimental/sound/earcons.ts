@@ -56,6 +56,7 @@ export const EARCON_WORDS = Object.freeze({
   phrase: { range: [40, 4000] as Range, says: 'the start phrase, up to six notes in hertz; the stop phrase is the same notes backward', units: HERTZ },
   voice: { range: [0, 0] as Range, says: 'which voice renders a click: click (the first), modal (struck objects), or wayfind (material, rising/falling contour, depth medium, whole-label phrase)' },
   labels: { range: [0, 0] as Range, says: 'label melodies in the modal and wayfind voices: melody or off' },
+  rests: { range: [0, 0] as Range, says: 'how clicks are set apart: even (one gap) or gaps (a rest per the source spacing crossed: tight half, open one, cadence two, episode four)' },
   level: { range: [-40, -6] as Range, says: 'the modal/wayfind voice\'s level, RMS in dB of full scale' },
   echo: { range: [0, 1] as Range, says: 'span echo strength (0 to 1) for multi-line opens in the wayfind voice' },
   low: { range: [20, 2000] as Range, says: 'listener usable low frequency edge in hertz', units: HERTZ },
@@ -141,6 +142,11 @@ function tune(
     else problems.push({ word, at, problem: 'not_a_choice', written: value })
     return
   }
+  if (word === 'rests') {
+    if (value === 'even' || value === 'gaps') settings.rests = value
+    else problems.push({ word, at, problem: 'not_a_choice', written: value })
+    return
+  }
   if (word === 'labels') {
     if (value === 'melody' || value === 'off') settings.labels = value
     else problems.push({ word, at, problem: 'not_a_choice', written: value })
@@ -223,6 +229,7 @@ export function writeEarcons(settings: PairSoundSettings, options: { base?: Pair
   // The voice, level, echo and listener band are written only when set, so a line from before they existed reads back the same.
   if (settings.voice !== undefined && (all || settings.voice !== base.voice)) out.push(`=voice[${settings.voice}]`)
   if (settings.labels !== undefined && (all || settings.labels !== base.labels)) out.push(`=labels[${settings.labels}]`)
+  if (settings.rests !== undefined && (all || settings.rests !== base.rests)) out.push(`=rests[${settings.rests}]`)
   if (settings.level !== undefined && (all || settings.level !== base.level)) out.push(`%level[${num(settings.level)}]`)
   if (settings.echo !== undefined && (all || settings.echo !== base.echo)) out.push(`%echo[${num(settings.echo)}]`)
   if (settings.low !== undefined && (all || settings.low !== base.low)) out.push(`%low[${num(settings.low)}]`)

@@ -36,6 +36,7 @@ export type { BraceEdge, BracePair, PairLabelScan } from './experimental/pair-la
 export { PAIR_SOUND, PAIR_SOUND_SCHEMA, labelTimbre, pairSound, renderClick, renderPairSound, renderPhrase, wavBytes } from './experimental/sound/pair-sound'
 export type { PairClick, PairSound, PairSoundSettings } from './experimental/sound/pair-sound'
 export { EARCON_WORDS, EARCONS_SCHEMA, pairMoves, readEarcons, writeEarcons } from './experimental/sound/earcons'
+export { REST_SCALE, restsBetween, withRests } from './experimental/sound/rests'
 export type { EarconProblem, EarconReading, PairMove } from './experimental/sound/earcons'
 export { MODAL_LEVEL_DB, TEXTURES, labelPhrase, modalEvents } from './experimental/sound/modal-sound'
 export { WAYFIND_LADDER, WAYFIND_TEXTURES, mediumCutoff, renderWayfindClick, spanEchoLag, wayfindEvents, wayfindLabelPhrase } from './experimental/sound/wayfind-sound'

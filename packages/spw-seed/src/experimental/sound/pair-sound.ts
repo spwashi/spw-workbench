@@ -32,6 +32,8 @@
 import type { BraceEdge, BraceKind, PairLabelScan } from '../pair-labels'
 import { renderModalClick } from './modal-sound'
 import { FNV_BASIS, mixedFnv1a } from './signal'
+import { REST_SCALE } from './rests'
+import type { GapClass } from '../../types/gaps'
 import { renderWayfindClick } from './wayfind-sound'
 
 export const PAIR_SOUND_SCHEMA = 'spw.pair-sound/1' as const
@@ -71,6 +73,8 @@ export interface PairSoundSettings {
   low?: number
   /** Listener's usable high frequency edge in hertz (advisory for band checks). */
   high?: number
+  /** How clicks are set apart: even (one gap) or gaps (each click's rest from the source's spacing, rests.ts). Absent is even. */
+  rests?: 'even' | 'gaps'
 }
 
 export const PAIR_SOUND: PairSoundSettings = Object.freeze({
@@ -102,6 +106,8 @@ export interface PairClick {
   timbre: number[]
   seconds: number
   gain: number
+  /** The strongest vacuum the source crosses since the brace before (rests.ts withRests); absent until a host reads it. */
+  rest?: GapClass
 }
 
 export interface PairSound {
@@ -212,7 +218,7 @@ export function renderPhrase(notes: readonly number[], sampleRate = 44100, setti
 
 export interface RenderOptions {
   sampleRate?: number
-  /** Silence between two clicks, in seconds. Default 0.09. */
+  /** Silence between two clicks, in seconds. Default 0.09. Under =rests[gaps] it is the open rest, and the other classes scale it. */
   gap?: number
   /** Whether the start and stop phrases are played. Default true. */
   phrases?: boolean
@@ -223,11 +229,15 @@ export interface RenderOptions {
 export function renderPairSound(sound: PairSound, options: RenderOptions = {}): Float32Array {
   const sampleRate = options.sampleRate ?? 44100
   const settings = options.settings ?? PAIR_SOUND
-  const gap = new Float32Array(Math.round((options.gap ?? 0.09) * sampleRate))
+  const seconds = options.gap ?? 0.09
+  const gap = new Float32Array(Math.round(seconds * sampleRate))
+  // Under =rests[gaps] a click that carries its rest waits as long as its vacuum class says; the phrases keep the even gap.
+  const restBefore = (click: PairClick): Float32Array =>
+    settings.rests === 'gaps' && click.rest ? new Float32Array(Math.round(seconds * REST_SCALE[click.rest] * sampleRate)) : gap
   const pieces: Float32Array[] = []
   if (options.phrases ?? true) pieces.push(renderPhrase(sound.start, sampleRate, settings), gap, gap)
   sound.clicks.forEach((click, i) => {
-    if (i) pieces.push(gap)
+    if (i) pieces.push(restBefore(click))
     pieces.push(renderClick(click, sampleRate, settings))
   })
   if (options.phrases ?? true) pieces.push(gap, gap, renderPhrase(sound.stop, sampleRate, settings))

@@ -17,7 +17,7 @@ export interface LineInput {
 }
 
 /** Flags that take a value, so their values are never read as a file name. */
-const VALUED = new Set(['--line', '--out', '--out-b', '--ear', '--compare', '--against', '--gap', '--rate', '--names', '--at', '-o'])
+const VALUED = new Set(['--line', '--out', '--out-b', '--ear', '--compare', '--against', '--gap', '--rate', '--names', '--at', '--class', '--glyph', '-o'])
 
 export interface SplitArgs {
   positionals: string[]

@@ -37,6 +37,7 @@ import {
   soundMeasures,
   spokenLine,
   wavBytes,
+  withRests,
   type PairClick,
   type PairSoundSettings,
 } from '@spwashi/spw-seed'
@@ -292,13 +293,15 @@ function renderSpokenInterleavedAudio(text: string, settings: PairSoundSettings,
 
 function renderBraceAudio(text: string, settings: PairSoundSettings, gap: number, phrases: boolean): HearTake {
   const scan = scanPairLabels(text)
-  const sound = pairSound(scan, settings)
+  const plain = pairSound(scan, settings)
+  // Under =rests[gaps] each click waits as long as the source spacing before it says.
+  const sound = settings.rests === 'gaps' ? withRests(text, plain) : plain
   const samples = renderPairSound(sound, { gap, phrases, settings, sampleRate: SAMPLE_RATE })
   const lines: string[] = []
   if (phrases && sound.start.length) lines.push(`  start phrase (${sound.start.length} notes: ${sound.start.map((n) => Math.round(n)).join(', ')} Hz)`)
   for (const click of sound.clicks) {
     const timbre = click.timbre.some((s) => s > 0) ? `  overtones ${click.timbre.join(' ')}` : ''
-    lines.push(`  line ${click.line} ${click.edge.padEnd(5)} ${click.kind} d${click.depth} ${Math.round(click.pitch)} Hz${click.label ? `  _${click.label}` : ''}${timbre}${click.paired ? '' : '  (no partner)'}`)
+    lines.push(`  line ${click.line} ${click.edge.padEnd(5)} ${click.kind} d${click.depth} ${Math.round(click.pitch)} Hz${click.label ? `  _${click.label}` : ''}${timbre}${click.rest ? `  rest ${click.rest}` : ''}${click.paired ? '' : '  (no partner)'}`)
   }
   if (phrases && sound.stop.length) lines.push(`  stop  phrase (${sound.stop.length} notes: ${sound.stop.map((n) => Math.round(n)).join(', ')} Hz)`)
   const unpaired = scan.unreleased.length + scan.stray.length

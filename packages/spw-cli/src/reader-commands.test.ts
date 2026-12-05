@@ -42,6 +42,23 @@ describe('spw say', () => {
   })
 })
 
+describe('spw glyphs', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('lists a glyph read in two classes once per position, and counts each sense per class', async () => {
+    const dot = (await printed('glyphs', '--glyph', '.')).split('\n')
+    expect(dot).toEqual([
+      '. act/before: token OPERATOR, heard named "ground", 0 clicks, diff whole',
+      '. join/between: token IDENTIFIER~part, heard named "tight of 2", 0 clicks, diff whole',
+    ])
+    expect(await printed('glyphs', '--coverage')).toMatch(/vacuum\s+4\s+4\s+0\s+4/)
+    const json = JSON.parse(await printed('glyphs', '--class', 'particle', '--json'))
+    expect(json.data.percepts.map((p: { reading: { glyph: string } }) => p.reading.glyph)).toEqual(['#>', '#:', '#!', '~#'])
+    expect(Object.keys(json.data.unclassified)).toEqual(['...'])
+    await expect(runSpwCli(['node', 'spw', 'glyphs', '--class', 'ink'])).rejects.toThrow('--class must be one of')
+  })
+})
+
 describe('spw pairs', () => {
   afterEach(() => vi.restoreAllMocks())
 
