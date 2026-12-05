@@ -12,6 +12,7 @@ export { DEFAULT_REVISION_ID_FORMS, REVISION_ID_FORMS, revisionIdForm, type Revi
 export { parse, parseExpression } from './parser'
 export { significantTokens } from './types/token'
 export { deixisTable } from './canonical/particles'
+export { readBias, type BiasEdge, type BiasSign, type BiasTarget } from './canonical/read-bias'
 export { slotHash } from './canonical/slot-hash'
 export type { SlotHash, SlotHashOptions } from './canonical/slot-hash'
 export {

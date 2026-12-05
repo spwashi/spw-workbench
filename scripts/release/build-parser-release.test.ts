@@ -236,6 +236,30 @@ describe('bundle:parser --allow-dirty into a temp directory', () => {
     }
   })
 
+  it('reader exposes bias edges from the bundled parser', async () => {
+    for (const form of ['min', 'debug']) {
+      const reader = await importBundle<typeof import('../../packages/spw-lsp/src/reader')>(
+        path.join(releaseDir, `reader.${form}.js`),
+      )
+      const parsed = reader.parse('=bane@reader[depth]{ ~"guide.spw#door" ~"backup.spw" }', { eventPolicy: 'none' })
+      assert.equal(parsed.completeness.complete, true)
+      const sequence = parsed.ast?.expression
+      assert.ok(sequence?.type === 'Sequence')
+      const operation = sequence.expressions[0]?.terms[0]
+      assert.ok(operation)
+      assert.deepEqual(reader.readBias(operation), {
+        anchor: { value: 'reader', kind: 'ref' },
+        axis: 'depth',
+        targets: [
+          { value: 'guide.spw#door', kind: 'path', fragment: 'door' },
+          { value: 'backup.spw', kind: 'path' },
+        ],
+        sign: 'inverse',
+        valence: ['bane'],
+      })
+    }
+  })
+
   it('reader reads a line into slots in any order, writes one back whole, and hashes its slots', async () => {
     for (const form of ['min', 'debug']) {
       const reader = await importBundle<{
