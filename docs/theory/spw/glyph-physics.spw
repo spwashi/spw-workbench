@@ -1,0 +1,255 @@
+# Glyph physics — how marks grip, double, mirror and sound, read as one set of laws
+#
+# A theory notebook: readings with their evidence and the wonders that would ground them.
+# Nothing here is parser law until a fixture and an edition repeat it (@respawn).
+#>glyph_physics
+#:layer #!semantics
+#:status #!proposed
+
+^["contract"]{
+ exploratory: "Readings, not parser or runtime law. Each law names the trial that would ground it and the fixture that would make it law."
+ owner_constraint: "Two operators are never read as one (the owner's constraint in the 2026-11-14 review, act-chains-today). Every law here keeps it: a doubled act is two acts."
+ measured: "Probes and counts from 2026-12-04: the seed lexer and parser in the working tree over ce855dee, and .spw files in the workbench, lore.land and spwashi.com outside caches, generated and vendored folders unless a line says otherwise."
+ extends: "brace physics, the historical name for paired boundaries, to every class of glyph"
+}
+
+^["roots"]{
+ @brace_physics: ~"../../../.spw/registries/brace-physics.spw"
+ @act_chains: ~"./act-chains-today.spw"
+ @reference: ~"./reference-deref-geometry.spw"
+ @wonder_field: ~"./wonder-field.spw"
+ @trials: ~"../../../.agents/plans/interpretation-trials/interpretation-trials.spw"
+ @hardware: ~"../../../.agents/plans/syntax-hardware-alignment/wip.spw"
+ @symmetry: ~"../../../.agents/plans/symmetry-explorer-instrument/wip.spw"
+ @respawn: ~"../../../.agents/plans/respawn-2027/wip.spw"
+ @site_balance: "spwashi.com .spw/language/operator-balance-physics.spw: each operator's valence signature (arity, direction, elasticity)"
+}
+
+^["classes"]{
+ ~#claim: "Every glyph belongs to one class, and its class says which neighbours it grips; a reader knows how a glyph binds before it knows what the glyph means."
+ matter: .{ glyphs: "words, numbers, quoted text, phrases, the hole _", hands: "none", note: "what acts grip; a hole is matter that asks a reader to supply it" }
+ vacuum: .{ glyphs: "space and newline", hands: "none", note: "the gap: no gap bonds, one space sets siblings, a newline sequences (gap-affinity-tooling)" }
+ acts: .{ glyphs: `! ^ ~ ? * = @ # . & $ %`, hands: "one, gripping right", note: "a trailing @ that grips left is on trial (wonder_trial_observer_postfix)" }
+ joins: .{ glyphs: `, ; | || .. / -> ~> => <>`, hands: "two, one on each side", note: "<> is two bounds facing in: the couple" }
+ bounds: .{ glyphs: `[ ] { } ( ) < >`, hands: "a pair, gripping inward", note: "an open bound is half of a pair until its mirror closes it" }
+ particles: .{ glyphs: `#> #: #! ~#`, hands: "one", note: "the one place two different marks fuse: an aim or a stance bound to the # nucleus" }
+ signature: "the site's valence signature (arity, direction, elasticity) is this table's hands and grip, plus elasticity: whether resolving the grip discharges it or holds it"
+ taste: "an overloaded glyph is learnable when its class and position decide its role, as APL's monadic and dyadic readings of one glyph are; it trips a reader when only the surrounding text decides, as . does in 0.3.0 and # in #a1b2c3"
+}
+
+^["confinement"]{
+ ~#claim: "Bounds carry charge: an open bound is positive, its close negative, and a finished line is neutral. A reader that meets a free charge says where it opened."
+ math: "lines whose bounds balance are Dyck words over four bound kinds, and the Catalan numbers count the ways a line can nest"
+ grounded: "people read with good-enough processing and still notice a stumble (wonder_trial_quiet_fallback); a bracket still owed is already reported at the end of a surface"
+ free_charges_today: [
+  "#<pot_beans opens a capsule that never closes, with no diagnostic",
+  "a >> b and a >< b fall back to prose with one warning each",
+  "~#(a gloss) alone falls back to prose: an apposition needs a host"
+ ]
+}
+
+^["doubling"]{
+ ~#claim: "Doubling keeps the relation and changes its number: the same act again, the same join over more members, the same bound around many. Doubling never makes a new kind of mark."
+ ~#grounded: "reduplication, which across languages marks plurality, distribution, iteration and intensity, more form for more meaning (Inkelas and Zoll 2005); the octave, where doubling a frequency keeps the pitch class"
+ acts: .{
+  law: "a doubled act is the act applied to its own result: ^^x is ^(^x), two lifts",
+  lexer: "two tokens, as the owner's constraint asks; the parser nests the second inside the first",
+  today: "two OPERATOR tokens with no diagnostic and no nesting recorded; ~~ 19 and ** 20 times in the workbench, ** 12 on the site, mostly globs and probe text",
+  sound: "the single act's voice, an octave up"
+ }
+ joins: .{
+  law: "a doubled join is the same relation over more members or more steps",
+  members: [
+   `.. a run of grounds: a span`,
+   `|| every alternative at once: lanes, the distributive reading of | (one of, each of)`,
+   `>> the direction continued: it closes a stream, and at the head of a line appends an entry to the stream the file is, as shell >> appends`,
+   `// the path step repeated to any depth, as XPath // and glob ** read it`
+  ],
+  exception: "// is a comment today, read anywhere, even inside x//y: the one doubled join that breaks the law"
+ }
+ bounds: .{
+  law: "a doubled bound holds many of what the single bound holds",
+  members: [
+   `(( )) many scopes: which entries, the index container`,
+   `<< >> a capsule repeated through time: a stream`,
+   `[[ ]] frames of frames: a table, as ^T[[[1,0],[0,1]]] already writes`,
+   `{{ }} a body of bodies: an inclusion, as {{first_name}} templates already write`
+  ],
+  today: "(( and << are fused; [[ and {{ are plain nesting, written 11, 1 and 11 times and 52, 18 and 3 times (workbench, lore.land, site), nearly all inside strings or templates"
+ }
+ mirror: .{
+  law: "a mirrored pair facing in joins two sides; facing out it parts one into two",
+  members: [`<> couple: fused today`, `>< cleave: prose today`]
+ }
+ test: "every doubled form follows one of these laws or is warned, and reading-drift lists the lines that change first"
+}
+
+^["particles"]{
+ ~#claim: "A particle is a bound state: the # nucleus with an aim on its right and, optionally, a stance on its left."
+ aims: .{ anchor: `#>`, lens: `#:`, focus: `#!` }
+ stances: .{ field: `~#`, reading: `~#(gloss)`, named_reading: `~#name(gloss)` }
+ grounded: "deixis, case and mood, the code's first names for the three aims; apposition, a gloss laid beside a noun (namely)"
+ mirror: "turn the anchor's aim around and it points back at an anchor already made: #> declares a place, and a back-pointing aim would refer to one; #< lexes today as # and an open capsule, silently"
+ url_resonance: [
+  "the web's fragment directive #:~:text= opens with the lens particle, and a text fragment is a lens: it marks a passage without changing the page",
+  "#! was the hash-bang of single-page routes and is the Unix interpreter line: both say what to run",
+  "a bare #name is the web's anchor, which a Spw file declares as #>name"
+ ]
+}
+
+^["quotes"]{
+ ~#claim: "Three quote kinds already carry three jobs in the corpus; naming the jobs gives references a home without a new glyph."
+ mention: .{
+  form: "a backtick span",
+  reads: "a Spw form quoted: parsed so a host can hover and check it, never run, as Lisp's quote and a Markdown code span keep a form as data",
+  evidence: "11,675 backtick spans outside strings in the workbench; the commonest are single marks: ~ 104, = 60, # 60, ? 56, <> 49, . 48"
+ }
+ text: .{ form: "a double-quoted string", reads: "text the reader does not parse" }
+ address: .{
+  form: `~"path#fragment"`,
+  reads: "a place a reader can follow: an address profile reads path, query and fragment (wonder_trial_address_line); #name is an anchor and #:~:text= a text lens, and both can be checked",
+  evidence: "449 quoted URLs and 1,920 named path refs in the workbench; p8 already chose a root with a fragment (root_anchor_refs)"
+ }
+ handle: .{ form: `@name`, reads: "a name bound once and used anywhere; wonder_trial_reference_position asks whether it points or reads", today: "lexes as @ then a word" }
+ courtesy: "an unquoted URL is cut at // and the rest becomes a comment, which loses 181 citation lines on the site and 17 in the workbench; inside an address quote a URL is safe"
+}
+
+^["url_courtesy"]{
+ ~#claim: "A line and an address should survive each other: a URL inside a line keeps its parts, and a line inside a URL keeps its marks."
+ comment_rule: "// opens a comment only at the start of a line or after a space, as # already does; a scheme followed by :// is one address token up to the next space, balanced parentheses kept and trailing punctuation left outside (syntax-hardware-alignment ~[url_comment_guard])"
+ cost: "58 comments glued to a word (52 workbench, 6 site) need a space first, each read by eye"
+ marks_in_urls: "of the twelve acts, ten travel raw in a URL with a URL role of their own (! ~ ? * = @ # . & $); % is the URL escape, so a literal % is written %25, and ^ must be escaped. Of the bounds only ( ) travel raw; [ ] { } < > | and space are percent-encoded"
+ shared_meanings: [
+  "? opens a query and asks",
+  "& joins parameters and couples",
+  "= binds a key to a value in both",
+  "# names a place in both",
+  "@ names whose view, as texture's /minimalist@/ and spw.quest's /@lore.land/ already write"
+ ]
+ text_fragments: "#:~:text=[prefix-,]start[,end][,-suffix] names a passage on a page that has no ids; a citation can compile to one"
+ scheme: "web+spw: is a valid custom scheme; a site registers itself as its handler with navigator.registerProtocolHandler, or protocol_handlers in an installed app's manifest, and the reader chooses which instrument opens a line"
+ routes_as_lines: "texture's /vellum/~linen?scene=page&light=lamplight is already a slot line in URL form; one two-way mapping in the reader would make every host's route a line"
+}
+
+^["symmetry"]{
+ ~#claim: "A join decides which rearrangements keep a line's meaning, so a refactor can be checked against the join it moves within."
+ commutative: .{ joins: "comma (chord), | (choice), || (lanes)", group: "every order: the symmetric group on the members", refactor: "a reorder is no change and is not reported" }
+ ordered: .{ joins: "; (sequence) and the flows -> ~> =>", group: "only the identity", refactor: "a reorder is a change and is reported" }
+ relabel: .{ move: "rename a bound name everywhere it is used", keeps: "shape and skeleton on the likeness ladder, not content", grounded: "a gauge change: meaning does not depend on which label was chosen" }
+ noether_receipt: "each refactor names the symmetry it claims and the likeness rung it keeps; region resonance checks it (shared, moved, changed kind, added, removed, ambiguous), spw delta banks the receipt, and a refactor that keeps its rung sounds as bone, moved intact"
+ mobility: "form-geometry's MOBILITY_RULES and application receipts already move labels between sites with a receipt; the receipt can carry the rung it kept"
+ mirror_group: "swapping open and close is a reflection in symmetry-explorer-instrument's D4 group on a 2x2 tile, the first symmetry due a test"
+}
+
+^["materials"]{
+ ~#claim: "A line has material properties a host can render and a refactor can feel."
+ isotropy: "comma, | and || read the same in every order; ; and the flows have a direction (anisotropy in .spw/biome/ocean/algos/material.spw)"
+ elasticity: "whether resolving a mark's open grip discharges it or holds it (the site's valence signature)"
+ porosity: "holes per line: how much a reader must supply"
+ viscosity: "how hard a line resists a change, the cognitive-dimensions name for what refactoring fights (Green and Petre); measured here as the lines a change moves (reading-drift)"
+}
+
+^["fields"]{
+ ~#claim: "Attention pools where a reader must supply something and flows along joins: holes, gaps and open bounds are where a cognitive field sits, and the join graph is where it moves."
+ sits_at: [
+  "holes and n-ranges, which a reader fills",
+  "open bounds, whose close a reader holds in mind until it comes",
+  "particles: an anchor waits for its references and a focus pulls the eye"
+ ]
+ flows_along: [
+  "joins inside a line",
+  "path refs and handles between files, where spw:graph hubs are wells",
+  "a line passed between hosts, as a web+spw link would carry it"
+ ]
+ open: "act-chains-today asks whether the field is a picture of the dependency graph or a quantity injected at a write and decayed per beat; this surface reads both, with only the quantity stamped as measured"
+}
+
+^["senses"]{
+ ~#claim: "Synesthesia holds when each glyph class keeps one percept in every sense; today four name-to-sound maps in seed and one in lore.land give a mark five voices."
+ classes: .{
+  matter: "what is sounded: pitch, words",
+  vacuum: "silence between: a gap is a rest as long as the gap",
+  acts: "one voice or gesture per act",
+  joins: "polyphony: a comma is a chord, ; a melody, | a fork offered in turn, || lanes panned apart, .. a run",
+  bounds: "time: lore.land's [ ] sequence, { } held ground, ( ) chord, < > glide",
+  particles: "place in the field: an anchor is where, a lens is timbre, a focus is loudness"
+ }
+ doubling: "a doubled act sounds an octave up; a doubled join sounds across more voices; a doubled bound sounds as a phrase through time"
+ table: "one allocation table, read by every voice, from which the earcons, modal, wayfind, musical and lore.land's sound all draw"
+}
+
+^["resonance"]{
+ ~#claim: "A structure earns a law when it turns up in two places that were built apart; each resonance here is a wonder until a fixture repeats it."
+ octave: "doubling a frequency keeps the pitch class, so a doubled form can sound as its single form an octave up"
+ twelve_and_thirteen: "token.ts counts 12 sigils and OperatorKind lists 13 with the couple <>; an octave has 12 steps and spans 13 notes, the 13th the first one doubled. Whether the couple is the language's octave is a wonder, not a count to settle by fiat"
+ valence_cycle: "if the pentad has a cyclic order, stepping by two visits all five again in pentagram order, as the five phases have a generating cycle by one step and an overcoming cycle by two; which order, if any, is a wonder"
+ convergents: "continued fractions join four surfaces built apart: ratios in number forms, Euclidean rhythms (Toussaint 2005), equal temperament from the convergents of log2(3/2) (7/12, 31/53), and the golden angle mutex.buzz walks; ?[convergent_ratios] in syntax-hardware-alignment already asks"
+ residues: "mutex.buzz names a beat by its residues mod 3, 7, 13, 37 and 97; by the Chinese remainder theorem that gives 3·7·13·37·97 = 979,797 distinct beats, not the 980,767 its comment states"
+ tidal: "TidalCycles' mini-notation, built for live-coded music, agrees on five marks: a comma plays patterns at the same time, | makes a random choice, [ ] groups, % indicates a numerical ratio, ? may drop an event. It parts on ~ (a rest there, the unspent in lore.land, perhaps the same thing heard), < > (alternate between patterns) and _ (elongate)"
+ chirality: "the 2026 chemistry prize (Kagan and Soai) was for non-linear effects and autocatalysis in asymmetric synthesis: a small excess of one handedness grows into all of it. A corpus that agents copy grows the same way, so a form's small lead becomes the convention, mistakes included"
+ pores: "the 2025 chemistry prize (Kitagawa, Robson, Yaghi) was for metal-organic frameworks, nodes and linkers whose value is the space between them; in a surface the words are nodes, the joins linkers and the holes pores"
+}
+
+^["hosts"]{
+ ~#claim: "Each host claims one mark and renders that mark's sense most fully; the twelve acts each get exactly one home."
+ spw_quest: .{ mark: `?`, sense: "reading", formula: "the learning ladder: a line's rung and the next one" }
+ factshift_center: .{ mark: `&`, sense: "force and space", formula: "nodes and links that move" }
+ texture_website: .{ mark: `*`, sense: "light and touch", formula: "a line as a material's genome, classed by mechanism" }
+ mutex_buzz: .{ mark: `|`, sense: "time", formula: "one of the queue holds the frame, the queue waits in lanes (||), a beat is its residue chord" }
+ tealstripesvibes: .{ mark: `=`, sense: "light as pattern", formula: "a named look is a lean: stripes biased by their address" }
+ attention_productions: .{ mark: `#!`, sense: "sight", formula: "each address a shot, each shot a focus" }
+ newyear_life: .{ mark: `^`, sense: "the year", formula: "a threshold you can write on, where an edition is announced" }
+ rpgwednesday_shop: .{ mark: `!`, sense: "play", formula: "turns at a table, in sequence" }
+ brainstorm_monster: .{ mark: `<>`, sense: "conversation", formula: "two sides facing: thinking together" }
+ wap_mom: .{ mark: `%`, sense: "number and rhythm", formula: "issues numbered by the constants: an n/of index, digits as rhythm" }
+ trope_wiki: .{ mark: `#`, sense: "story", formula: "a story move as the stage sequence ~ ? ! ^ * (seed, hint, named, turned, paid)" }
+ valence_lands: .{ marks: "bane, bone, boon", sense: "change", formula: "the same frame pulled toward departure, held still, pulled toward arrival: removed, moved intact, added" }
+ spw_rest: .{ mark: `_`, sense: "silence and protocol", formula: "a rest, and an endpoint a request fills: the web+spw switchboard, address to line and back" }
+ spwashi_click: .{ mark: `.`, sense: "sound", formula: "a point in time, a tap: the first worker that sounds" }
+ spwashi_biz: .{ mark: `$`, sense: "value", formula: "the services ladder" }
+ site_hub_next: .{ mark: `/`, sense: "route", formula: "paths as lines" }
+ autonomous_feedback: .{ mark: `~>`, sense: "loop", formula: "a flow that returns" }
+ lore_land: .{ mark: `~`, sense: "sound and story", formula: "the unspent: foreshadow debts, refrains and sealed seasons as charge states" }
+ spwashi_com: .{ mark: `@`, sense: "every sense, from one view", formula: "the perspective the other hosts are seen from" }
+ unread: "smut-today has no page title or description to read and is left unclaimed"
+}
+
+^["references"]{
+ reduplication: "Sharon Inkelas and Cheryl Zoll, Reduplication: Doubling in Morphology (Cambridge University Press, 2005)"
+ notation: [
+  "Thomas Green and Marian Petre, the cognitive dimensions of notations (1996): consistency, role-expressiveness, error-proneness, viscosity",
+  "Daniel Moody, The Physics of Notations (IEEE Transactions on Software Engineering, 2009): semiotic clarity asks for one symbol per construct and names symbol overload",
+  "Kenneth Iverson, Notation as a Tool of Thought (1980)"
+ ]
+ learning: "Felienne Hermans, Hedy: a gradual language for programming education (ICER 2020)"
+ rhythm: "Godfried Toussaint, The Euclidean Algorithm Generates Traditional Musical Rhythms (2005)"
+ tidal: "TidalCycles mini-notation reference, tidalcycles.org/docs/reference/mini_notation, read 2026-12-04"
+ web: ["RFC 3986, URI generic syntax", "URL text fragments and the :~: fragment directive", "registerProtocolHandler, and protocol_handlers in the web app manifest"]
+ prizes: [
+  "Nobel Prize in Chemistry 2026: Henri Kagan and Kenso Soai, non-linear effects and autocatalysis in asymmetric organic synthesis",
+  "Nobel Prize in Chemistry 2025: Susumu Kitagawa, Richard Robson and Omar Yaghi, metal-organic frameworks"
+ ]
+}
+
+#>wonder_glyph_physics_doubling
+?["Is a doubled mark the same relation with more members?"]{
+ ~#readings: ["iterate: the act again, the join over more, the bound around many", "fuse: a new operator, which the owner has set aside", "stutter: a slip, warned and kept as two"]
+ ~#trial: ~"../../../.agents/plans/interpretation-trials/interpretation-trials.spw#wonder_trial_doubling"
+}
+
+#>wonder_glyph_physics_quotes
+?["Are the three quotes three jobs: mention, text and address?"]{
+ ~#readings: ["three jobs", "two jobs: backticks are text too", "by position: the slot decides"]
+ ~#trial: ~"../../../.agents/plans/interpretation-trials/interpretation-trials.spw#wonder_trial_quote_kinds"
+}
+
+#>wonder_glyph_physics_octave
+?["Is the couple the octave of the twelve acts?"]{
+ ~#readings: ["octave: <> closes the twelve as the 13th note doubles the first", "count: there are 13 operators and the 12 is stale", "category: <> is two bounds facing in, a join and no act at all"]
+ ~#test: "tune the twelve acts to twelve pitch classes in one allocation table and ask listeners whether <> sounds like a return"
+}
+
+#>wonder_glyph_physics_free_reorder
+?["Does the join decide which refactors are free?"]{
+ ~#readings: ["yes: reorders inside , | || are silent and inside ; are reported", "only for data: a chord of acts with effects can still change when reordered", "by host: each host declares which of its lines commute"]
+}

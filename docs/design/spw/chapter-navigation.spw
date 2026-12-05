@@ -1,0 +1,55 @@
+# Chapter indexing as an editor design test
+#>spw_design_chapter_navigation
+#:layer #!pragmatics
+#:status #!proposed
+
+~<rationale>{
+  An author looking at chapter[16] might want to inspect the numeric argument,
+  open the story, or see what runs in the game when a carrier enters that room.
+  Those moves should keep the same source address. A short example from a
+  mounted story and game can test both the language and the editor contracts.
+}
+
+&sources{
+  query: ~"../spw-q-candidate-spec.md"
+  editor: ~"../../../.agents/plans/vscode-editor-contract/vscode-editor-contract.spw"
+  hierarchy: ~"../../../.agents/plans/editor-reading-hierarchy/editor-reading-hierarchy.spw"
+  wayfinding: ~"../../theory/spw/wayfinding.spw#wayfinding"
+}
+
+#>spw_design_chapter_form
+^["form"]{
+  .observed_at: "39bea1be, with a mounted chapter mirror"
+  .specimen: "^chapter[16]{ title: \"Behind the Baize Curtain\" }"
+  owners: "Keep the concrete owner of each boundary. The frame belongs to the Operation in ^chapter[16], and to the containing expression in chapter[16] and @chapter[16]. #>chapter[16] similarly keeps the frame on the expression and declares only chapter. A Scope in ^chapter(16) is not that frame."
+  syntax_gap: "The source grammar accepts the numeric frame. The query grammar rejects ^chapter[16]. Its current descendant query for a frame containing 16 also finds quoted values or a frame attached to a deeper operation. Give the read product an immediate owner and typed cells before choosing any new text selector spelling."
+  typed_cells: "Return each cell with its position, optional argument name, token kind, spelling and source range. A consumer can ask for one positive decimal argument without matching a quoted value, the first of several arguments, or a number in the body. Preserve token spelling for edits and define semantic equality for each supported query."
+  addresses: "Keep explicit anchors local to a document. A complete parse of #>chapter[16] with the frame outside the particle may warrant an intent hint. Do not derive a new anchor from an operation label alone. A named-key resolution supplied by the mount may map chapter[16] to a stable explicit anchor."
+  outline_probe: "The current token-based outline displays ^chapter for both ^chapter[16] and ^chapter[17]. With #>chapter[16] and #>chapter[17] on separate lines it displays two chapter anchors, while the deixis table reports one name. Use the same typed frame and anchor facts for the labels and their navigation."
+}
+
+#>spw_design_chapter_services
+^["services"]{
+  seed: "Extend the existing form and query readers with the shared boundary facts. The lexer, AST and normalization keep their existing roles. A normalized scalar value alone cannot distinguish ^chapter[16] from the first argument of ^chapter[16,17]."
+  index: "Build lookup entries from the parsed document and its mount. Keep exact anchor bindings, known symbols and mounted keys distinguishable. Use the open buffer version for source inspection. Maintain a saved revision for cross-file facts and the last completely checked publication. Cache by revision and mount and invalidate dependants when a binding moves."
+  consumer: "Let the mounted story describe chapter 16, the prose file, draft or public room targets and whether a game rule is attached. Supply those facts as data the existing mount and server can read. Keep story names, unlock rules, and the meaning of a carrier out of Seed."
+  readers: "Have CLI lookup, document symbols and definition read the same entries. When an older lookup recognises a field but cannot bind an explicit anchor, say what was recognised and show the range on request. Keep plain source navigation available during an incomplete edit."
+  privacy: "An editor may resolve a local draft. A game or browser preview that uses the public projection can use only its published targets. If a target exists in a different revision, explain the mismatch and give the source action."
+}
+
+#>spw_design_chapter_ide
+^["editor_design"]{
+  default: "Show a calm outline entry called Chapter 16, with the title next to it. Keep lexical glyphs, diagnostics and the selection usable at once. Put the anchor and numeric token kind in the inspect view. Show a missing destination at the citation rather than putting a lens over every room."
+  move: "Go to Definition opens the anchored source. Selection Range can move from 16 to its frame to the owner. Use existing document links when offering a published page. Name the target aloud and in text so the editor's breadcrumb and spoken reading agree."
+  preview: "Offer an optional command to preview where a route starts, who accompanies the reader, or which rule a room hands the game. Show the source and revision before playing a cue. The preview is an observation, so live inventory, achievements and story prose change only through their own committed actions."
+  adapters: "Give VS Code, Neovim and IntelliJ the same standard LSP facts and keep their controls native. The CLI remains useful for a saved file or corpus report. Consider a custom request for ordered route or cue data after the ordinary outline and navigation pass needs it."
+  example: "Chapter 16's kitchen passage can show the room keeper, its source and whether a playable projection exists. An author can inspect what supplies a proposed event without automatically making that event part of the published chapter."
+}
+
+#>spw_design_chapter_trial
+?trial{
+  .first: "Add parser fixtures for bare, operation, reference and particle ownership. Add one conformance test with numeric, quoted, padded and nested frame variants before adding selector sugar."
+  .second: "Reuse the current outline and anchor readers for a mounted chapter fixture. Require the CLI and LSP to report the same source location for an alias. Edit the open source without saving, then test navigation within that buffer and in the saved publication."
+  .third: "Use the same case to compare standard outline, definition and selection ranges across the three adapters. Ask an author to find a room, explain why it appears in the route, and locate the rule that reaches the game. Measure extra stops and mistaken jumps before adding chrome."
+  .increments: "Land the shared form and selector behaviour first, then resolution parity, then editor presentation. Each increment keeps a reproducible fixture. A prose or game change can land in its mounted project on its own."
+}

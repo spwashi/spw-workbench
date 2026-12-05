@@ -1,0 +1,81 @@
+# Factshift and the Workbench working tree
+# Resume at factshift_worktree_plan after checking git status and the current pins.
+
+#>journal_2026_12_04_factshift_handoff
+#:cache #!handoff
+#:layer #!pragmatics
+
+^["entry"]{
+ date: "2026-12-04"
+ kind: #handoff
+ base: "Workbench main at ce855dee with local changes in audio, CLI diff tooling, theory and design. Factshift was inspected in place."
+}
+
+^["start_here"]{
+ mounted_consumer: ~"../../../.agents/plans/mounted-consumer-tooling/wip.spw#plan_mounted_consumer_tooling"
+ spoken_form: ~"../../../.agents/plans/spoken-form/wip.spw#plan_spoken_form"
+ orientation: ~"../../../docs/theory/spw/operational-topography.spw#operational_topography"
+ wayfinding: ~"../../../docs/theory/spw/wayfinding.spw#wayfinding"
+ local_brief: "From the repo root, open ../lore.land/.spw/tmp.spw#factshift-workbench-brief. Treat the older Grok brief as design input and reconcile it with the current checkout."
+ consumer: "Read ~/air/spwashi.com/workers/factshift-center/app. Use a disposable copy for any candidate builds and visual comparisons."
+}
+
+^["measured_baseline"]{
+ status: #measured
+ reader: "Factshift aliases spw-workbench/parser to src/js/vendor/spw-reader/reader.min.js. Its release.json records 2026.11.16-pre.1 at bcf0da18b840dd6ba008160c18679f9fd611eb4e. The file is 140067 bytes and its SHA-256 matches the manifest."
+ runtime: "Factshift mounts the runtime through the .spw/_workbench submodule with the Workbench origin. Its gitlink and checkout agree at fffab721b097ca14485a684e3585ec1693b5f5f2. The local Workbench backup/history-rewrite-pre-20260326 branch contains this commit. Check the mounted API directly across the rewrite boundary."
+ imports: "The host adapter calls Workbench parse with eventPolicy none and uses the mounted runtime for projection. line-slots.ts uses the vendored slot reader, spokenLine and pivotsOf. Audit actual imports and calls, including the runtime and session helpers."
+ deployed: "On Dec 4 the public page served main-NJy0oNVp.js and index-3BaFo4eG.js. The latter points to workbench-adapter-OahNbOAu.js (56426 bytes). The adapter names a source map, but its URL returns HTML. The inspected JavaScript has no release marker or readBias symbol. The exact deployed Workbench revision and charge behavior are unverified."
+ history: "The Nov 16 reader pin is 11 commits behind ce855dee. d14dff40 changes postfix binding, 07493e66 strengthens the lexer/parser and adds Card Law checks, and ce855dee documents wayfinding for screen readers, braille and magnifiers. Use the last commit as design input."
+}
+
+^["measured_reader_probes"]{
+ status: #measured
+ method: "Imported the actual vendored reader.min.js from Factshift and the current Workbench Seed reader. Compared structural parse completeness, AST operation position and spoken output."
+ postfix: "lens{care}* changes from a separate Operation in the vendored reader to postfix on the operand in Workbench. lens{care}*m has a following operand and reads the same in both readers. Treat these as a positive fixture and a control. Spoken output alone misses the difference on lens{care}*."
+ apostrophe: "judgment[keep]{the call a script can't make, like when to bend a rule or say no}(edge case)<care> gives a spoken reading with zero unread in both readers. Both structural parsers fall back to prose, and both lex the apostrophe in column 37 as STRING. Replacing can't with can yields a complete parse. Base acceptance on structural completeness or a finding at the exact span."
+ spaces: "?_updates{math,utility,branding} and ?_updates{ math, utility, branding } both parse completely and say the same list in both readers. This measures comma spacing for this specimen."
+ bias: "readBias is present in Seed at bcf0da18. Importing the vendored reader confirms it has no readBias export."
+}
+
+^["factshift_source_checks"]{
+ status: #measured
+ steps: "spw-talk.ts renders labeled thread-step buttons and a polite count. The composer handles ArrowUp and ArrowDown when its caret rule allows it. held-expressions.ts has a second stepper with a separate count. Check both in a screen reader before adding announcements."
+ strokes: "operator-play.scss selects stroke patterns by node name prefix, including dashed ~ and dotted #. These strokes by themselves do not establish load or keep state. The code permits multiple other uses of dashed strokes."
+ labels: "arrange.ts measures rendered label bounds for explicit arrangements. Free canvas collision uses node radii. join.ts truncates some mode labels and gives nodes a keyboard focus target with a name. Audit label overlap in a live run and measure the separate costs of layout and finding the parent."
+ drawer: "The current drawer badge in held-expressions.ts uses ~ plus a reference count, a document count with d, or planes. The screenshot labels 4n and 1n still need an original capture tied to a build."
+}
+
+^["implemented_worktree"]{
+ status: #implemented
+ structure: "Seed experimental/address.ts and container-relations.ts already supply names, paths and before/after relations. Keep one structural model for the CLI, editor and sound."
+ diff: "The local spw delta --containers emits a Spw card and JSON. Its changes and the underlying address and relation tests form one reviewable increment."
+ acoustic: "The local spw hear --against accepts file.spw#anchor. --walk --compare compares ear settings and =labels[off] isolates crossing cues. Region resonance and wayfinding consume the shared structural model. Review the audio projection, CLI, tests and audio theory together after the structural increment. Keep the untracked musical-sound experiment and its tests available for separate review."
+ release: "npm run bundle:parser builds reader.min.js from packages/spw-lsp/src/reader.ts with the browser-safe Seed reader alias. parse and spokenLine are already available to the host."
+}
+
+#>factshift_worktree_plan
+^["proposed_worktree_changes"]{
+ status: #proposed
+ preserve: "Refresh status and inspect diffs before editing. Keep respawn-2027, interpretation-trials, glyph physics and chapter-navigation work out of the Factshift increments. Review any dirty file that serves more than one increment, especially the reader and CLI input helper. Avoid staging the whole tree."
+ first: "Build the candidate reader on an isolated clean Workbench base. Compare the vendored reader pin to HEAD at the Factshift import boundary, then try the smallest shims in the disposable app with its old runtime still mounted. Compare that runtime pin to HEAD separately. Include the postfix fixture and the tighter lexer and Card Law changes in the audit. Record affected call sites and separate intentional parser changes from visual drift."
+ parity: "Capture the old and new bundle sizes, local builds, and first-screen and gesture screenshots at 390px and 1280px. Resolve unintended drift before feature work. Treat a runtime re-pin as its own increment if needed."
+ reader_contract: "Expose the existing readBias through the browser release and wire it into the Factshift adapter as a separate increment after parity. Take still-reproducible reader findings and gesture contracts from the local brief, one fixture per case. Start with the apostrophe span. Define canParse against structural completeness and findings so a recovered parse does not give a misleading preview."
+ stage: "After parity, compare the proposed depth, reference peeks, tap-to-keep, inheritance and charge treatments against current gestures, screenshots and the spoken output. Keep the stage in plain TS and CSS. Use canonical operator positions for meaning. Put unresolved render treatments behind flags and leave valence placement, fold sign and default share syntax open."
+ listening: "Try one retained named container and one moved child. Give the retained landmark a recognizable phrase, the moved child a brief cue, and the changed field an exact spoken or written name. Compare silent inspection, spoken inspection and sound-assisted inspection on the same task before drawing usability conclusions."
+ workflow: "Re-run lint, format check, say and applicable tests before reviewable commits. Use the Workbench episode format and human gate. Keep the work local and leave the original Factshift checkout intact."
+}
+
+^["screenshot_trials"]{
+ status: #proposed
+ provenance: "Grok reported these cases from the Nov 30 and Dec 1 posts. Preserve original captures and exact source expressions for measurement. Use edited images to discuss visual direction. Obtain the post links and full blocks before running corpus acceptance."
+ source_paste: "Paste the Nov 30 judgment line. Pass when the stage has a complete structured reading, or when it points to the apostrophe and announces that finding. Track structural fallback separately from spoken coverage across both blocks."
+ placement: "Find its tap area and identify its parent in the square scene from Dec 1. At 390px measure label overlap. Try showing a count for crowded siblings, the full focused name, and one announceable line giving the sibling position, parent and scene."
+ state: "On the reference and kept-node example, ask a reader to identify what will be kept before they commit. Offer the same state words in visible and spoken form. Describe reference resolution separately from preview or kept. Reserve dashed for unread in the proposed contract."
+ navigation: "Use an original capture to map the path, counter, controls and zoom into available actions. A useful focus announcement names the item index and cause of movement, plus the parent or document when it changes."
+}
+
+^["external_synthesis"]{
+ status: #proposed
+ request: "Ask Grok to inventory the owner's recent Factshift screenshots and experimental Spw posts on X by date and link, then compare them with the accessible design discussion. Label visible behavior, owner proposals and interpretation separately. Bring back three small trials tied to real expressions, a list of design conflicts, and questions the local checkout still has to answer."
+}

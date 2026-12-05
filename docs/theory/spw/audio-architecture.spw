@@ -34,13 +34,9 @@
  # the Web Audio API renders sound, both consume the same
  # NarrativeBias vector and Quality system.
 
- ~#principle: "Audio does not bridge TO shaders — both renderers
- consume the same data model. NarrativeBias is the shared spine."
+ ~#principle: "Audio does not bridge TO shaders — both renderers consume the same data model. NarrativeBias is the shared spine."
 
- ~#anti_pattern: "Parallel parameter systems that drift apart.
- If a genre's warmth=0.8 makes shaders golden,
- it must also make audio warm (lower cutoff, richer harmonics).
- One source of truth, two renderers."
+ ~#anti_pattern: "Parallel parameter systems that drift apart. If a genre's warmth=0.8 makes shaders golden, it must also make audio warm (lower cutoff, richer harmonics). One source of truth, two renderers."
 }
 
 ^["narrative_bias_mapping"]{
@@ -111,9 +107,7 @@
  anti_cheese: "Never reverberant. Tactile, not atmospheric."
  }
 
- ~#general_rule: "The genre's narrativeBias bounds the generative space.
- Parameters are clamped to the genre's character envelope.
- This prevents drift into uncurated territory."
+ ~#general_rule: "The genre's narrativeBias bounds the generative space. Parameters are clamped to the genre's character envelope. This prevents drift into uncurated territory."
 }
 
 ^["quality_voicing"]{
@@ -152,10 +146,7 @@
  feel: "a horn, a flag, dissonant demand"
  }
 
- ~#constraint: "Quality voicing is always bounded by the active genre.
- A 'honk' in ambient-meditation is a gentle shimmer.
- A 'honk' in code-jam is a sharp click.
- Same quality, different taste."
+ ~#constraint: "Quality voicing is always bounded by the active genre. A 'honk' in ambient-meditation is a gentle shimmer. A 'honk' in code-jam is a sharp click. Same quality, different taste."
 }
 
 ^["gain_chain"]{
@@ -187,16 +178,14 @@
 
  ~#harmonic_alignment{
  trigger: "SFX patch selection"
- constraint: "SFX base frequency should sit in a harmonic relationship
- with the current ambient track's root (if playing)"
+ constraint: "SFX base frequency should sit in a harmonic relationship with the current ambient track's root (if playing)"
  method: "Snap SFX frequency to nearest harmonic of ambient root"
  fallback: "If no ambient, use genre's warmth-derived base freq"
  }
 
  ~#masking_avoidance{
  trigger: "High register density (many active registers)"
- behavior: "Reduce mid-frequency emphasis (500Hz–2kHz) to prevent
- perceptual muddiness when many voices overlap"
+ behavior: "Reduce mid-frequency emphasis (500Hz–2kHz) to prevent perceptual muddiness when many voices overlap"
  method: "Dynamic EQ cut on master bus, depth proportional to voice count"
  }
 }
@@ -220,35 +209,16 @@
 ^["wonder"]{
 
  ?["Is the audio renderer a second mixing console?"]
- ~#answer: "Yes. The shader renderer is the visual mixing console
- (7-stage gain chain, narrative bias as EQ, reaction as transient shaper).
- The audio renderer is the acoustic mixing console
- (6-stage gain chain, same narrative bias, quality as voice character).
- Both consume EnvironmentConfig. Both produce gain reports.
- Together they form a multimodal compositor."
+ ~#answer: "Yes. The shader renderer is the visual mixing console (7-stage gain chain, narrative bias as EQ, reaction as transient shaper). The audio renderer is the acoustic mixing console (6-stage gain chain, same narrative bias, quality as voice character). Both consume EnvironmentConfig. Both produce gain reports. Together they form a multimodal compositor."
 
  ?["What prevents generative sound from feeling cheesy?"]
- ~#answer: "Taste anchors. Every genre preset defines a curated
- narrativeBias vector that bounds the generative parameter space.
- AMBIENT_MEDITATION caps rhythm at 0.1 and grain at 0.05.
- CODE_JAM caps depth at 0.15. These constraints prevent
- the system from generating uncurated combinations.
- Additionally, quality voicing is always genre-bounded:
- a 'honk' in ambient-meditation is a shimmer, not a klaxon."
+ ~#answer: "Taste anchors. Every genre preset defines a curated narrativeBias vector that bounds the generative parameter space. AMBIENT_MEDITATION caps rhythm at 0.1 and grain at 0.05. CODE_JAM caps depth at 0.15. These constraints prevent the system from generating uncurated combinations. Additionally, quality voicing is always genre-bounded: a 'honk' in ambient-meditation is a shimmer, not a klaxon."
 
  ?["How do events interact with the running mix?"]
- ~#answer: "Three mechanisms:
- 1. Ducking — ambience recedes when voices play (sidechain).
- 2. Harmonic alignment — SFX frequencies snap to ambient harmonics.
- 3. Masking avoidance — mid-freq EQ cut when voice count is high.
- Events carve space in the mix rather than stacking on top."
+ ~#answer: "Three mechanisms: 1. Ducking — ambience recedes when voices play (sidechain). 2. Harmonic alignment — SFX frequencies snap to ambient harmonics. 3. Masking avoidance — mid-freq EQ cut when voice count is high. Events carve space in the mix rather than stacking on top."
 
  ?["What is the relationship to EnvironmentConfig?"]
- ~#answer: "EnvironmentConfig captures the full dimensional state:
- genre, activationContext, layer, pacing, theme.
- Both renderers (shader + audio) derive their parameters
- from this single snapshot. Changing genre changes everything —
- visual warmth, shader bias, and audio character shift together."
+ ~#answer: "EnvironmentConfig captures the full dimensional state: genre, activationContext, layer, pacing, theme. Both renderers (shader + audio) derive their parameters from this single snapshot. Changing genre changes everything — visual warmth, shader bias, and audio character shift together."
 }
 
 ^["spatial_references"]{
@@ -271,7 +241,7 @@
 }
 
 #>relative_region_resonance
-^"relative_region_resonance"{
+^["relative_region_resonance"]{
  .command: "spw hear <file.spw#candidate> --against <file.spw#reference> --out relation.wav"
  .comparison: "The reference is a selected region, such as a saved draft, a nearby corpus passage or an earlier board state. Compare explicit pair labels and inferred local names within complete, noncrossing brace trees. A shared named path sounds once. A moved or retyped container plays its old close and new open with the same label melody. Additions enter and removals leave."
  .scope: "A matching name is evidence of a matching name. Unnamed containers, ambiguous repeats and source ranges are available for inspection. The sketch uses braces, frames and scopes. It models containment and kind changes, with no inferred meaning for motion on the screen or edits to scalar values."
