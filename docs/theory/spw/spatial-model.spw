@@ -7,11 +7,12 @@
 #:layer #!semantics
 
 ^["source_files"]{
- ~<shader_renderer>"../../src/infra/shaders/shader-renderer.ts"
- ~<shader_context>"../../src/infra/shaders/shader-context.ts"
- ~<shader_types>"../../src/infra/shaders/types.ts"
- ~<stage_shaders>"../../src/features/shaders/stage-shaders.ts"
- ~<type_affinities>"../../src/runtime/state/type-affinities.ts"
+ # On the lore/main branch since the 2026-02 history rewrite, not on main: git show lore/main:<path>.
+ shader_renderer: "lore/main:src/infra/shaders/shader-renderer.ts"
+ shader_context: "lore/main:src/infra/shaders/shader-context.ts"
+ shader_types: "lore/main:src/infra/shaders/types.ts"
+ stage_shaders: "lore/main:src/features/shaders/stage-shaders.ts"
+ ~<type_affinities>"../../../packages/spw-runtime/src/state/type-affinities.ts"
 }
 
 ^["meta"]{
@@ -126,20 +127,13 @@
 ^["wonder"]{
 
  ?["Can operator weights modulate spatial focus?"]
- ~#answer: "Yes. A lens that amplifies resonanceBias makes all #-anchored
- elements glow more brightly in the shader. A lens that amplifies probeBias
- makes ?-pending elements pulse. The spatial model becomes operator-aware."
+ ~#answer: "Yes. A lens that amplifies resonanceBias makes all #-anchored elements glow more brightly in the shader. A lens that amplifies probeBias makes ?-pending elements pulse. The spatial model becomes operator-aware."
 
  ?["What does a 9D spatial profile feel like?"]
- ~#answer: "Like switching between microscope objectives. Each lens not only
- changes what you see (interpretation) but how the light falls (geometry).
- A critic@ lens sharpens questions and dims actions. A theatre@ lens
- widens the stage and makes injections flash."
+ ~#answer: "Like switching between microscope objectives. Each lens not only changes what you see (interpretation) but how the light falls (geometry). A critic@ lens sharpens questions and dims actions. A theatre@ lens widens the stage and makes injections flash."
 
  ?["How does this connect to the valence architecture?"]
- ~#answer: "The u_bbbh vector carries valence weights to the GPU.
- The spatial lens profile adds operator weights alongside valence weights.
- Together they form the full material-attention profile of a component."
+ ~#answer: "The u_bbbh vector carries valence weights to the GPU. The spatial lens profile adds operator weights alongside valence weights. Together they form the full material-attention profile of a component."
 }
 
 #>wonder_docs_theory_spw_spatialmodel_1

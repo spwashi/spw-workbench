@@ -8,13 +8,14 @@
 #:layer #!semantics
 
 ^["roots"]{
- @src: ~"../src"
- @core: ~"../src/core"
- @runtime: ~"../src/runtime"
- @components: ~"../src/app/components"
- @design: ~"../src/design"
- @timing: ~"../src/infra/timing"
- @publishing: ~"../src/publishing"
+ @src: ~"../../../src"
+ # On the lore/main branch since the 2026-02 history rewrite, not on main: git show lore/main:<path>.
+ @core: "lore/main:src/core"
+ @runtime: ~"../../../src/runtime"
+ @components: "lore/main:src/app/components"
+ @design: "lore/main:src/design"
+ @timing: "lore/main:src/infra/timing"
+ @publishing: "lore/main:src/publishing"
  @bridge: ~"./charge-valence-brace-bridge.spw"
  // Valence = material quality. Operational ChargePacket and brace port polarity
  // are different nouns — do not merge into one "charge" enum.
@@ -130,8 +131,8 @@
  # The genre blender is a compositor that mixes these shaders.
  # boonhonk emerges when emission + signal shaders overlap.
 
- ~<spirit>"./spirit-sequence.spw"
- ~<dom>"../src/runtime/docs/dom-semantics.spw"
+ ~<spirit>"../../design/spw/spirit-sequence.spw"
+ dom: "lore/main:src/runtime/docs/dom-semantics.spw"
 }
 
 ^["wonder"]{
@@ -145,8 +146,8 @@
  ?["Is boonhonk a shader blend mode?"]
  ~#answer: "Structurally, yes. It is additive blending of the emission (boon) and signal (honk) shaders. The genre system is a real-time compositor."
 
- ~<calculus>"./library/wonder-calculus.spw"
- ~<library>"./library/library.spw"
+ ~<calculus>"../../library/spw/wonder-calculus.spw"
+ ~<library>"../../library/spw/library.spw"
 }
 
 #>wonder_docs_theory_spw_valencearchitecture_1

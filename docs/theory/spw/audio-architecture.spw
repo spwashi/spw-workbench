@@ -11,12 +11,13 @@
  ~<looper>"./looper-architecture.spw"
  ~<valence>"./valence-architecture.spw"
  ~<operator_atlas>"./operator-atlas.spw"
- ~<sfx_synth>"../../src/infra/audio/sfx-synthesizer.ts"
- ~<voice>"../../src/infra/audio/synthesis/voice.ts"
- ~<types>"../../src/infra/audio/synthesis/types.ts"
- ~<audio_bus>"../../src/infra/audio/audio-bus.ts"
- ~<genre_presets>"../../src/publishing/genre/presets.ts"
- ~<quality>"../../src/core/quality.ts"
+ # On the lore/main branch since the 2026-02 history rewrite, not on main: git show lore/main:<path>.
+ sfx_synth: "lore/main:src/infra/audio/sfx-synthesizer.ts"
+ voice: "lore/main:src/infra/audio/synthesis/voice.ts"
+ types: "lore/main:src/infra/audio/synthesis/types.ts"
+ audio_bus: "lore/main:src/infra/audio/audio-bus.ts"
+ genre_presets: "lore/main:src/publishing/genre/presets.ts"
+ quality: "lore/main:src/core/quality.ts"
 }
 
 ^["meta"]{
@@ -215,7 +216,12 @@
  ~#answer: "Taste anchors. Every genre preset defines a curated narrativeBias vector that bounds the generative parameter space. AMBIENT_MEDITATION caps rhythm at 0.1 and grain at 0.05. CODE_JAM caps depth at 0.15. These constraints prevent the system from generating uncurated combinations. Additionally, quality voicing is always genre-bounded: a 'honk' in ambient-meditation is a shimmer, not a klaxon."
 
  ?["How do events interact with the running mix?"]
- ~#answer: "Three mechanisms: 1. Ducking — ambience recedes when voices play (sidechain). 2. Harmonic alignment — SFX frequencies snap to ambient harmonics. 3. Masking avoidance — mid-freq EQ cut when voice count is high. Events carve space in the mix rather than stacking on top."
+ ~#answer: "Events carve space in the mix rather than stacking on top."
+ mechanisms: [
+  "ducking: ambience recedes when voices play (sidechain)",
+  "harmonic alignment: SFX frequencies snap to ambient harmonics",
+  "masking avoidance: a mid-frequency EQ cut when the voice count is high"
+ ]
 
  ?["What is the relationship to EnvironmentConfig?"]
  ~#answer: "EnvironmentConfig captures the full dimensional state: genre, activationContext, layer, pacing, theme. Both renderers (shader + audio) derive their parameters from this single snapshot. Changing genre changes everything — visual warmth, shader bias, and audio character shift together."
