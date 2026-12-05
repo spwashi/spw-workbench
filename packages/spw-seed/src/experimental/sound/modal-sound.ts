@@ -38,7 +38,7 @@
 
 import type { BraceKind } from '../pair-labels'
 import type { PairClick, PairSoundSettings } from './pair-sound'
-import { rms } from './measure'
+import { levelRms, PEAK_CEILING } from './signal'
 
 export { rms } from './measure'
 
@@ -164,15 +164,6 @@ export function renderModalClick(click: PairClick, sampleRate: number, settings:
     const at = Math.round(event.at * sampleRate)
     for (let i = 0; i < samples.length && at + i < out.length; i++) out[at + i] += samples[i]
   }
-  const target = 10 ** ((settings.level ?? MODAL_LEVEL_DB) / 20)
-  const now = rms(out)
-  if (now > 0) {
-    let scale = target / now
-    // Never past full scale: a click that would clip is levelled to its peak instead, and is the quieter for it.
-    let peak = 0
-    for (const x of out) peak = Math.max(peak, Math.abs(x))
-    if (peak * scale > 0.99) scale = 0.99 / peak
-    for (let i = 0; i < out.length; i++) out[i] *= scale
-  }
-  return out
+  // Never past full scale: a click that would clip is levelled to its peak instead, and is the quieter for it.
+  return levelRms(out, settings.level ?? MODAL_LEVEL_DB, PEAK_CEILING.click)
 }

@@ -121,6 +121,8 @@ export { COMMIT_LINES_SCHEMA, inCommitsBlockAt, landCommit, landedLineText, quot
 export { settingNumber } from './settings-line'
 /** Measures of rendered samples (power at a frequency, band share, RMS, onset, spectra), under one name. */
 export * as soundMeasures from './sound/measure'
+/** The hash and the level every voice shares, with each material's headroom. */
+export { FNV_BASIS, PEAK_CEILING, fnv1a, levelRms, mixedFnv1a } from './sound/signal'
 export type { Derivation, Dimension, Quantity, QuantityProblem } from './quantity'
 export { QUANTITY_SCHEMA, UNITS, cssNumber, derivationFactor, readDerivation, readQuantity } from './quantity'
 export type { CssPropertiesOptions } from './css-properties'

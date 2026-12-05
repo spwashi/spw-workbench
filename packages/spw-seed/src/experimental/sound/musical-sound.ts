@@ -21,7 +21,7 @@
  * browser-safe. Experimental (spw.musical-sound/1); nobody has listened.
  */
 
-import { rms } from './measure'
+import { fnv1a, levelRms, PEAK_CEILING } from './signal'
 
 export const MUSICAL_SOUND_SCHEMA = 'spw.musical-sound/1' as const
 
@@ -40,24 +40,12 @@ export const MODAL_SCALES: Readonly<Record<ModalScaleName, readonly number[]>> =
 /** The scales a hash may pick; fifths is kept for a line with no concept. */
 export const SCALE_CHOICES: readonly ModalScaleName[] = ['lydian', 'dorian', 'mixolydian', 'pentatonic', 'hijaz', 'whole_tone']
 
-/** Scale samples to an RMS level in dB of full scale, holding the peak under 0.98. */
+/** Scale samples to an RMS level in dB of full scale, holding the peak under music's ceiling. */
 export function levelToDb(samples: Float32Array, targetDb = -20): Float32Array {
-  const now = rms(samples)
-  if (now <= 0) return samples
-  let scale = 10 ** (targetDb / 20) / now
-  let peak = 0
-  for (const x of samples) peak = Math.max(peak, Math.abs(x))
-  if (peak * scale > 0.98) scale = 0.98 / peak
-  for (let i = 0; i < samples.length; i++) samples[i] *= scale
-  return samples
+  return levelRms(samples, targetDb, PEAK_CEILING.music)
 }
 
-/** FNV-1a of a word, reduced to an index below `mod`. */
+/** FNV-1a of a word, unmixed, reduced to an index below `mod`. */
 export function hashWordToIndex(word: string, mod: number): number {
-  let h = 0x811c9dc5
-  for (let i = 0; i < word.length; i++) {
-    h ^= word.charCodeAt(i)
-    h = Math.imul(h, 0x01000193)
-  }
-  return (h >>> 0) % mod
+  return fnv1a(word) % mod
 }

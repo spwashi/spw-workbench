@@ -19,9 +19,11 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import {
   PAIR_SOUND,
+  PEAK_CEILING,
   caretWalkCues,
   classifyCitation,
   describeContainerRelation,
+  levelRms,
   pairSound,
   parse,
   readEarcons,
@@ -123,15 +125,7 @@ function trimAndLevelSpeech(samples: Float32Array, targetDb = -19): Float32Array
   while (end > start && Math.abs(samples[end - 1]) < threshold) end--
   const pad = Math.round(0.012 * SAMPLE_RATE)
   const slice = samples.slice(Math.max(0, start - pad), Math.min(samples.length, end + pad))
-  const now = soundMeasures.rms(slice)
-  if (now <= 0) return slice
-  const target = 10 ** (targetDb / 20)
-  let scale = target / now
-  let peak = 0
-  for (const x of slice) peak = Math.max(peak, Math.abs(x))
-  if (peak * scale > 0.95) scale = 0.95 / peak
-  for (let i = 0; i < slice.length; i++) slice[i] *= scale
-  return slice
+  return levelRms(slice, targetDb, PEAK_CEILING.speech)
 }
 
 /** Synthesize a short spoken phrase/spearcon using macOS `say` at 44.1 kHz mono. */

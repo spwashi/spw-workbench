@@ -30,7 +30,7 @@
  */
 
 import type { BraceKind } from '../pair-labels'
-import { rms } from './measure'
+import { levelRms, mixedFnv1a, PEAK_CEILING } from './signal'
 import { MODAL_LEVEL_DB, type Texture } from './modal-sound'
 import type { PairClick, PairSoundSettings } from './pair-sound'
 
@@ -104,19 +104,6 @@ const NOTE_WEIGHT = 0.52
 const CLOSE_DAMPING = 2.8
 const ECHO_CEILING_SECONDS = 0.18
 
-/** FNV-1a 32-bit hash for deterministic label mapping and excitation seeding. */
-function fnv1a(text: string, seed = 0x811c9dc5): number {
-  let h = seed >>> 0
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i)
-    h = Math.imul(h, 0x01000193)
-  }
-  h ^= h >>> 15
-  h = Math.imul(h, 0x2c1b3c6d)
-  h ^= h >>> 12
-  return h >>> 0
-}
-
 /** Deterministic xorshift32 PRNG returning values in [-1, 1]. */
 function makeNoise(seed: number): () => number {
   let state = (seed || 0x9e3779b9) >>> 0
@@ -143,11 +130,11 @@ export function wayfindLabelPhrase(label: string): number[] {
   }
   if (clean.length === 1) return [rung(charIndex(clean[0]))]
   if (clean.length === 2) {
-    return [rung(charIndex(clean[0])), rung(fnv1a(clean, 0x13579bdf))]
+    return [rung(charIndex(clean[0])), rung(mixedFnv1a(clean, 0x13579bdf))]
   }
   const first = rung(charIndex(clean[0]))
-  const middle = rung(fnv1a(clean.slice(1, -1) + ':' + clean, 0x2468ace1))
-  const last = rung(fnv1a(clean[clean.length - 1] + '#' + clean.length + ':' + clean, 0x55aa33cc))
+  const middle = rung(mixedFnv1a(clean.slice(1, -1) + ':' + clean, 0x2468ace1))
+  const last = rung(mixedFnv1a(clean[clean.length - 1] + '#' + clean.length + ':' + clean, 0x55aa33cc))
   return [first, middle, last]
 }
 
@@ -304,7 +291,7 @@ function renderEvent(event: WayfindEvent, texture: WayfindTexture, decay: number
   if (event.withExcitation && texture.excitationMix > 0) {
     const excLen = Math.min(length, Math.max(4, Math.round(texture.excitationSeconds * sampleRate)))
     const exc = new Float32Array(excLen)
-    const nextRand = makeNoise(fnv1a(`${texture.name}:${Math.round(event.startHertz)}`))
+    const nextRand = makeNoise(mixedFnv1a(`${texture.name}:${Math.round(event.startHertz)}`))
     for (let i = 0; i < excLen; i++) {
       const env = Math.exp((-5 * i) / excLen)
       exc[i] = nextRand() * env
@@ -335,14 +322,5 @@ export function renderWayfindClick(click: PairClick, sampleRate: number, setting
   // Depth as medium: low-pass muffle deeper containers without pushing below the small-speaker band.
   lowPassInPlace(out, mediumCutoff(click.depth), sampleRate)
 
-  const target = 10 ** ((settings.level ?? MODAL_LEVEL_DB) / 20)
-  const now = rms(out)
-  if (now > 0) {
-    let scale = target / now
-    let peak = 0
-    for (const x of out) peak = Math.max(peak, Math.abs(x))
-    if (peak * scale > 0.99) scale = 0.99 / peak
-    for (let i = 0; i < out.length; i++) out[i] *= scale
-  }
-  return out
+  return levelRms(out, settings.level ?? MODAL_LEVEL_DB, PEAK_CEILING.click)
 }

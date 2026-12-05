@@ -31,6 +31,7 @@
 
 import type { BraceEdge, BraceKind, PairLabelScan } from '../pair-labels'
 import { renderModalClick } from './modal-sound'
+import { FNV_BASIS, mixedFnv1a } from './signal'
 import { renderWayfindClick } from './wayfind-sound'
 
 export const PAIR_SOUND_SCHEMA = 'spw.pair-sound/1' as const
@@ -112,18 +113,8 @@ export interface PairSound {
   stop: number[]
 }
 
-/** FNV-1a over the label's code points, stepped once per overtone. */
-function hash(text: string, salt: number): number {
-  let h = 0x811c9dc5 ^ salt
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i)
-    h = Math.imul(h, 0x01000193)
-  }
-  h ^= h >>> 15
-  h = Math.imul(h, 0x2c1b3c6d)
-  h ^= h >>> 12
-  return h >>> 0
-}
+/** The label's hash, its basis stepped once per overtone. */
+const hash = (text: string, salt: number): number => mixedFnv1a(text, FNV_BASIS ^ salt)
 
 /**
  * A label's timbre: the strength of each overtone, in quarters. A bare pair has
