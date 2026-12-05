@@ -100,7 +100,9 @@ function pairPlaces(scan: PairLabelScan): Map<BracePair, PairPlace> {
 /** Extract a human name written immediately before `openAt` on the same line, if any. */
 function precedingName(source: string, openAt: number, exact = false): string | null {
   const lineStart = source.lastIndexOf('\n', Math.max(0, openAt - 1)) + 1
-  const before = source.slice(lineStart, openAt).trimEnd()
+  let before = source.slice(lineStart, openAt).trimEnd()
+  // A facet's ground act belongs to the open, not the name: facet.{ and key: .{ -> facet, key.
+  if (before.endsWith('.') && !before.endsWith('..')) before = before.slice(0, -1).trimEnd()
   if (!before) return null
   // ^["heard"]{ or ^['heard']{ -> heard
   const bracketQuoted = before.match(/\[\s*["']([^"']+)["']\s*\]$/)

@@ -96,6 +96,8 @@ export {
 } from './sound/wayfind-sound'
 export type { AddressSegment, SurfaceAddress } from './address'
 export { ADDRESS_SCHEMA, addressAt, pairIdentifier, resolvePairName } from './address'
+export type { CompiledPart, PartKind, PartPhase, PartRef, PartSelector, PartTable, PartValue } from './partial-compile'
+export { PARTIAL_COMPILE_SCHEMA, PART_PHASES, PART_SUFFIX, compileParts, parsePartSelector, partSelector, partTable } from './partial-compile'
 export type { ContainerPath, ContainerReading, ContainerRelation, NamedContainer } from './container-relations'
 export { containerPathText, describeContainerRelation, readContainers, relateContainers } from './container-relations'
 export type { CaretWalkStep, SaidWithClickItem, SaidWithClicks } from './sound/wayfind'

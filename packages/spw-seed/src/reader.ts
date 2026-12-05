@@ -44,6 +44,9 @@ export type { EarconProblem, EarconReading, PairMove } from './experimental/soun
 export { MODAL_LEVEL_DB, TEXTURES, labelPhrase, modalEvents } from './experimental/sound/modal-sound'
 export { WAYFIND_LADDER, WAYFIND_TEXTURES, mediumCutoff, renderWayfindClick, spanEchoLag, wayfindEvents, wayfindLabelPhrase } from './experimental/sound/wayfind-sound'
 export { ADDRESS_SCHEMA, addressAt, pairIdentifier, resolvePairName } from './experimental/address'
+// Partial compilation: foo, foo{ and foo.} read a part to the lex, parse or semantic phase, as plain data a host keeps by key.
+export { PARTIAL_COMPILE_SCHEMA, PART_PHASES, PART_SUFFIX, compileParts, parsePartSelector, partSelector, partTable } from './experimental/partial-compile'
+export type { CompiledPart, PartKind, PartPhase, PartRef, PartSelector, PartTable, PartValue } from './experimental/partial-compile'
 export { containerPathText, describeContainerRelation, readContainers, relateContainers } from './experimental/container-relations'
 export { SAID_WITH_CLICKS_SCHEMA, caretWalkCues, saidWithClicks } from './experimental/sound/wayfind'
 export { compareResonanceRegions, readResonanceRegion, regionResonance, resonanceClicks } from './experimental/sound/region-resonance'
