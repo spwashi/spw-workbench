@@ -394,7 +394,8 @@ function sayReading(ctx: Ctx, reading: SlotReading, depth: number): boolean {
     if (closeLabel?.label) innerEnd = closeLabel.spelling === 'mirrored' ? innerEnd - closeLabel.label.length - 1 : innerEnd
 
     const parts = reading.parts.filter((part) => part.start >= innerStart && part.end <= innerEnd)
-    const joined = reading.separator !== '' && parts.length === reading.parts.length
+    // A body that holds only its separator ({,} or { ;}) has no parts to join; its separator is left to the unread pass.
+    const joined = reading.separator !== '' && parts.length > 0 && parts.length === reading.parts.length
     const clausesBefore = ctx.clauses.length
     if (joined) {
       const joinName = names.joins[reading.separator]

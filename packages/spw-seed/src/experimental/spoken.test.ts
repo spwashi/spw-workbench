@@ -177,6 +177,16 @@ describe('spokenLine', () => {
     }
   })
 
+  it('says a body that holds only its separator, reading the separator as unread', () => {
+    // These threw before: a join with no parts reached for the last part's end. Found by a second seed (20261204).
+    for (const line of ['{ ,}', '{,}%[=', '{x: ]{;}', '{ ;}home}']) {
+      const said = spokenLine(line)
+      expect(unsaid(said), line).toEqual([])
+      expect(overlaps(said), line).toEqual([])
+    }
+    expect(spokenLine('a{,}').text).toBe('a, definition, unread ,')
+  })
+
   it('holds the same on generated text, garbled text included', () => {
     const rand = seeded(20261112)
     for (let i = 0; i < 1500; i++) {

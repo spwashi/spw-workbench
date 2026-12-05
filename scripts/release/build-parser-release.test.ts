@@ -266,7 +266,8 @@ describe('bundle:parser --allow-dirty into a temp directory', () => {
       assert.deepEqual(read.bonds[0]!.attaches, ['after_left', 'before_right'])
       const side = reader.pivotsOf('=foo@(<bar>)').find((p) => p.kind === 'side')!
       assert.equal(side.line, 'foo=@(<bar>)')
-      assert.deepEqual(side.read, { line: true, parser: false, spoken: false })
+      // Since d14dff40 a mark glued after a completed operand binds as a postfix, so the parser and the spoken reader read the side pivot too (pivots.test.ts).
+      assert.deepEqual(side.read, { line: true, parser: true, spoken: true })
       assert.deepEqual(reader.pivotsOf('~foo', { order: ['~', '#', '^'] }).filter((p) => p.kind === 'mark').map((p) => p.line).sort(), ['#foo', '^foo'])
     }
   })
