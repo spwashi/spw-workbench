@@ -8,12 +8,18 @@ function countLineBreaks(raw: string): number {
   return raw.match(/\r\n|\r|\n/g)?.length ?? 0
 }
 
+/**
+ * The class of one interval: tight with nothing in it, open within a line,
+ * cadence across lines, episode across a blank line, a line holding nothing
+ * but whitespace. A comment on a line of its own is commentary, not a break,
+ * so a gap that crosses only comment lines is a cadence however many line
+ * breaks it holds; TokenGap.lineBreaks still counts every one.
+ */
 export function classifyGap(raw: string): GapClass {
   if (raw.length === 0) return 'tight'
-  const lineBreaks = countLineBreaks(raw)
-  if (lineBreaks >= 2) return 'episode'
-  if (lineBreaks === 1) return 'cadence'
-  return 'open'
+  const lines = raw.split(/\r\n|\r|\n/)
+  if (lines.length === 1) return 'open'
+  return lines.slice(1, -1).some((line) => line.trim() === '') ? 'episode' : 'cadence'
 }
 
 /**

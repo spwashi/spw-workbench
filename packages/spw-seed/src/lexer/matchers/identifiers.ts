@@ -11,7 +11,8 @@ import { getPosition, advance, peek, isAtEnd } from '../state'
 /**
  * Match identifier: letter (letter | digit | _ | -)* with optional tight
  * dot-connected segments. A dot belongs to the identifier only when another
- * identifier segment starts immediately after it.
+ * identifier segment starts immediately after it, and a hyphen only when the
+ * arrow -> does not start there: a->b is a, the join, b.
  * Also detects standalone _ as a HOLE token.
  */
 export function* matchIdentifier(
@@ -47,6 +48,7 @@ export function* matchIdentifier(
 
   while (!isAtEnd(state)) {
     const char = peek(state)
+    if (char === '-' && peek(state, 1) === '>') break
     if (/[a-zA-Z0-9_-]/.test(char)) {
       value += char
       advance(state)
@@ -115,7 +117,7 @@ export function* matchAnnotation(
     return null
   }
 
-  while (!isAtEnd(state) && /[a-zA-Z0-9_-]/.test(peek(state))) {
+  while (!isAtEnd(state) && /[a-zA-Z0-9_-]/.test(peek(state)) && !(peek(state) === '-' && peek(state, 1) === '>')) {
     value += peek(state)
     advance(state)
   }

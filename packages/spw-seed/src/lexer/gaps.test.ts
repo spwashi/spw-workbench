@@ -67,6 +67,29 @@ describe('lexical gap products', () => {
     }
   })
 
+  it('reads a comment on a line of its own as commentary, and only a blank line as an episode', () => {
+    const classes = (source: string) => lex(source, { eventPolicy: 'none' }).gaps.map(gap => gap.class)
+    expect(classes('a\n// note\nb')).toEqual(['cadence'])
+    expect(classes('a\n# note\n# more\nb')).toEqual(['cadence'])
+    expect(classes('a\n\n// note\nb')).toEqual(['episode'])
+    expect(classes('a // note\n\nb')).toEqual(['episode'])
+    expect(classes('a\n   \nb')).toEqual(['episode'])
+    expect(classes('a\r\n\r\nb')).toEqual(['episode'])
+    // Every line break is still counted, whatever the class.
+    expect(lex('a\n// note\nb', { eventPolicy: 'none' }).gaps[0]?.lineBreaks).toBe(2)
+  })
+
+  it('ends a name where a glued arrow starts, and keeps a hyphen inside a name', () => {
+    expect(anchors('a->b').map(token => [token.type, token.value])).toEqual([
+      ['IDENTIFIER', 'a'],
+      ['CONNECTOR', '->'],
+      ['IDENTIFIER', 'b'],
+    ])
+    expect(anchors('first-plugin->next-step').map(token => token.value)).toEqual(['first-plugin', '->', 'next-step'])
+    expect(anchors('a-b a- >').map(token => token.value)).toEqual(['a-b', 'a-', '>'])
+    expect(anchors('~#from->to').map(token => token.value)).toEqual(['~#from', '->', 'to'])
+  })
+
   it('preserves comments as trivia inside a cadence gap', () => {
     const result = lex('a // note\n b', { eventPolicy: 'none' })
     expect(result.gaps).toHaveLength(1)

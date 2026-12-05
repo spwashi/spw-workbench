@@ -8,7 +8,8 @@
  * - speech names every act and the four separators, and folds the other joins
  *   (.. -> || | / + =>) into the words beside them; <> and the hole _ are
  *   left unread; ~# is said as two acts, not as the field stance
- * - the lexer keeps a.b as one name and reads a->b as a- then a capsule close
+ * - the lexer keeps a.b as one name, and reads a->b as a, the arrow, b (until
+ *   2026-12-05 it read a- then a capsule close)
  * - the pair voice clicks { [ ( and never < >; vacuum sounds only as rests
  * - speech keeps a single-quoted string's quotes and drops a double-quoted one's
  */
@@ -53,7 +54,7 @@ describe('glyph senses', () => {
       '~> join/between: token CONNECTOR, heard named "movement of 2", 0 clicks, diff whole',
       '. join/between: token IDENTIFIER~part, heard named "tight of 2", 0 clicks, diff whole',
       '.. join/between: token CONNECTOR, heard as_matter "a..b", 0 clicks, diff whole',
-      '-> join/between: token IDENTIFIER~part, heard as_matter "a->b", 0 clicks, diff whole',
+      '-> join/between: token CONNECTOR, heard as_matter "a->b", 0 clicks, diff whole',
       '|| join/between: token CONNECTOR, heard as_matter "a||b", 0 clicks, diff whole',
       '| join/between: token CONNECTOR, heard as_matter "a|b", 0 clicks, diff whole',
       '/ join/between: token CONNECTOR, heard as_matter "a/b", 0 clicks, diff whole',
@@ -83,7 +84,7 @@ describe('glyph senses', () => {
       { class: 'matter', readings: 3, token: 1, named: 0, sounded: 0, diff: 3 },
       { class: 'vacuum', readings: 4, token: 4, named: 0, sounded: 4, diff: 0 },
       { class: 'act', readings: 12, token: 12, named: 12, sounded: 0, diff: 12 },
-      { class: 'join', readings: 16, token: 14, named: 8, sounded: 0, diff: 16 },
+      { class: 'join', readings: 16, token: 15, named: 8, sounded: 0, diff: 16 },
       { class: 'bound', readings: 8, token: 8, named: 4, sounded: 6, diff: 8 },
       { class: 'particle', readings: 4, token: 0, named: 3, sounded: 0, diff: 4 },
     ])
