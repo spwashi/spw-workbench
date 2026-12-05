@@ -69,7 +69,8 @@ export const DEFAULT_OPTIONS: ParserOptions = {
   includeWhitespace: true,
   maxErrors: 10,
   debug: false,
-  eventPolicy: 'trace',
+  // Errors and warnings only: a rule trace costs about six times the parse (230k events for a 139 KB surface), and every mounted host had already turned it off. Ask for 'trace' to read one.
+  eventPolicy: 'diagnostics',
   lexProfile: undefined,
   contextMode: 'low',
   autoDialect: true,

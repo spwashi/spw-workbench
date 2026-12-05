@@ -401,9 +401,9 @@ describe('Parser', () => {
       expect(result.tokens.length).toBeGreaterThan(0)
     })
 
-    it('includes events', () => {
-      const result = parse('!["hello"]')
-      expect(result.events.length).toBeGreaterThan(0)
+    it('keeps a rule trace only when one is asked for', () => {
+      expect(parse('!["hello"]').events).toEqual([])
+      expect(parse('!["hello"]', { eventPolicy: 'trace' }).events.length).toBeGreaterThan(0)
     })
 
     it('includes duration', () => {

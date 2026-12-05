@@ -10,8 +10,9 @@ import { tokenize } from './tokenize'
  * @spw:lens:syntactic - tokenization operates purely on form
  */
 export function lex(input: string, options: LexOptions = {}): LexOutput {
-  const gen = tokenize(input, 0, options)
-  const eventPolicy = options.eventPolicy ?? 'trace'
+  // As parse: errors and warnings unless a trace is asked for. tokenize, the generator, yields a trace unless told otherwise.
+  const eventPolicy = options.eventPolicy ?? 'diagnostics'
+  const gen = tokenize(input, 0, { ...options, eventPolicy })
   const events: ParseEvent[] = []
   let generated = 0
   let result = gen.next()
