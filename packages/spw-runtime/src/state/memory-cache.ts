@@ -84,8 +84,16 @@ export class BeatCache<V = unknown> {
     return this.beat
   }
 
+  /** Non-mutating live membership check (does not count as a hit/miss or promote tier). */
   has(key: string): boolean {
-    return this.get(key) !== undefined
+    const entry = this.entries.get(key)
+    if (!entry) return false
+    if (this.isExpired(entry)) {
+      this.entries.delete(key)
+      this.expired++
+      return false
+    }
+    return true
   }
 
   get(key: string): V | undefined {
@@ -224,10 +232,8 @@ export class BeatCache<V = unknown> {
       if (tr !== 0) return tr
       return a[1].lastAccessBeat - b[1].lastAccessBeat
     })
-    while (this.entries.size > this.maxEntries && ranked.length) {
-      const next = ranked.shift()
-      if (!next) break
-      this.entries.delete(next[0])
+    for (let i = 0; this.entries.size > this.maxEntries && i < ranked.length; i++) {
+      this.entries.delete(ranked[i]![0])
       this.evicted++
     }
   }

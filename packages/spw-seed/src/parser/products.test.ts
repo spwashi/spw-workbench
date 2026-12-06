@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parse } from './parse'
+import { parseStream } from './parse-stream'
 import { produceSourceProducts, SOURCE_PRODUCT_IDS } from './products'
 
 describe('parse product disclosure', () => {
@@ -120,5 +121,22 @@ describe('parse product disclosure', () => {
     expect(structure.completeness.complete).toBe(parsed.completeness.complete)
     expect(structure.completeness.consumed).toEqual(parsed.completeness.consumed)
     expect(structure.completeness.remaining).toEqual(parsed.completeness.remaining)
+  })
+
+  it('keeps parseStream aligned with parse on dialect and plan-stream inputs', () => {
+    const source = '#:dialect Spw.l\n^a{ x: 1 }\n'
+    const parsed = parse(source, { eventPolicy: 'diagnostics' })
+    const gen = parseStream(source, { eventPolicy: 'diagnostics' })
+    let step = gen.next()
+    while (!step.done) step = gen.next()
+    const streamed = step.value
+
+    expect(streamed.success).toBe(parsed.success)
+    expect(streamed.dialect).toBe(parsed.dialect)
+    expect(streamed.dialectSource).toBe(parsed.dialectSource)
+    expect(streamed.dialectPreprocessed).toBe(parsed.dialectPreprocessed)
+    expect(streamed.tokens).toEqual(parsed.tokens)
+    expect(streamed.gaps).toEqual(parsed.gaps)
+    expect(streamed.ast).toEqual(parsed.ast)
   })
 })

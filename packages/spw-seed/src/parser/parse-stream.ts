@@ -5,7 +5,7 @@ import { classifyTokenGaps, tokenize, resolveLexProfile } from '../lexer'
 import { createTokenStream, current, skipWhitespace } from '../combinators'
 import { seedNode } from '../grammar'
 import { buildParseCompletenessReceipt } from './completeness'
-import { filterStreamTokens, trailingTokensDiagnostic } from './pipeline-helpers'
+import { filterStreamTokens, prepareDialectInput, trailingTokensDiagnostic } from './pipeline-helpers'
 
 /**
  * Streaming parser - yields events as they occur
@@ -30,8 +30,22 @@ export function* parseStream(
     return true
   }
 
+  const lintWarnings: ParseEvent[] = []
+  const {
+    preparedSource,
+    dialect,
+    dialectSource,
+    dialectPreprocessed,
+    planStream,
+  } = prepareDialectInput(input, opts, options.contextMode !== undefined, event => {
+    lintWarnings.push(event)
+  })
+  for (const warning of lintWarnings) {
+    if (observeEvent(warning)) yield warning
+  }
+
   const lexProfile = resolveLexProfile(opts.lexProfile)
-  const lexGen = tokenize(input, 0, { profile: lexProfile, eventPolicy: opts.eventPolicy })
+  const lexGen = tokenize(preparedSource, 0, { profile: lexProfile, planStream, eventPolicy: opts.eventPolicy })
   let lexStep = lexGen.next()
 
   while (!lexStep.done) {
@@ -81,7 +95,7 @@ export function* parseStream(
     completeness,
     ast: result.value,
     tokens,
-    gaps: classifyTokenGaps(input, tokens),
+    gaps: classifyTokenGaps(preparedSource, tokens),
     events,
     eventPolicy: opts.eventPolicy,
     eventCounts: { generated: generatedEvents, retained: events.length },
@@ -90,5 +104,8 @@ export function* parseStream(
     error: outputError,
     duration,
     lexProfile: lexProfile.id,
+    dialect,
+    dialectSource,
+    dialectPreprocessed,
   }
 }

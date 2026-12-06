@@ -72,6 +72,8 @@ export function* matchComma(
   return token
 }
 
+const TWO_CHAR_COMPARISONS: ReadonlySet<string> = new Set(['==', '!=', '<=', '>='])
+
 /**
  * Match comparison operators: == != < > <= >=
  */
@@ -82,8 +84,7 @@ export function* matchComparison(
   const start = getPosition(state)
   const twoChar = peekString(state, 2)
 
-  const twoCharOps = ['==', '!=', '<=', '>=']
-  if (twoCharOps.includes(twoChar)) {
+  if (TWO_CHAR_COMPARISONS.has(twoChar)) {
     advance(state, 2)
     const token: Token<'COMPARISON'> = {
       type: 'COMPARISON',

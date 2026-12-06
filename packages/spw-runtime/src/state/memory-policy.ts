@@ -10,12 +10,14 @@
 
 import type {
   Liminality,
+  PhaseEnvelope,
   PhaseFacet,
   RegisterEntry,
   RegisterId,
   RegisterPhase,
 } from './types'
 import { LIMINALITY_ORDER, PHASE_ORDER } from './types'
+import { cloneRecord } from './register-meta'
 
 export interface MemoryBudget {
   /** Soft cap on total estimated cost units (not bytes). */
@@ -185,11 +187,13 @@ export function reportMemoryPressure(
   }
   let estimatedCost = 0
   let cells = 0
+  let protectedCells = 0
   let facetTotal = 0
   let evictableFacetCells = 0
 
-  for (const [, entry] of entries) {
+  for (const [key, entry] of entries) {
     cells++
+    if (isProtectedKey(key, focusKey)) protectedCells++
     estimatedCost += estimateCellCost(entry)
     const lim = entry.meta.liminality ?? 'local'
     byLiminality[lim] = (byLiminality[lim] ?? 0) + 1
@@ -203,7 +207,7 @@ export function reportMemoryPressure(
   const overBudget =
     budget != null &&
     (estimatedCost > budget.maxCost ||
-      (budget.maxCells != null && cells > budget.maxCells + countProtected(entries, focusKey)))
+      (budget.maxCells != null && cells > budget.maxCells + protectedCells))
 
   return {
     cells,
@@ -252,24 +256,45 @@ export function planEviction(
   }
   let projectedCells = entries.size
 
-  // Strip cheaper/earlier facets first when cost exceeds budget, keeping the highest-phase facet.
+  // Strip cheaper/earlier facets first when cost exceeds budget, coldest cells first,
+  // keeping each cell's highest-phase (most expensive) facet.
   if (preferFacets && projectedCost > budget.maxCost) {
+    const candidates: Array<{
+      key: RegisterId
+      score: number
+      removedPhases: RegisterPhase[]
+      keptPhase: RegisterPhase
+      savedCost: number
+    }> = []
+
     for (const [key, entry] of entries) {
       const phases = entry.meta.phases
       if (!phases?.evictable || phases.facets.length <= 1) continue
-      if (projectedCost <= budget.maxCost) break
       const keepIdx = highestPhaseFacetIndex(phases.facets)
       const kept = phases.facets[keepIdx]!
       const removedFacets = phases.facets.filter((_, i) => i !== keepIdx)
       const limMultiplier = 1 + liminalityRank(entry.meta.liminality) * 0.15
       const savedCost = removedFacets.reduce((acc, f) => acc + facetMemoryWeight(f), 0) * 4 * limMultiplier
-      facetEvictions.push({
+      candidates.push({
         key,
+        score: evictionScore(entry, nowMs),
         removedPhases: removedFacets.map(f => f.phase),
         keptPhase: kept.phase,
+        savedCost,
       })
-      strippedSavings.set(key, savedCost)
-      projectedCost -= savedCost
+    }
+
+    candidates.sort((a, b) => b.score - a.score || b.savedCost - a.savedCost)
+
+    for (const candidate of candidates) {
+      if (projectedCost <= budget.maxCost) break
+      facetEvictions.push({
+        key: candidate.key,
+        removedPhases: candidate.removedPhases,
+        keptPhase: candidate.keptPhase,
+      })
+      strippedSavings.set(candidate.key, candidate.savedCost)
+      projectedCost -= candidate.savedCost
     }
   }
 
@@ -304,7 +329,7 @@ export function planEviction(
 }
 
 /** Apply facet eviction to a phase envelope → keep highest-phase (most expensive) facet only. */
-export function stripEarlyFacets<T extends { phases?: { current: RegisterPhase; facets: Array<{ phase: RegisterPhase; enrichedAt: string; source?: string; data?: Record<string, unknown>; memoryWeight?: number }>; lineage?: RegisterId[]; evictable?: boolean } }>(
+export function stripEarlyFacets<T extends { phases?: PhaseEnvelope }>(
   meta: T,
 ): { removed: RegisterPhase[]; meta: T } {
   const phases = meta.phases
@@ -321,7 +346,7 @@ export function stripEarlyFacets<T extends { phases?: { current: RegisterPhase; 
       phases: {
         ...phases,
         current: kept.phase,
-        facets: [{ ...kept, data: kept.data ? { ...kept.data } : undefined }],
+        facets: [{ ...kept, ...(kept.data ? { data: cloneRecord(kept.data) } : {}) }],
       },
     },
   }

@@ -273,12 +273,18 @@ describe('RegisterBank', () => {
       expect(bank.listKeys()).toContain('"')
     })
 
-    it('get touches lastUsedAt for LRU', async () => {
+    it('get touches lastUsedAt for LRU while peek reads without mutating or creating cells', async () => {
       const bank = new RegisterBank()
       const reg = $register`lru`
+      expect(bank.peek($register`absent`)).toBeUndefined()
+      expect(bank.listKeys()).not.toContain('absent')
+
       bank.set(reg, 1, { source: 'test' })
       const t0 = bank.materialize(reg)!.lastUsedAt
       await new Promise(r => setTimeout(r, 5))
+      expect(bank.peek(reg)).toBe(1)
+      expect(bank.materialize(reg)!.lastUsedAt).toBe(t0)
+
       bank.get(reg)
       const t1 = bank.materialize(reg)!.lastUsedAt
       expect(t1 >= t0).toBe(true)

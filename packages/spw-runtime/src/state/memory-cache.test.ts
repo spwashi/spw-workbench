@@ -6,7 +6,7 @@ import {
   planEviction,
   reportMemoryPressure,
 } from './memory-policy'
-import type { RegisterEntry } from './types'
+import type { RegisterEntry, RegisterId } from './types'
 import { $register } from '@spwashi/spw-seed'
 
 describe('BeatCache', () => {
@@ -57,6 +57,20 @@ describe('BeatCache', () => {
     expect(cache.size()).toBe(3)
     expect(cache.stats().evicted).toBeGreaterThan(0)
   })
+
+  it('checks membership via has() without mutating hits, misses, or tier promotion', () => {
+    const cache = new BeatCache<number | undefined>({ defaultTier: 'cold' })
+    cache.set('undef', undefined, 'cold')
+    for (let i = 0; i < 5; i++) {
+      expect(cache.has('undef')).toBe(true)
+      expect(cache.has('absent')).toBe(false)
+    }
+    const stats = cache.stats()
+    expect(stats.hits).toBe(0)
+    expect(stats.misses).toBe(0)
+    expect(stats.byTier.cold).toBe(1)
+    expect(stats.byTier.hot).toBe(0)
+  })
 })
 
 describe('memory-policy', () => {
@@ -89,7 +103,7 @@ describe('memory-policy', () => {
   })
 
   it('plans facet eviction before cell drop', () => {
-    const map = new Map<string, RegisterEntry>()
+    const map = new Map<RegisterId, RegisterEntry>()
     const key = $register`phased`
     map.set(
       key,
@@ -108,12 +122,12 @@ describe('memory-policy', () => {
     )
     map.set($register`dropme`, entry({ key: $register`dropme`, value: 'x'.repeat(20) }))
 
-    const plan = planEviction(map as never, { maxCost: 1, preferFacetEviction: true }, $register`"`)
+    const plan = planEviction(map, { maxCost: 1, preferFacetEviction: true }, $register`"`)
     expect(plan.facetEvictions.some(f => f.key === key)).toBe(true)
   })
 
   it('keeps the highest-phase facet even if a shallower facet was recorded later', () => {
-    const map = new Map<string, RegisterEntry>()
+    const map = new Map<RegisterId, RegisterEntry>()
     const key = $register`outoforder`
     map.set(
       key,
@@ -131,14 +145,14 @@ describe('memory-policy', () => {
       }),
     )
 
-    const plan = planEviction(map as never, { maxCost: 1, preferFacetEviction: true }, $register`"`)
+    const plan = planEviction(map, { maxCost: 1, preferFacetEviction: true }, $register`"`)
     expect(plan.facetEvictions).toEqual([
       { key, removedPhases: ['lex', 'parse'], keptPhase: 'semantic' },
     ])
   })
 
   it('excludes protected registers from maxCells in planEviction (matching reportMemoryPressure)', () => {
-    const map = new Map<string, RegisterEntry>()
+    const map = new Map<RegisterId, RegisterEntry>()
     map.set($register`"`, entry({ key: $register`"` }))
     map.set($register`0`, entry({ key: $register`0` }))
     map.set($register`a`, entry({ key: $register`a` }))
@@ -146,15 +160,44 @@ describe('memory-policy', () => {
 
     // 2 protected + 2 unprotected: maxCells: 2 is NOT over budget.
     const budget = { maxCost: 1000, maxCells: 2 }
-    expect(reportMemoryPressure(map as never, budget, $register`"`).overBudget).toBe(false)
-    const plan = planEviction(map as never, budget, $register`"`)
+    expect(reportMemoryPressure(map, budget, $register`"`).overBudget).toBe(false)
+    // Single-pass iterable produces identical pressure and overBudget calculation.
+    const singlePass = (function* () {
+      for (const pair of map.entries()) yield pair
+    })()
+    expect(reportMemoryPressure(singlePass, budget, $register`"`).overBudget).toBe(false)
+    const plan = planEviction(map, budget, $register`"`)
     expect(plan.cellEvictions).toEqual([])
   })
 
+  it('strips facets from colder cells before hotter/coupled cells under partial pressure', () => {
+    const now = Date.now()
+    const map = new Map<RegisterId, RegisterEntry>()
+    const hot = $register`hot`
+    const cold = $register`cold`
+    const phased = {
+      current: 'semantic' as const,
+      evictable: true,
+      facets: [
+        { phase: 'lex' as const, enrichedAt: 't1', memoryWeight: 0.2 },
+        { phase: 'parse' as const, enrichedAt: 't2', memoryWeight: 0.4 },
+        { phase: 'semantic' as const, enrichedAt: 't3', memoryWeight: 0.6 },
+      ],
+    }
+    // Insert hot first so Map insertion order would pick hot unless sorted by eviction score.
+    map.set(hot, entry({ key: hot, lastUsedAt: new Date(now).toISOString(), coupling: 0.9, liminality: 'visible', phases: phased }))
+    map.set(cold, entry({ key: cold, lastUsedAt: new Date(now - 3600_000).toISOString(), coupling: 0, liminality: 'local', phases: phased }))
+
+    const totalCost = estimateCellCost(map.get(hot)!) + estimateCellCost(map.get(cold)!)
+    const plan = planEviction(map, { maxCost: totalCost - 1, preferFacetEviction: true }, $register`"`, now)
+    expect(plan.facetEvictions).toHaveLength(1)
+    expect(plan.facetEvictions[0]!.key).toBe(cold)
+  })
+
   it('reports pressure ratio', () => {
-    const map = new Map<string, RegisterEntry>()
+    const map = new Map<RegisterId, RegisterEntry>()
     map.set($register`a`, entry({ key: $register`a` }))
-    const report = reportMemoryPressure(map as never, { maxCost: 1000 }, $register`"`)
+    const report = reportMemoryPressure(map, { maxCost: 1000 }, $register`"`)
     expect(report.cells).toBe(1)
     expect(report.estimatedCost).toBeGreaterThan(0)
     expect(report.overBudget).toBe(false)

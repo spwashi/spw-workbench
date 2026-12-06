@@ -29,7 +29,7 @@ import {
   type PartValue,
 } from '@spwashi/spw-seed'
 import type { RegisterBank } from './register-bank'
-import type { Liminality, RegisterId, RuntimeValue } from './types'
+import type { Liminality, RegisterId, RegisterPhase, RuntimeValue } from './types'
 
 export const PART_LENS = 'part' as const
 
@@ -98,8 +98,31 @@ function summaryValueOf(part: CompiledPart): RuntimeValue {
   }
 }
 
+interface PartMemoryFrames {
+  partKey?: string
+  hash?: string
+  parts?: PartRef[]
+  mode?: PartMode
+  scene?: PartScene
+  refs?: PartReference[]
+  readings?: PartReading[]
+}
+
+function readPartFrames(frames: Record<string, unknown> | undefined): PartMemoryFrames {
+  if (!frames) return {}
+  return {
+    partKey: typeof frames.partKey === 'string' ? frames.partKey : undefined,
+    hash: typeof frames.hash === 'string' && frames.hash.length > 0 ? frames.hash : undefined,
+    parts: Array.isArray(frames.parts) ? (frames.parts as PartRef[]) : undefined,
+    mode: frames.mode && typeof frames.mode === 'object' ? (frames.mode as PartMode) : undefined,
+    scene: frames.scene && typeof frames.scene === 'object' ? (frames.scene as PartScene) : undefined,
+    refs: Array.isArray(frames.refs) ? (frames.refs as PartReference[]) : undefined,
+    readings: Array.isArray(frames.readings) ? [...(frames.readings as PartReading[])] : undefined,
+  }
+}
+
 function readStoredHash(frames: Record<string, unknown> | undefined): string | undefined {
-  return typeof frames?.hash === 'string' && frames.hash.length > 0 ? frames.hash : undefined
+  return readPartFrames(frames).hash
 }
 
 /**
@@ -148,7 +171,7 @@ export function rememberParts(
       part.reading === 'body' && part.value !== undefined
         ? (part.value as RuntimeValue)
         : hasSemanticBody
-          ? bank.get(key)
+          ? bank.peek(key)
           : summaryValueOf(part)
 
     bank.set(key, nextValue, {
@@ -261,7 +284,7 @@ export function staleParts(
 export interface RememberedPartView {
   key: RegisterId
   partKey: string
-  phase?: string
+  phase?: RegisterPhase
   hash?: string
   value: PartValue | RuntimeValue
   parts?: PartRef[]
@@ -280,17 +303,17 @@ export function readRememberedPart(
   const key = registerKeyFor(partKey, prefix)
   const meta = bank.materialize(key)
   if (!meta || !meta.lenses.includes(PART_LENS)) return undefined
-  const frames = meta.semanticFrames ?? {}
+  const parsed = readPartFrames(meta.semanticFrames)
   return {
     key,
     partKey,
     phase: meta.phases?.current,
     hash: partHashInBank(bank, partKey, prefix),
-    value: bank.get(key),
-    parts: frames.parts as PartRef[] | undefined,
-    mode: frames.mode as PartMode | undefined,
-    scene: frames.scene as PartScene | undefined,
-    refs: frames.refs as PartReference[] | undefined,
-    readings: Array.isArray(frames.readings) ? [...(frames.readings as PartReading[])] : [],
+    value: bank.peek(key),
+    parts: parsed.parts,
+    mode: parsed.mode,
+    scene: parsed.scene,
+    refs: parsed.refs,
+    readings: parsed.readings ?? [],
   }
 }

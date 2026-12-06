@@ -13,10 +13,11 @@
  * names a frame or anchor for 1,024.
  */
 
+import { PARTICLE_AIMS } from './matchers/particles'
 import { DEFAULT_CONNECTOR_MAP, DEFAULT_OPERATOR_MAP } from './profiles'
 
-/** The particle aims (matchers/particles.ts), the aspect particle, and the spread and arrow matchers' marks. */
-const OTHER_MARKS = ['#>', '#:', '#!', '~#', '...', '=>']
+/** Particle forms derived from matchers/particles.ts, plus stance, spread, and arrow marks. */
+const OTHER_MARKS = [...[...PARTICLE_AIMS].map((aim) => `#${aim}`), '~#', '...', '=>']
 
 const ere = (literal: string) => literal.replace(/[\\^$.|?*+()[\]{}]/g, (c) => `\\${c}`)
 

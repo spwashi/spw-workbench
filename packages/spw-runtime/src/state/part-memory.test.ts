@@ -101,9 +101,22 @@ describe('part-memory', () => {
       }),
     ])
 
-    // Recompiled CompiledPart[] array also detects stale entries.
+    // Recompiled CompiledPart[] array also detects stale entries, and re-remembering clears staleness.
     const recompiled = edited.compile('concept.}')
     expect(staleParts(bank, recompiled).map(s => s.partKey)).toEqual(['concept'])
+    rememberParts(bank, recompiled)
+    expect(staleParts(bank, edited)).toEqual([])
+    expect(readRememberedPart(bank, 'concept')?.hash).toBe(edited.hashOf('concept'))
+  })
+
+  it('reads remembered parts without bumping LRU lastUsedAt', async () => {
+    const bank = new RegisterBank()
+    const table = partTable(SURFACE)
+    const [key] = rememberParts(bank, table.compile('signals.}'))
+    const before = bank.materialize(key!)!.lastUsedAt
+    await new Promise(r => setTimeout(r, 5))
+    expect(readRememberedPart(bank, 'signals')?.phase).toBe('semantic')
+    expect(bank.materialize(key!)!.lastUsedAt).toBe(before)
   })
 
   it('evicts lex and parse facets before semantic ones under a memory budget', () => {

@@ -359,6 +359,12 @@ export class RegisterBank {
     return cloneRuntimeValue(entry.value)
   }
 
+  /** Non-mutating read: clones the cell's value without creating an entry or bumping LRU recency. */
+  peek(key: RegisterId = this.focusKey): RuntimeValue {
+    const entry = this.entries.get(key)
+    return entry ? cloneRuntimeValue(entry.value) : undefined
+  }
+
   /** Touch lastUsedAt without reading value (working-set pin). */
   touch(key: RegisterId): boolean {
     const entry = this.entries.get(key)
