@@ -4,9 +4,9 @@
  * Identifiers and annotations.
  */
 
-import type { Token, ParseEvent, TokenEventData, ErrorEventData } from '../../types'
+import type { Token, ParseEvent } from '../../types'
 import type { LexerState } from '../state'
-import { getPosition, advance, peek, isAtEnd } from '../state'
+import { getPosition, advance, peek, isAtEnd, tokenEvent, errorEvent } from '../state'
 
 /**
  * Match identifier: letter (letter | digit | _ | -)* with optional tight
@@ -32,14 +32,7 @@ export function* matchIdentifier(
       value: '_',
       span: { start, end: getPosition(state) },
     }
-    if (state.trace !== false) yield {
-      type: 'token',
-      rule: 'hole',
-      position: start,
-      data: { token } as TokenEventData,
-      timestamp: performance.now(),
-      depth,
-    }
+    if (state.trace !== false) yield tokenEvent('hole', token, depth)
     return token
   }
 
@@ -74,14 +67,7 @@ export function* matchIdentifier(
     },
   }
 
-  if (state.trace !== false) yield {
-    type: 'token',
-    rule: 'identifier',
-    position: start,
-    data: { token } as TokenEventData,
-    timestamp: performance.now(),
-    depth,
-  }
+  if (state.trace !== false) yield tokenEvent('identifier', token, depth)
 
   return token
 }
@@ -102,32 +88,18 @@ export function* matchAnnotation(
   // Must be followed by identifier; emit error and return recovery token so
   // lexOne() does not continue scanning at EOF or swallow the consumed `~#`.
   if (!/[a-zA-Z_]/.test(peek(state))) {
-    yield {
-      type: 'error',
-      rule: 'annotation',
-      position: start,
-      data: {
-        message: 'Expected identifier after ~#',
-        expected: ['identifier'],
-        found: peek(state) || 'EOF',
-        recoverable: true,
-      } as ErrorEventData,
-      timestamp: performance.now(),
-      depth,
-    }
+    yield errorEvent('annotation', start, {
+      message: 'Expected identifier after ~#',
+      expected: ['identifier'],
+      found: peek(state) || 'EOF',
+      recoverable: true,
+    }, depth)
     const token: Token<'ANNOTATION'> = {
       type: 'ANNOTATION',
       value,
       span: { start, end: getPosition(state) },
     }
-    if (state.trace !== false) yield {
-      type: 'token',
-      rule: 'annotation',
-      position: start,
-      data: { token } as TokenEventData,
-      timestamp: performance.now(),
-      depth,
-    }
+    if (state.trace !== false) yield tokenEvent('annotation', token, depth)
     return token
   }
 
@@ -142,14 +114,7 @@ export function* matchAnnotation(
     span: { start, end: getPosition(state) },
   }
 
-  if (state.trace !== false) yield {
-    type: 'token',
-    rule: 'annotation',
-    position: start,
-    data: { token } as TokenEventData,
-    timestamp: performance.now(),
-    depth,
-  }
+  if (state.trace !== false) yield tokenEvent('annotation', token, depth)
 
   return token
 }

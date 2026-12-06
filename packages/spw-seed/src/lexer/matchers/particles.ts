@@ -12,9 +12,9 @@
  * matchAnnotation until its value-binding semantics migrate deliberately.
  */
 
-import type { Token, ParseEvent, TokenEventData } from '../../types'
+import type { Token, ParseEvent } from '../../types'
 import type { LexerState } from '../state'
-import { getPosition, advance, peek, isAtEnd } from '../state'
+import { getPosition, advance, peek, isAtEnd, tokenEvent } from '../state'
 
 /** Aims recognized as PARTICLE tokens. */
 export const PARTICLE_AIMS: ReadonlySet<string> = new Set(['>', ':', '!'])
@@ -48,14 +48,7 @@ export function* matchParticle(
     kind: aim,
   }
 
-  if (state.trace !== false) yield {
-    type: 'token',
-    rule: 'particle',
-    position: start,
-    data: { token } as TokenEventData,
-    timestamp: performance.now(),
-    depth,
-  }
+  if (state.trace !== false) yield tokenEvent('particle', token, depth)
 
   return token
 }

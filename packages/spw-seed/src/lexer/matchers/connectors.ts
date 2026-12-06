@@ -5,9 +5,9 @@
  * Digraphs (`||`, `->`, `..`) win over single-char via longest-match sort.
  */
 
-import type { Token, ParseEvent, TokenEventData } from '../../types'
+import type { Token, ParseEvent } from '../../types'
 import type { LexerState } from '../state'
-import { getPosition, advance, peek, peekString } from '../state'
+import { getPosition, advance, peek, peekString, tokenEvent } from '../state'
 import { DEFAULT_CONNECTOR_MAP } from '../profiles'
 
 /**
@@ -41,14 +41,7 @@ export function createConnectorMatcher(
         span: { start, end: getPosition(state) },
         kind: connectorMap[tokenValue],
       }
-      if (state.trace !== false) yield {
-        type: 'token',
-        rule: 'connector',
-        position: start,
-        data: { token } as TokenEventData,
-        timestamp: performance.now(),
-        depth,
-      }
+      if (state.trace !== false) yield tokenEvent('connector', token, depth)
       return token
     }
 

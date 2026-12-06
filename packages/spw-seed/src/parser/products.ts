@@ -9,15 +9,8 @@ import type {
 } from '../types'
 import { DEFAULT_OPTIONS, retainsParseEvent } from '../types'
 import { classifyTokenGaps, resolveLexProfile, tokenize } from '../lexer'
-import { createTokenStream, current, getPosition, skipWhitespace } from '../combinators'
+import { createTokenStream, current, skipWhitespace } from '../combinators'
 import { seedNode } from '../grammar'
-import {
-  applyDialectPreprocess,
-  collectMachineLintWarnings,
-  isDialectId,
-  resolveSurfaceProfile,
-  type DialectId,
-} from '../dialect'
 import { scanExperimentalRefs } from '../experimental'
 import {
   buildProgressiveProduct,
@@ -26,6 +19,7 @@ import {
 } from '../ir/progressive'
 import type { ParseCompletenessReceipt, ParseOutput } from './output'
 import { buildParseCompletenessReceipt } from './completeness'
+import { filterStreamTokens, prepareDialectInput, trailingTokensDiagnostic } from './pipeline-helpers'
 
 export const SOURCE_PRODUCT_DEPTHS = ['tokens', 'structure', 'trace'] as const
 export type SourceProductDepth = (typeof SOURCE_PRODUCT_DEPTHS)[number]
@@ -186,50 +180,13 @@ function runSourcePipeline(
     if (retainsParseEvent(opts.eventPolicy, event)) events.push(event)
   }
 
-  const auto = opts.autoDialect !== false
-  let preparedSource = input
-  let dialect: string | undefined
-  let dialectSource: string | undefined
-  let dialectPreprocessed = false
-  let planStream = false
-
-  if (auto || opts.dialect || opts.path) {
-    const explicit = opts.dialect && isDialectId(opts.dialect)
-      ? opts.dialect as DialectId
-      : undefined
-    const stack = resolveSurfaceProfile(input, { dialect: explicit, path: opts.path })
-    dialect = stack.dialect
-    dialectSource = stack.dialectSource
-    planStream = stack.metasyntax.planStream
-
-    if (!opts.contextMode || options.contextMode === undefined) opts.contextMode = stack.contextMode
-    if (!opts.lexProfile) {
-      opts.lexProfile = stack.lex === 'prose' || stack.metasyntax.unknownAsText
-        ? 'prose'
-        : stack.lex
-    }
-
-    if (stack.metasyntax.newlineAsSpace) {
-      const next = applyDialectPreprocess(input, stack.dialect, true)
-      if (next !== input) {
-        preparedSource = next
-        dialectPreprocessed = true
-      }
-    }
-
-    if (stack.metasyntax.machineLint) {
-      for (const message of collectMachineLintWarnings(input)) {
-        observeEvent({
-          type: 'warning',
-          rule: 'dialect.machine_lint',
-          position: { offset: 0, line: 1, column: 1 },
-          data: { message },
-          timestamp: performance.now(),
-          depth: 0,
-        })
-      }
-    }
-  }
+  const {
+    preparedSource,
+    dialect,
+    dialectSource,
+    dialectPreprocessed,
+    planStream,
+  } = prepareDialectInput(input, opts, options.contextMode !== undefined, observeEvent)
 
   const lexProfile = resolveLexProfile(opts.lexProfile)
   const lexGen = tokenize(preparedSource, 0, { profile: lexProfile, planStream, eventPolicy: opts.eventPolicy })
@@ -287,11 +244,7 @@ function runSourcePipeline(
     return { through: controls.through, request: controls.through, products }
   }
 
-  const filteredTokens = tokens.filter(token => {
-    if (!opts.includeWhitespace && token.type === 'WHITESPACE') return false
-    if (!opts.includeComments && token.type === 'COMMENT') return false
-    return true
-  })
+  const filteredTokens = filterStreamTokens(tokens, opts)
   const stream = createTokenStream(filteredTokens, opts.contextMode, opts.eventPolicy === 'trace')
   const parseGen = seedNode(stream, 0)
   let parseStep = parseGen.next()
@@ -307,26 +260,9 @@ function runSourcePipeline(
     skipWhitespace(stream)
     if (current(stream).type !== 'EOF') {
       success = false
-      const found = current(stream)
-      outputError = {
-        message: `Unexpected trailing tokens starting at ${found.type} (${JSON.stringify(found.value)})`,
-        expected: ['EOF'],
-        found: found.type,
-        recoverable: false,
-      }
-      observeEvent({
-        type: 'error',
-        rule: 'parse',
-        position: getPosition(stream),
-        data: {
-          message: `Unexpected trailing tokens starting at ${found.type} (${JSON.stringify(found.value)})`,
-          expected: ['EOF'],
-          found: found.type,
-          recoverable: false,
-        },
-        timestamp: performance.now(),
-        depth: 0,
-      })
+      const diag = trailingTokensDiagnostic(stream, current(stream), 'parse')
+      outputError = diag.error
+      observeEvent(diag.event)
     }
   }
 

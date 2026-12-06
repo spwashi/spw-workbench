@@ -4,7 +4,7 @@
  * State tracking and position helpers for the lexer.
  */
 
-import type { Position } from '../types'
+import type { ErrorEventData, ParseEvent, Position, Token, TokenEventData } from '../types'
 
 // ============================================================================
 // Lexer State
@@ -69,4 +69,37 @@ export function peekString(state: LexerState, length: number): string {
 
 export function isAtEnd(state: LexerState): boolean {
   return state.offset >= state.input.length
+}
+
+// ============================================================================
+// Event Factories
+// ============================================================================
+
+/** Build a lexer token trace event; callers gate with `if (state.trace !== false)`. */
+export function tokenEvent(rule: string, token: Token, depth: number): ParseEvent<TokenEventData> {
+  return {
+    type: 'token',
+    rule,
+    position: token.span.start,
+    data: { token },
+    timestamp: performance.now(),
+    depth,
+  }
+}
+
+/** Build a lexer error diagnostic event. */
+export function errorEvent(
+  rule: string,
+  position: Position,
+  data: ErrorEventData,
+  depth: number,
+): ParseEvent<ErrorEventData> {
+  return {
+    type: 'error',
+    rule,
+    position,
+    data,
+    timestamp: performance.now(),
+    depth,
+  }
 }

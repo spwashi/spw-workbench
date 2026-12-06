@@ -63,8 +63,19 @@ function registerKeyFor(partKey: string, prefix = ''): RegisterId {
   return $register`${prefix}${partKey}`
 }
 
+/** Clone disclosed slot fields shared between PhaseFacet.data and semanticFrames. */
+function cloneDisclosedSlots(part: CompiledPart): Record<string, unknown> {
+  const slots: Record<string, unknown> = {}
+  if (part.parts) slots.parts = part.parts.map(ref => ({ ...ref }))
+  if (part.hash) slots.hash = part.hash
+  if (part.mode) slots.mode = { ...part.mode, notes: { ...part.mode.notes } }
+  if (part.scene) slots.scene = { ...part.scene, holders: [...part.scene.holders], beside: [...part.scene.beside] }
+  if (part.refs) slots.refs = part.refs.map(ref => ({ ...ref }))
+  return slots
+}
+
 function partFacetData(part: CompiledPart): Record<string, unknown> {
-  const data: Record<string, unknown> = {
+  return {
     partKey: part.key,
     name: part.name,
     kind: part.kind,
@@ -72,13 +83,8 @@ function partFacetData(part: CompiledPart): Record<string, unknown> {
     reading: part.reading,
     selector: part.selector,
     span: [...part.span],
+    ...cloneDisclosedSlots(part),
   }
-  if (part.parts) data.parts = part.parts.map(ref => ({ ...ref }))
-  if (part.hash) data.hash = part.hash
-  if (part.mode) data.mode = { ...part.mode, notes: { ...part.mode.notes } }
-  if (part.scene) data.scene = { ...part.scene, holders: [...part.scene.holders], beside: [...part.scene.beside] }
-  if (part.refs) data.refs = part.refs.map(ref => ({ ...ref }))
-  return data
 }
 
 function summaryValueOf(part: CompiledPart): RuntimeValue {
@@ -131,13 +137,9 @@ export function rememberParts(
       line: part.line,
       span: [...part.span],
       readings,
+      ...(existingHash ? { hash: existingHash } : {}),
+      ...cloneDisclosedSlots(part),
     }
-    if (part.parts) mergedFrames.parts = part.parts.map(ref => ({ ...ref }))
-    if (part.hash) mergedFrames.hash = part.hash
-    else if (existingHash) mergedFrames.hash = existingHash
-    if (part.mode) mergedFrames.mode = { ...part.mode, notes: { ...part.mode.notes } }
-    if (part.scene) mergedFrames.scene = { ...part.scene, holders: [...part.scene.holders], beside: [...part.scene.beside] }
-    if (part.refs) mergedFrames.refs = part.refs.map(ref => ({ ...ref }))
 
     const source = options.source ?? `part:${part.reading}`
     const facetData = partFacetData(part)

@@ -12,9 +12,9 @@
  * people to comments in the first place.
  */
 
-import type { Token, ParseEvent, TokenEventData, ErrorEventData } from '../../types'
+import type { Token, ParseEvent } from '../../types'
 import type { LexerState } from '../state'
-import { getPosition, advance, peek, isAtEnd } from '../state'
+import { getPosition, advance, peek, isAtEnd, tokenEvent, errorEvent } from '../state'
 
 /** The label text and name carried by an APPOSITION token. */
 export interface AppositionParts {
@@ -76,19 +76,12 @@ export function* matchApposition(
   }
 
   if (!closed) {
-    yield {
-      type: 'error',
-      rule: 'apposition',
-      position: start,
-      data: {
-        message: 'Unterminated apposition',
-        expected: [')'],
-        found: isAtEnd(state) ? 'end of input' : 'newline',
-        recoverable: true,
-      } as ErrorEventData,
-      timestamp: performance.now(),
-      depth,
-    }
+    yield errorEvent('apposition', start, {
+      message: 'Unterminated apposition',
+      expected: [')'],
+      found: isAtEnd(state) ? 'end of input' : 'newline',
+      recoverable: true,
+    }, depth)
   }
 
   const token: Token<'APPOSITION'> = {
@@ -98,14 +91,7 @@ export function* matchApposition(
     kind: appositionParts(value).name ? 'named' : 'anonymous',
   }
 
-  if (state.trace !== false) yield {
-    type: 'token',
-    rule: 'apposition',
-    position: start,
-    data: { token } as TokenEventData,
-    timestamp: performance.now(),
-    depth,
-  }
+  if (state.trace !== false) yield tokenEvent('apposition', token, depth)
 
   return token
 }

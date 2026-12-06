@@ -1,9 +1,11 @@
-import type { Token, ParseEvent, TokenEventData, ErrorEventData, LexOptions } from '../types'
+import type { Token, ParseEvent, LexOptions } from '../types'
 import {
   createLexerState,
   getPosition,
   advance,
   isAtEnd,
+  tokenEvent,
+  errorEvent,
 } from './state'
 import {
   type TokenMatcher,
@@ -89,14 +91,7 @@ export function* tokenize(
 
   function* push(token: Token, rule: string): Generator<ParseEvent, void, void> {
     tokens.push(token)
-    if (trace) yield {
-      type: 'token',
-      rule,
-      position: token.span.start,
-      data: { token } as TokenEventData,
-      timestamp: performance.now(),
-      depth,
-    }
+    if (trace) yield tokenEvent(rule, token, depth)
   }
 
   /** One token by the ordinary rules: a commit ref in plan files, then the matchers in order. */
@@ -130,18 +125,11 @@ export function* tokenize(
       advance(state)
       yield* push({ type: 'TEXT', value: char, span: { start: pos, end: getPosition(state) } } as Token<'TEXT'>, 'text')
     } else {
-      yield {
-        type: 'error',
-        rule: 'tokenize',
-        position: pos,
-        data: {
-          message: `Unexpected character: ${char}`,
-          found: char,
-          recoverable: true,
-        } as ErrorEventData,
-        timestamp: performance.now(),
-        depth,
-      }
+      yield errorEvent('tokenize', pos, {
+        message: `Unexpected character: ${char}`,
+        found: char,
+        recoverable: true,
+      }, depth)
 
       advance(state)
     }
@@ -190,14 +178,7 @@ export function* tokenize(
   tokens.push(eofToken)
   stampTokenGapEdges(input, tokens)
 
-  if (trace) yield {
-    type: 'token',
-    rule: 'eof',
-    position: getPosition(state),
-    data: { token: eofToken } as TokenEventData,
-    timestamp: performance.now(),
-    depth,
-  }
+  if (trace) yield tokenEvent('eof', eofToken, depth)
 
   yield {
     type: 'exit',

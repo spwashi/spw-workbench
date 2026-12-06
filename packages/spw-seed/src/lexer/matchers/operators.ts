@@ -5,9 +5,9 @@
  * Context-sensitive: .{ emits DOT (facet constructor), not part of identifier.
  */
 
-import type { Token, ParseEvent, TokenEventData } from '../../types'
+import type { Token, ParseEvent } from '../../types'
 import type { LexerState } from '../state'
-import { getPosition, advance, peek, peekString } from '../state'
+import { getPosition, advance, peek, peekString, tokenEvent } from '../state'
 import { DEFAULT_OPERATOR_MAP } from '../profiles'
 
 /**
@@ -49,14 +49,7 @@ export function createOperatorMatcher(
         span: { start, end: getPosition(state) },
         kind: operatorMap['.'],
       }
-      if (state.trace !== false) yield {
-        type: 'token',
-        rule: 'operator',
-        position: start,
-        data: { token } as TokenEventData,
-        timestamp: performance.now(),
-        depth,
-      }
+      if (state.trace !== false) yield tokenEvent('operator', token, depth)
       return token
     }
 
@@ -78,14 +71,7 @@ export function createOperatorMatcher(
         span: { start, end: getPosition(state) },
         kind: operatorMap[tokenValue],
       }
-      if (state.trace !== false) yield {
-        type: 'token',
-        rule: 'operator',
-        position: start,
-        data: { token } as TokenEventData,
-        timestamp: performance.now(),
-        depth,
-      }
+      if (state.trace !== false) yield tokenEvent('operator', token, depth)
       return token
     }
 

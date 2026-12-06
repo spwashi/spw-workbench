@@ -4,9 +4,12 @@
  * Container delimiters: ( ) [ ] { }
  */
 
-import type { Token, ParseEvent, TokenEventData, ContainerKind } from '../../types'
+import type { Token, ParseEvent, ContainerKind } from '../../types'
 import type { LexerState } from '../state'
-import { getPosition, advance, peek, peekString } from '../state'
+import { getPosition, advance, peek, peekString, tokenEvent } from '../state'
+
+const OPEN_CONTAINERS: Readonly<Record<string, ContainerKind>> = { '(': '(', '[': '[', '{': '{' }
+const CLOSE_CONTAINERS: Readonly<Record<string, ContainerKind>> = { ')': ')', ']': ']', '}': '}' }
 
 /**
  * Match container delimiters: ( ) [ ] { } plus streaming/n-range/capsule shells
@@ -29,14 +32,7 @@ export function* matchContainer(
       span: { start, end: getPosition(state) },
       kind: '<<' as ContainerKind,
     }
-    if (state.trace !== false) yield {
-      type: 'token',
-      rule: 'streamOpen',
-      position: start,
-      data: { token } as TokenEventData,
-      timestamp: performance.now(),
-      depth,
-    }
+    if (state.trace !== false) yield tokenEvent('streamOpen', token, depth)
     return token
   }
   // >> closes a stream only while one is open; otherwise it is two capsule closes, as in <a<b>>, read one > at a time.
@@ -49,14 +45,7 @@ export function* matchContainer(
       span: { start, end: getPosition(state) },
       kind: '>>' as ContainerKind,
     }
-    if (state.trace !== false) yield {
-      type: 'token',
-      rule: 'streamClose',
-      position: start,
-      data: { token } as TokenEventData,
-      timestamp: performance.now(),
-      depth,
-    }
+    if (state.trace !== false) yield tokenEvent('streamClose', token, depth)
     return token
   }
 
@@ -70,14 +59,7 @@ export function* matchContainer(
       span: { start, end: getPosition(state) },
       kind: '((' as ContainerKind,
     }
-    if (state.trace !== false) yield {
-      type: 'token',
-      rule: 'nrangeOpen',
-      position: start,
-      data: { token } as TokenEventData,
-      timestamp: performance.now(),
-      depth,
-    }
+    if (state.trace !== false) yield tokenEvent('nrangeOpen', token, depth)
     return token
   }
   // )) closes an n-range only while one is open; otherwise it is two scope closes, as in x(a(b)), read one ) at a time.
@@ -90,14 +72,7 @@ export function* matchContainer(
       span: { start, end: getPosition(state) },
       kind: '))' as ContainerKind,
     }
-    if (state.trace !== false) yield {
-      type: 'token',
-      rule: 'nrangeClose',
-      position: start,
-      data: { token } as TokenEventData,
-      timestamp: performance.now(),
-      depth,
-    }
+    if (state.trace !== false) yield tokenEvent('nrangeClose', token, depth)
     return token
   }
 
@@ -110,14 +85,7 @@ export function* matchContainer(
       span: { start, end: getPosition(state) },
       kind: '<' as ContainerKind,
     }
-    if (state.trace !== false) yield {
-      type: 'token',
-      rule: 'capsuleOpen',
-      position: start,
-      data: { token } as TokenEventData,
-      timestamp: performance.now(),
-      depth,
-    }
+    if (state.trace !== false) yield tokenEvent('capsuleOpen', token, depth)
     return token
   }
   if (char === '>') {
@@ -128,55 +96,31 @@ export function* matchContainer(
       span: { start, end: getPosition(state) },
       kind: '>' as ContainerKind,
     }
-    if (state.trace !== false) yield {
-      type: 'token',
-      rule: 'capsuleClose',
-      position: start,
-      data: { token } as TokenEventData,
-      timestamp: performance.now(),
-      depth,
-    }
+    if (state.trace !== false) yield tokenEvent('capsuleClose', token, depth)
     return token
   }
 
-  const openContainers: Record<string, ContainerKind> = { '(': '(', '[': '[', '{': '{' }
-  const closeContainers: Record<string, ContainerKind> = { ')': ')', ']': ']', '}': '}' }
-
-  if (char in openContainers) {
+  if (char in OPEN_CONTAINERS) {
     advance(state)
     const token: Token<'CONTAINER_OPEN'> = {
       type: 'CONTAINER_OPEN',
       value: char,
       span: { start, end: getPosition(state) },
-      kind: openContainers[char],
+      kind: OPEN_CONTAINERS[char],
     }
-    if (state.trace !== false) yield {
-      type: 'token',
-      rule: 'container',
-      position: start,
-      data: { token } as TokenEventData,
-      timestamp: performance.now(),
-      depth,
-    }
+    if (state.trace !== false) yield tokenEvent('container', token, depth)
     return token
   }
 
-  if (char in closeContainers) {
+  if (char in CLOSE_CONTAINERS) {
     advance(state)
     const token: Token<'CONTAINER_CLOSE'> = {
       type: 'CONTAINER_CLOSE',
       value: char,
       span: { start, end: getPosition(state) },
-      kind: closeContainers[char],
+      kind: CLOSE_CONTAINERS[char],
     }
-    if (state.trace !== false) yield {
-      type: 'token',
-      rule: 'container',
-      position: start,
-      data: { token } as TokenEventData,
-      timestamp: performance.now(),
-      depth,
-    }
+    if (state.trace !== false) yield tokenEvent('container', token, depth)
     return token
   }
 

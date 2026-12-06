@@ -4,9 +4,9 @@
  * String, number, and boolean literals.
  */
 
-import type { Token, ParseEvent, TokenEventData, ErrorEventData } from '../../types'
+import type { Token, ParseEvent } from '../../types'
 import type { LexerState } from '../state'
-import { getPosition, advance, peek, peekString, isAtEnd } from '../state'
+import { getPosition, advance, peek, peekString, isAtEnd, tokenEvent, errorEvent } from '../state'
 
 /**
  * Match string literals: "..." or '...'
@@ -55,19 +55,12 @@ export function createStringMatcher(allowedQuotes: string[] = ['"', "'"]) {
     }
 
     if (!closed) {
-      yield {
-        type: 'error',
-        rule: 'string',
-        position: start,
-        data: {
-          message: 'Unterminated string literal',
-          expected: [quote],
-          found: isAtEnd(state) ? 'end of input' : 'newline',
-          recoverable: true,
-        } as ErrorEventData,
-        timestamp: performance.now(),
-        depth,
-      }
+      yield errorEvent('string', start, {
+        message: 'Unterminated string literal',
+        expected: [quote],
+        found: isAtEnd(state) ? 'end of input' : 'newline',
+        recoverable: true,
+      }, depth)
     }
 
     const token: Token<'STRING'> = {
@@ -77,14 +70,7 @@ export function createStringMatcher(allowedQuotes: string[] = ['"', "'"]) {
       kind: quote,
     }
 
-    if (state.trace !== false) yield {
-      type: 'token',
-      rule: 'string',
-      position: start,
-      data: { token } as TokenEventData,
-      timestamp: performance.now(),
-      depth,
-    }
+    if (state.trace !== false) yield tokenEvent('string', token, depth)
 
     return token
   }
@@ -167,14 +153,7 @@ export function* matchNumber(
     ...(unit ? { unit } : {}),
   }
 
-  if (state.trace !== false) yield {
-    type: 'token',
-    rule: 'number',
-    position: start,
-    data: { token } as TokenEventData,
-    timestamp: performance.now(),
-    depth,
-  }
+  if (state.trace !== false) yield tokenEvent('number', token, depth)
 
   return token
 }
@@ -202,14 +181,7 @@ export function* matchBoolean(
         value: bool,
         span: { start, end: getPosition(state) },
       }
-      if (state.trace !== false) yield {
-        type: 'token',
-        rule: 'boolean',
-        position: start,
-        data: { token } as TokenEventData,
-        timestamp: performance.now(),
-        depth,
-      }
+      if (state.trace !== false) yield tokenEvent('boolean', token, depth)
       return token
     }
   }

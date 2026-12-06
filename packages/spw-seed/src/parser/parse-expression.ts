@@ -8,16 +8,11 @@ import type {
 import type { ParseOutput } from './output'
 import { DEFAULT_OPTIONS, retainsParseEvent } from '../types'
 import { classifyTokenGaps, resolveLexProfile, tokenize } from '../lexer'
-import { createTokenStream, current, describeStop, getPosition, readStop, skipWhitespace } from '../combinators'
-import {
-  applyDialectPreprocess,
-  isDialectId,
-  resolveSurfaceProfile,
-  type DialectId,
-} from '../dialect'
+import { createTokenStream, current, describeStop, readStop, skipWhitespace } from '../combinators'
 import { sequenceNode } from '../grammar'
 import { proseNode } from '../grammar/prose'
 import { buildParseCompletenessReceipt } from './completeness'
+import { filterStreamTokens, prepareDialectInput, trailingTokensDiagnostic } from './pipeline-helpers'
 
 function standaloneNode(sequence: SequenceNode): ExpressionNode | SequenceNode {
   if (sequence.expressions.length === 1 && sequence.separators?.length === 0) {
@@ -47,32 +42,12 @@ export function parseExpression(
     if (retainsParseEvent(opts.eventPolicy, event)) events.push(event)
   }
 
-  let preparedInput = input
-  let dialect: string | undefined
-  let dialectSource: string | undefined
-  let dialectPreprocessed = false
-
-  if (opts.autoDialect !== false || opts.dialect || opts.path) {
-    const explicit = opts.dialect && isDialectId(opts.dialect)
-      ? (opts.dialect as DialectId)
-      : undefined
-    const stack = resolveSurfaceProfile(input, { dialect: explicit, path: opts.path })
-    dialect = stack.dialect
-    dialectSource = stack.dialectSource
-    if (!opts.contextMode || options.contextMode === undefined) opts.contextMode = stack.contextMode
-    if (!opts.lexProfile) {
-      opts.lexProfile = stack.lex === 'prose' || stack.metasyntax.unknownAsText
-        ? 'prose'
-        : stack.lex
-    }
-    if (stack.metasyntax.newlineAsSpace) {
-      const next = applyDialectPreprocess(input, stack.dialect, true)
-      if (next !== input) {
-        preparedInput = next
-        dialectPreprocessed = true
-      }
-    }
-  }
+  const {
+    preparedSource: preparedInput,
+    dialect,
+    dialectSource,
+    dialectPreprocessed,
+  } = prepareDialectInput(input, opts, options.contextMode !== undefined)
 
   const lexProfile = resolveLexProfile(opts.lexProfile)
   const lexGen = tokenize(preparedInput, 0, { profile: lexProfile, eventPolicy: opts.eventPolicy })
@@ -84,11 +59,7 @@ export function parseExpression(
   const tokens = lexStep.value
   const gaps = classifyTokenGaps(preparedInput, tokens)
 
-  const filteredTokens = tokens.filter(token => {
-    if (!opts.includeWhitespace && token.type === 'WHITESPACE') return false
-    if (!opts.includeComments && token.type === 'COMMENT') return false
-    return true
-  })
+  const filteredTokens = filterStreamTokens(tokens, opts)
 
   const stream = createTokenStream(filteredTokens, opts.contextMode, opts.eventPolicy === 'trace')
   const parseGen = sequenceNode(stream, 0)
@@ -111,21 +82,9 @@ export function parseExpression(
   let error = structured.error
 
   if (hasStructuredPrefix && !success) {
-    const message = `Unexpected trailing tokens starting at ${structuredStall.type} (${JSON.stringify(structuredStall.value)})`
-    error = {
-      message,
-      expected: ['EOF'],
-      found: structuredStall.type,
-      recoverable: false,
-    }
-    observeEvent({
-      type: 'error',
-      rule: 'parseExpression',
-      position: getPosition(stream),
-      data: error,
-      timestamp: performance.now(),
-      depth: 0,
-    })
+    const diag = trailingTokensDiagnostic(stream, structuredStall, 'parseExpression')
+    error = diag.error
+    observeEvent(diag.event)
   } else if (!hasStructuredPrefix) {
     proseFallback = true
     const stop = readStop(stream, structuredStall)

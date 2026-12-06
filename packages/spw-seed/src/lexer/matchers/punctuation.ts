@@ -4,9 +4,9 @@
  * Dot, colon, comma, and comparison operators.
  */
 
-import type { Token, ParseEvent, TokenEventData } from '../../types'
+import type { Token, ParseEvent } from '../../types'
 import type { LexerState } from '../state'
-import { getPosition, advance, peek, peekString } from '../state'
+import { getPosition, advance, peek, peekString, tokenEvent } from '../state'
 
 /**
  * Match dot (.)
@@ -44,14 +44,7 @@ export function* matchColon(
     span: { start, end: getPosition(state) },
   }
 
-  if (state.trace !== false) yield {
-    type: 'token',
-    rule: 'colon',
-    position: start,
-    data: { token } as TokenEventData,
-    timestamp: performance.now(),
-    depth,
-  }
+  if (state.trace !== false) yield tokenEvent('colon', token, depth)
 
   return token
 }
@@ -74,14 +67,7 @@ export function* matchComma(
     span: { start, end: getPosition(state) },
   }
 
-  if (state.trace !== false) yield {
-    type: 'token',
-    rule: 'comma',
-    position: start,
-    data: { token } as TokenEventData,
-    timestamp: performance.now(),
-    depth,
-  }
+  if (state.trace !== false) yield tokenEvent('comma', token, depth)
 
   return token
 }
@@ -105,14 +91,7 @@ export function* matchComparison(
       span: { start, end: getPosition(state) },
       kind: twoChar,
     }
-    if (state.trace !== false) yield {
-      type: 'token',
-      rule: 'comparison',
-      position: start,
-      data: { token } as TokenEventData,
-      timestamp: performance.now(),
-      depth,
-    }
+    if (state.trace !== false) yield tokenEvent('comparison', token, depth)
     return token
   }
 

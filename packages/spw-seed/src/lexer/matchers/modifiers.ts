@@ -7,9 +7,9 @@
  * word (boonberry) or a hyphenated name (bane-frame) it is part of that name.
  */
 
-import type { Token, ParseEvent, TokenEventData, ModifierKind } from '../../types'
+import type { Token, ParseEvent, ModifierKind } from '../../types'
 import type { LexerState } from '../state'
-import { getPosition, advance, peek, peekString } from '../state'
+import { getPosition, advance, peek, peekString, tokenEvent } from '../state'
 
 /**
  * Match Spw modifiers: bone, boon, bane, bonk, honk
@@ -37,14 +37,7 @@ export function* matchModifier(
         span: { start, end: getPosition(state) },
         kind: mod,
       }
-      if (state.trace !== false) yield {
-        type: 'token',
-        rule: 'modifier',
-        position: start,
-        data: { token } as TokenEventData,
-        timestamp: performance.now(),
-        depth,
-      }
+      if (state.trace !== false) yield tokenEvent('modifier', token, depth)
       return token
     }
   }

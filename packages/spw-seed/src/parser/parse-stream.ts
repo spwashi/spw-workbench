@@ -2,9 +2,10 @@ import type { ParseEvent, SeedNode, ParserOptions } from '../types'
 import type { ParseOutput } from './output'
 import { DEFAULT_OPTIONS, retainsParseEvent } from '../types'
 import { classifyTokenGaps, tokenize, resolveLexProfile } from '../lexer'
-import { createTokenStream, current, getPosition, skipWhitespace } from '../combinators'
+import { createTokenStream, current, skipWhitespace } from '../combinators'
 import { seedNode } from '../grammar'
 import { buildParseCompletenessReceipt } from './completeness'
+import { filterStreamTokens, trailingTokensDiagnostic } from './pipeline-helpers'
 
 /**
  * Streaming parser - yields events as they occur
@@ -40,11 +41,7 @@ export function* parseStream(
 
   const tokens = lexStep.value
 
-  const filteredTokens = tokens.filter(token => {
-    if (!opts.includeWhitespace && token.type === 'WHITESPACE') return false
-    if (!opts.includeComments && token.type === 'COMMENT') return false
-    return true
-  })
+  const filteredTokens = filterStreamTokens(tokens, opts)
 
   const stream = createTokenStream(filteredTokens, opts.contextMode, opts.eventPolicy === 'trace')
   const parseGen = seedNode(stream, 0)
@@ -62,25 +59,9 @@ export function* parseStream(
     skipWhitespace(stream)
     if (current(stream).type !== 'EOF') {
       success = false
-      const found = current(stream)
-      outputError = {
-        message: `Unexpected trailing tokens starting at ${found.type} (${JSON.stringify(found.value)})`,
-        expected: ['EOF'],
-        found: found.type,
-        recoverable: false,
-      }
-      const event: ParseEvent = {
-        type: 'error',
-        rule: 'parse',
-        position: getPosition(stream),
-        data: {
-          ...outputError,
-          recoverable: false,
-        },
-        timestamp: performance.now(),
-        depth: 0,
-      }
-      if (observeEvent(event)) yield event
+      const diag = trailingTokensDiagnostic(stream, current(stream), 'parse')
+      outputError = diag.error
+      if (observeEvent(diag.event)) yield diag.event
     }
   }
 
