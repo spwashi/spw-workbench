@@ -220,6 +220,8 @@ export interface PartTable {
   compile(selector: string | PartSelector): CompiledPart[]
   /** The innermost part holding an offset, or null: the part a caret is in. */
   at(offset: number): PartRef | null
+  /** Content hash of the first part matching a key or selector, with 0 parses for containers. */
+  hashOf(selectorOrKey: string): string | null
   /** How many parses the table has paid for so far. */
   readonly parses: number
 }
@@ -594,6 +596,26 @@ export function partTable(source: string, options: PartTableOptions = {}): PartT
       .map((part) => compiled(part, sel.reading))
   }
 
+  const hashOf = (selectorOrKey: string): string | null => {
+    const sel = parsePartSelector(selectorOrKey)
+    if (!sel) return null
+    const exact = containers.find((c) => c.key === sel.path.join('.'))
+    if (exact) return textHash(source.slice(exact.span[0], exact.span[1]))
+    const suffixContainer = containers.find((c) => segmentsEndWith(c.segments, sel.path))
+    if (suffixContainer) return textHash(source.slice(suffixContainer.span[0], suffixContainer.span[1]))
+    const parentPath = sel.path.slice(0, -1)
+    const scope = sel.path.length === 1 ? [root, ...containers] : containers.filter((c) => segmentsEndWith(c.segments, parentPath))
+    const inScope = new Set(scope)
+    mentions ??= indexMentions(source)
+    for (const at of mentions.get(writtenName(sel.path[sel.path.length - 1]!)) ?? []) {
+      const holder = innermost(at)
+      if (!inScope.has(holder)) continue
+      const field = fieldsOf(holder).find((f) => segmentsEndWith(f.segments, sel.path))
+      if (field) return textHash(source.slice(field.span[0], field.span[1]))
+    }
+    return null
+  }
+
   return {
     get parts() {
       openAll([root, ...containers])
@@ -606,6 +628,7 @@ export function partTable(source: string, options: PartTableOptions = {}): PartT
       const found = field ?? (inner === root ? null : inner)
       return found ? refOf(found) : null
     },
+    hashOf,
     get parses() {
       return parses
     },

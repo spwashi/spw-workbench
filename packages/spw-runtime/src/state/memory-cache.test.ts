@@ -112,6 +112,45 @@ describe('memory-policy', () => {
     expect(plan.facetEvictions.some(f => f.key === key)).toBe(true)
   })
 
+  it('keeps the highest-phase facet even if a shallower facet was recorded later', () => {
+    const map = new Map<string, RegisterEntry>()
+    const key = $register`outoforder`
+    map.set(
+      key,
+      entry({
+        key,
+        phases: {
+          current: 'semantic',
+          evictable: true,
+          facets: [
+            { phase: 'semantic', enrichedAt: 't1', memoryWeight: 0.6 },
+            { phase: 'lex', enrichedAt: 't2', memoryWeight: 0.2 },
+            { phase: 'parse', enrichedAt: 't3', memoryWeight: 0.4 },
+          ],
+        },
+      }),
+    )
+
+    const plan = planEviction(map as never, { maxCost: 1, preferFacetEviction: true }, $register`"`)
+    expect(plan.facetEvictions).toEqual([
+      { key, removedPhases: ['lex', 'parse'], keptPhase: 'semantic' },
+    ])
+  })
+
+  it('excludes protected registers from maxCells in planEviction (matching reportMemoryPressure)', () => {
+    const map = new Map<string, RegisterEntry>()
+    map.set($register`"`, entry({ key: $register`"` }))
+    map.set($register`0`, entry({ key: $register`0` }))
+    map.set($register`a`, entry({ key: $register`a` }))
+    map.set($register`b`, entry({ key: $register`b` }))
+
+    // 2 protected + 2 unprotected: maxCells: 2 is NOT over budget.
+    const budget = { maxCost: 1000, maxCells: 2 }
+    expect(reportMemoryPressure(map as never, budget, $register`"`).overBudget).toBe(false)
+    const plan = planEviction(map as never, budget, $register`"`)
+    expect(plan.cellEvictions).toEqual([])
+  })
+
   it('reports pressure ratio', () => {
     const map = new Map<string, RegisterEntry>()
     map.set($register`a`, entry({ key: $register`a` }))

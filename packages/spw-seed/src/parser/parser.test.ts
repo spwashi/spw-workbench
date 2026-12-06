@@ -393,6 +393,11 @@ describe('Parser', () => {
       expect(result.events).toBeDefined()
       expect(result.events.length).toBeGreaterThan(0)
     })
+
+    it('forwards lexer errors in parseExpression', () => {
+      const result = parseExpression('!["unclosed')
+      expect(result.errors.some(e => (e.data as { message?: string }).message === 'Unterminated string literal')).toBe(true)
+    })
   })
 
   describe('Parse Output', () => {

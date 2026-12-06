@@ -24,6 +24,7 @@ export function createStringMatcher(allowedQuotes: string[] = ['"', "'"]) {
     let value = quote
     advance(state)
 
+    let closed = false
     while (!isAtEnd(state)) {
       const char = peek(state)
 
@@ -41,29 +42,32 @@ export function createStringMatcher(allowedQuotes: string[] = ['"', "'"]) {
       if (char === quote) {
         value += char
         advance(state)
+        closed = true
         break
       }
 
       if (char === '\n') {
-        // Unterminated string
-        yield {
-          type: 'error',
-          rule: 'string',
-          position: start,
-          data: {
-            message: 'Unterminated string literal',
-            expected: [quote],
-            found: 'newline',
-            recoverable: true,
-          } as ErrorEventData,
-          timestamp: performance.now(),
-          depth,
-        }
         break
       }
 
       value += char
       advance(state)
+    }
+
+    if (!closed) {
+      yield {
+        type: 'error',
+        rule: 'string',
+        position: start,
+        data: {
+          message: 'Unterminated string literal',
+          expected: [quote],
+          found: isAtEnd(state) ? 'end of input' : 'newline',
+          recoverable: true,
+        } as ErrorEventData,
+        timestamp: performance.now(),
+        depth,
+      }
     }
 
     const token: Token<'STRING'> = {
@@ -188,6 +192,9 @@ export function* matchBoolean(
     if (peekString(state, bool.length) === bool) {
       const nextChar = peek(state, bool.length)
       if (nextChar && /[a-zA-Z0-9_]/.test(nextChar)) continue
+      // A hyphen joining it to more word is part of a name (true-story, false-positive).
+      const afterHyphen = nextChar === '-' ? peek(state, bool.length + 1) : undefined
+      if (afterHyphen && /[a-zA-Z0-9_]/.test(afterHyphen)) continue
 
       advance(state, bool.length)
       const token: Token<'BOOLEAN'> = {

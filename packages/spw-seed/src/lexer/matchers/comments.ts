@@ -37,7 +37,7 @@ export function* matchLineComment(
     kind: 'line',
   }
 
-  yield {
+  if (state.trace !== false) yield {
     type: 'token',
     rule: 'lineComment',
     position: start,
@@ -83,7 +83,7 @@ export function* matchHashLineProse(
     kind: 'hash-prose',
   }
 
-  yield {
+  if (state.trace !== false) yield {
     type: 'token',
     rule: 'hashLineProse',
     position: start,

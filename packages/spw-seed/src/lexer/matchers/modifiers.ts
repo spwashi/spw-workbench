@@ -37,7 +37,7 @@ export function* matchModifier(
         span: { start, end: getPosition(state) },
         kind: mod,
       }
-      yield {
+      if (state.trace !== false) yield {
         type: 'token',
         rule: 'modifier',
         position: start,

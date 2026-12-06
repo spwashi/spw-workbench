@@ -10,6 +10,7 @@
 
 import type {
   Liminality,
+  PhaseFacet,
   RegisterEntry,
   RegisterId,
   RegisterPhase,
@@ -82,18 +83,40 @@ export function liminalityRank(l: Liminality | undefined): number {
   return idx >= 0 ? idx : 0
 }
 
+export function phaseRank(phase: RegisterPhase): number {
+  const idx = PHASE_ORDER.indexOf(phase)
+  return idx >= 0 ? idx : 0
+}
+
+function facetMemoryWeight(facet: Pick<PhaseFacet, 'phase' | 'memoryWeight'>): number {
+  return facet.memoryWeight ?? (phaseRank(facet.phase) + 1) / PHASE_ORDER.length
+}
+
+/** Index of the highest-phase (most expensive) facet, breaking ties toward the latest facet. */
+function highestPhaseFacetIndex(facets: readonly Pick<PhaseFacet, 'phase'>[]): number {
+  let bestIndex = facets.length - 1
+  let bestRank = -1
+  for (let i = 0; i < facets.length; i++) {
+    const rank = phaseRank(facets[i]!.phase)
+    if (rank >= bestRank) {
+      bestRank = rank
+      bestIndex = i
+    }
+  }
+  return bestIndex
+}
+
 /**
  * Rough cost units for a cell — guides pressure, not byte-accurate GC.
  */
 export function estimateCellCost(entry: RegisterEntry): number {
   let cost = 1
   cost += valueMagnitude(entry.value)
-  const facets = entry.meta.phases?.facets?.length ?? 0
-  if (facets > 0) {
-    const weights = entry.meta.phases!.facets.map(
-      f => f.memoryWeight ?? (PHASE_ORDER.indexOf(f.phase) + 1) / PHASE_ORDER.length,
-    )
-    cost += weights.reduce((a, b) => a + b, 0) * 4
+  const facets = entry.meta.phases?.facets
+  if (facets && facets.length > 0) {
+    let facetSum = 0
+    for (const f of facets) facetSum += facetMemoryWeight(f)
+    cost += facetSum * 4
   }
   cost += Math.min(8, (entry.meta.provenance?.length ?? 0) * 0.25)
   cost += (entry.meta.lenses?.length ?? 0) * 0.5
@@ -217,58 +240,57 @@ export function planEviction(
   const preferFacets = budget.preferFacetEviction !== false
   const maxLim = budget.maxEvictLiminality ?? 'visible'
   const maxLimRank = liminalityRank(maxLim)
+  const maxTotalCells = budget.maxCells != null
+    ? budget.maxCells + countProtected(entries, focusKey)
+    : Infinity
 
   const facetEvictions: FacetEviction[] = []
+  const strippedSavings = new Map<RegisterId, number>()
   let projectedCost = 0
   for (const [, entry] of entries) {
     projectedCost += estimateCellCost(entry)
   }
   let projectedCells = entries.size
 
-  // Clone costs mentally: after facet strip, cost drops
-  if (preferFacets) {
+  // Strip cheaper/earlier facets first when cost exceeds budget, keeping the highest-phase facet.
+  if (preferFacets && projectedCost > budget.maxCost) {
     for (const [key, entry] of entries) {
       const phases = entry.meta.phases
       if (!phases?.evictable || phases.facets.length <= 1) continue
-      if (projectedCost <= budget.maxCost && (budget.maxCells == null || projectedCells <= budget.maxCells)) {
-        break
-      }
-      const removed = phases.facets.slice(0, -1).map(f => f.phase)
-      const kept = phases.facets[phases.facets.length - 1]!
+      if (projectedCost <= budget.maxCost) break
+      const keepIdx = highestPhaseFacetIndex(phases.facets)
+      const kept = phases.facets[keepIdx]!
+      const removedFacets = phases.facets.filter((_, i) => i !== keepIdx)
+      const limMultiplier = 1 + liminalityRank(entry.meta.liminality) * 0.15
+      const savedCost = removedFacets.reduce((acc, f) => acc + facetMemoryWeight(f), 0) * 4 * limMultiplier
       facetEvictions.push({
         key,
-        removedPhases: removed,
+        removedPhases: removedFacets.map(f => f.phase),
         keptPhase: kept.phase,
       })
-      // Approximate cost reduction
-      projectedCost -= removed.length * 2
+      strippedSavings.set(key, savedCost)
+      projectedCost -= savedCost
     }
   }
 
   const cellEvictions: CellEviction[] = []
-  if (
-    projectedCost > budget.maxCost ||
-    (budget.maxCells != null && projectedCells > budget.maxCells)
-  ) {
+  if (projectedCost > budget.maxCost || projectedCells > maxTotalCells) {
     const scored = scoreCells(entries, focusKey, nowMs)
       .filter(s => !s.protected && liminalityRank(s.liminality) <= maxLimRank)
       .sort((a, b) => b.score - a.score || b.cost - a.cost)
 
     for (const s of scored) {
-      if (
-        projectedCost <= budget.maxCost &&
-        (budget.maxCells == null || projectedCells <= budget.maxCells)
-      ) {
+      if (projectedCost <= budget.maxCost && projectedCells <= maxTotalCells) {
         break
       }
-      // Skip if already facet-only target? still may need full drop
+      const effectiveCost = Math.max(0, s.cost - (strippedSavings.get(s.key) ?? 0))
       cellEvictions.push({
         key: s.key,
-        cost: s.cost,
+        cost: effectiveCost,
         score: s.score,
         liminality: s.liminality,
       })
-      projectedCost -= s.cost
+      projectedCost -= effectiveCost
       projectedCells -= 1
     }
   }
@@ -281,7 +303,7 @@ export function planEviction(
   }
 }
 
-/** Apply facet eviction to a phase envelope → keep latest facet only. */
+/** Apply facet eviction to a phase envelope → keep highest-phase (most expensive) facet only. */
 export function stripEarlyFacets<T extends { phases?: { current: RegisterPhase; facets: Array<{ phase: RegisterPhase; enrichedAt: string; source?: string; data?: Record<string, unknown>; memoryWeight?: number }>; lineage?: RegisterId[]; evictable?: boolean } }>(
   meta: T,
 ): { removed: RegisterPhase[]; meta: T } {
@@ -289,8 +311,9 @@ export function stripEarlyFacets<T extends { phases?: { current: RegisterPhase; 
   if (!phases || !phases.evictable || phases.facets.length <= 1) {
     return { removed: [], meta }
   }
-  const removed = phases.facets.slice(0, -1).map(f => f.phase)
-  const kept = phases.facets[phases.facets.length - 1]!
+  const keepIdx = highestPhaseFacetIndex(phases.facets)
+  const kept = phases.facets[keepIdx]!
+  const removed = phases.facets.filter((_, i) => i !== keepIdx).map(f => f.phase)
   return {
     removed,
     meta: {
@@ -298,7 +321,7 @@ export function stripEarlyFacets<T extends { phases?: { current: RegisterPhase; 
       phases: {
         ...phases,
         current: kept.phase,
-        facets: [{ ...kept }],
+        facets: [{ ...kept, data: kept.data ? { ...kept.data } : undefined }],
       },
     },
   }

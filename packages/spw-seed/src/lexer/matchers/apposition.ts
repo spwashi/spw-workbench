@@ -98,7 +98,7 @@ export function* matchApposition(
     kind: appositionParts(value).name ? 'named' : 'anonymous',
   }
 
-  yield {
+  if (state.trace !== false) yield {
     type: 'token',
     rule: 'apposition',
     position: start,

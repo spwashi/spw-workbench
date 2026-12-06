@@ -54,7 +54,7 @@ export function* matchPhrase(
         span: { start, end: getPosition(state) },
     }
 
-    yield {
+    if (state.trace !== false) yield {
         type: 'token',
         rule: 'phrase',
         position: start,

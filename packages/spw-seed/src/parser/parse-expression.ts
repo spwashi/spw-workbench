@@ -7,7 +7,7 @@ import type {
 } from '../types'
 import type { ParseOutput } from './output'
 import { DEFAULT_OPTIONS, retainsParseEvent } from '../types'
-import { lex, resolveLexProfile } from '../lexer'
+import { classifyTokenGaps, resolveLexProfile, tokenize } from '../lexer'
 import { createTokenStream, current, describeStop, getPosition, readStop, skipWhitespace } from '../combinators'
 import {
   applyDialectPreprocess,
@@ -75,9 +75,14 @@ export function parseExpression(
   }
 
   const lexProfile = resolveLexProfile(opts.lexProfile)
-  const lexed = lex(preparedInput, { profile: lexProfile, eventPolicy: 'none' })
-  const { tokens, gaps } = lexed
-  generatedEvents += lexed.eventCounts.generated
+  const lexGen = tokenize(preparedInput, 0, { profile: lexProfile, eventPolicy: opts.eventPolicy })
+  let lexStep = lexGen.next()
+  while (!lexStep.done) {
+    observeEvent(lexStep.value)
+    lexStep = lexGen.next()
+  }
+  const tokens = lexStep.value
+  const gaps = classifyTokenGaps(preparedInput, tokens)
 
   const filteredTokens = tokens.filter(token => {
     if (!opts.includeWhitespace && token.type === 'WHITESPACE') return false

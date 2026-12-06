@@ -101,13 +101,22 @@ export function getPosition(stream: TokenStream): Position {
   return current(stream).span.start
 }
 
-const CLOSERS: Record<string, string> = { '}': '{', ']': '[', ')': '(' }
+const OPEN_TYPES = new Set(['CONTAINER_OPEN', 'CAPSULE_OPEN', 'STREAM_OPEN', 'NRANGE_OPEN'])
+const CLOSE_TYPES = new Set(['CONTAINER_CLOSE', 'CAPSULE_CLOSE', 'STREAM_CLOSE', 'NRANGE_CLOSE'])
+const CLOSERS: Record<string, string> = {
+  '}': '{',
+  ']': '[',
+  ')': '(',
+  '>': '<',
+  '>>': '<<',
+  '))': '((',
+}
 
 function innermostUnclosed(tokens: readonly Token[]): Token | undefined {
   const open: Token[] = []
   for (const token of tokens) {
-    if (token.type === 'CONTAINER_OPEN') open.push(token)
-    else if (token.type === 'CONTAINER_CLOSE' && open.at(-1)?.value === CLOSERS[token.value]) open.pop()
+    if (OPEN_TYPES.has(token.type)) open.push(token)
+    else if (CLOSE_TYPES.has(token.type) && open.at(-1)?.value === CLOSERS[token.value]) open.pop()
   }
   return open.at(-1)
 }

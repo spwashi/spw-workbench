@@ -8,10 +8,23 @@ export type {
   RuntimePacket,
   RuntimeValue,
   ScopeFrame,
+  RegisterPhase,
+  RegisterPhaseAlias,
+  RegisterPhaseInput,
+  Liminality,
+  PhaseFacet,
+  PhaseEnvelope,
+  RegisterAddress,
   RegisterMeta,
   RegisterEntry,
   RegisterSnapshot,
   RegisterWriteOptions,
+} from './state/types'
+
+export {
+  PHASE_ORDER,
+  LIMINALITY_ORDER,
+  normalizeRegisterPhase,
 } from './state/types'
 
 export {
@@ -43,6 +56,8 @@ export {
   estimateCellCost,
   evictionScore,
   isProtectedKey,
+  liminalityRank,
+  phaseRank,
   planEviction,
   reportMemoryPressure,
   stripEarlyFacets,
@@ -53,6 +68,18 @@ export {
   type CellEviction,
   type ScoredCell,
 } from './state/memory-policy'
+
+export {
+  PART_LENS,
+  rememberParts,
+  staleParts,
+  partHashInBank,
+  rememberedPartKeys,
+  readRememberedPart,
+  type RememberPartsOptions,
+  type StalePartEntry,
+  type RememberedPartView,
+} from './state/part-memory'
 
 export {
   bridgeRegisterLiminality,

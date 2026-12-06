@@ -409,4 +409,51 @@ describe('Lexer', () => {
       expect(filtered[0].value).toBe('foo.bar')
     })
   })
+
+  describe('Refinements', () => {
+    it('stops a particle name where a glued arrow starts (#>a->b)', () => {
+      const { tokens } = lex('#>a->b')
+      const sig = tokens.filter(t => t.type !== 'WHITESPACE' && t.type !== 'EOF')
+      expect(sig.map(t => [t.type, t.value])).toEqual([
+        ['PARTICLE', '#>a'],
+        ['CONNECTOR', '->'],
+        ['IDENTIFIER', 'b'],
+      ])
+    })
+
+    it('keeps hyphenated boolean words as identifiers (true-story, false-positive)', () => {
+      for (const word of ['true-story', 'false-positive']) {
+        const { tokens, events } = lex(word)
+        const sig = tokens.filter(t => t.type !== 'WHITESPACE' && t.type !== 'EOF')
+        expect(sig.map(t => [t.type, t.value])).toEqual([['IDENTIFIER', word]])
+        expect(events).toEqual([])
+      }
+    })
+
+    it('reports unterminated string literals at EOF as well as newline', () => {
+      const eof = lex('"unclosed')
+      expect(eof.events.some(e => e.type === 'error' && (e.data as { message?: string }).message === 'Unterminated string literal')).toBe(true)
+      const nl = lex('"unclosed\nnext')
+      expect(nl.events.some(e => e.type === 'error' && (e.data as { message?: string }).message === 'Unterminated string literal')).toBe(true)
+    })
+
+    it('handles bare ~# at EOF without emitting an undefined-character error', () => {
+      const res = lex('~#')
+      const errors = res.events.filter(e => e.type === 'error')
+      expect(errors).toHaveLength(1)
+      expect((errors[0]!.data as { message?: string }).message).toBe('Expected identifier after ~#')
+      expect(res.tokens.some(t => t.type === 'ANNOTATION' && t.value === '~#')).toBe(true)
+    })
+
+    it('skips per-token trace events across comments, connectors, modifiers, phrases, spreads, arrows and appositions when trace is off', () => {
+      const sample = '// note\n# title\nboon a -> b => c ... `phrase` ~#(gloss)'
+      const diag = lex(sample, { eventPolicy: 'diagnostics' })
+      const traced = lex(sample, { eventPolicy: 'trace' })
+      // Only tokenize enter + exit events generated when trace is off.
+      expect(diag.eventCounts.generated).toBe(2)
+      expect(diag.events).toEqual([])
+      expect(traced.eventCounts.generated).toBeGreaterThan(10)
+      expect(diag.tokens).toEqual(traced.tokens)
+    })
+  })
 })

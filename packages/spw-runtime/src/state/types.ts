@@ -212,6 +212,14 @@ export interface RegisterWriteOptions {
   semanticFrames?: Record<string, unknown>
   /** Phase annotation for this write */
   phase?: RegisterPhaseInput
+  /** Optional per-phase payload stored on the created PhaseFacet */
+  facetData?: Record<string, unknown>
+  /** Mark phase envelope as facet-evictable under budget pressure */
+  evictable?: boolean
+  /** Lenses to attach and index for this register cell */
+  lenses?: string[]
+  /** Optional liminality level for this register cell */
+  liminality?: Liminality
 }
 
 export interface RegisterSnapshot {

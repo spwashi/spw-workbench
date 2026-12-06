@@ -207,6 +207,18 @@ describe('partial compilation', () => {
     expect(table.compile('B.)')[0]!.scene.beside).toEqual(['A'])
   })
 
+  it('hashes a container part with zero parses via hashOf, matching body.hash', () => {
+    const table = partTable(SURFACE)
+    const hash = table.hashOf('spw_quest')
+    expect(table.parses).toBe(0)
+    expect(hash).toBe(table.hashOf('hosts.spw_quest'))
+    expect(hash).toBe(table.hashOf('spw_quest.}'))
+    expect(table.parses).toBe(0)
+    expect(hash).toBe(table.compile('spw_quest.}')[0]!.hash)
+    expect(table.hashOf('missing')).toBeNull()
+    expect(table.hashOf('hosts.spw_quest.mark')).toBe(table.compile('hosts.spw_quest.mark.}')[0]!.hash)
+  })
+
   it('names a facet by its key and finds the part a caret is in', () => {
     const table = partTable(SURFACE)
     expect(table.at(SURFACE.indexOf('mark'))?.key).toBe('hosts.spw_quest.mark')

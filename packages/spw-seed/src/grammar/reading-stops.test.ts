@@ -139,6 +139,18 @@ describe('a fallback says where the read stopped', () => {
     expect((stopWarning(source).data as { message: string }).message).toContain('still open')
   })
 
+  it.each([
+    ['<open_capsule', '<'],
+    ['<< open_stream ; a', '<<'],
+    ['(( open_nrange', '(('],
+  ] as const)('names an unclosed extended bound %j at EOF', (source, opener) => {
+    const { completeness } = prose(source)
+    expect(completeness.proseFallback).toBe(true)
+    expect(completeness.stop!.found).toBe('EOF')
+    expect(completeness.stop!.unclosed).toMatchObject({ value: opener, position: { line: 1, column: 1 } })
+    expect((stopWarning(source).data as { message: string }).message).toContain('still open')
+  })
+
   it('puts the stop on the receipt, and only on a fallback (signed and unit numbers now parse cleanly)', () => {
     expect(prose('%x[\u00B14]\n').completeness.stop).toMatchObject({ found: 'TEXT', value: '\u00B1' })
     expect(prose('%x[-4]\n').completeness.stop).toBeUndefined()

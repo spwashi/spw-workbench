@@ -4,6 +4,7 @@ import type {
   PhaseFacet,
   PhaseEnvelope,
   Liminality,
+  RegisterAddress,
   RegisterEntry,
   RegisterId,
   RegisterMeta,
@@ -19,6 +20,7 @@ import { LIMINALITY_ORDER, PHASE_ORDER, normalizeRegisterPhase } from './types'
 import { cloneRuntimeValue, isRuntimeRecord, mergeRuntimeValues, nowIso, runtimeMagnitude } from './runtime-value'
 import { $register } from '@spwashi/spw-seed'
 import {
+  isProtectedKey,
   planEviction,
   reportMemoryPressure,
   stripEarlyFacets,
@@ -44,11 +46,48 @@ function cloneValence(valence: RuntimeValence[] | undefined): RuntimeValence[] {
   return valence ? [...valence] : []
 }
 
+function cloneRecord(
+  record: Record<string, unknown> | undefined,
+): Record<string, unknown> | undefined {
+  if (!record) return undefined
+  const cloned: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(record)) {
+    cloned[key] = cloneUnknown(value)
+  }
+  return cloned
+}
+
+function cloneUnknown(value: unknown): unknown {
+  if (value === null || value === undefined || typeof value !== 'object') return value
+  if (Array.isArray(value)) return value.map(cloneUnknown)
+  const out: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    out[k] = cloneUnknown(v)
+  }
+  return out
+}
+
 function cloneSemanticFrames(
   frames: Record<string, unknown> | undefined,
 ): Record<string, unknown> | undefined {
-  if (!frames) return undefined
-  return { ...frames }
+  return cloneRecord(frames)
+}
+
+function clonePhaseEnvelope(phases: PhaseEnvelope | undefined): PhaseEnvelope | undefined {
+  if (!phases) return undefined
+  return {
+    ...phases,
+    facets: phases.facets.map(f => ({
+      ...f,
+      ...(f.data ? { data: cloneRecord(f.data) } : {}),
+    })),
+    lineage: phases.lineage ? [...phases.lineage] : undefined,
+  }
+}
+
+function cloneAddress(address: RegisterAddress | undefined): RegisterAddress | undefined {
+  if (!address) return undefined
+  return { ...address }
 }
 
 export class RegisterBank {
@@ -73,6 +112,69 @@ export class RegisterBank {
     for (const [key, value] of Object.entries(initial)) {
       this.set($register`${key}`, value, { source: 'init', force: true })
     }
+  }
+
+  /** Reconstruct a RegisterBank from a previously serialized snapshot. */
+  static fromSnapshot(snapshot: RegisterSnapshot, substrate?: Substrate): RegisterBank {
+    const bank = new RegisterBank({}, substrate)
+    bank.restore(snapshot)
+    return bank
+  }
+
+  /** Replace this bank's state with a lossless copy of `snapshot`. */
+  restore(snapshot: RegisterSnapshot): void {
+    this.entries.clear()
+    this.lensIndex.clear()
+    this.writeTimestamps.clear()
+    this.couplingEdges.clear()
+
+    for (const [rawKey, entry] of Object.entries(snapshot.entries)) {
+      const key = rawKey as RegisterId
+      const lenses = [...(entry.meta.lenses ?? [])]
+      const restored: RegisterEntry = {
+        key,
+        value: cloneRuntimeValue(entry.value),
+        meta: {
+          ...entry.meta,
+          key,
+          descriptor: { ...entry.meta.descriptor },
+          provenance: [...(entry.meta.provenance ?? [])],
+          lenses,
+          valence: cloneValence(entry.meta.valence),
+          semanticFrames: cloneSemanticFrames(entry.meta.semanticFrames),
+          phases: clonePhaseEnvelope(entry.meta.phases),
+          address: cloneAddress(entry.meta.address),
+        },
+      }
+      this.entries.set(key, restored)
+      for (const lens of lenses) this.addLensIndex(lens, key)
+    }
+
+    for (const [lens, keys] of Object.entries(snapshot.lensIndex ?? {})) {
+      for (const key of keys) {
+        if (!this.entries.has(key)) continue
+        this.addLensIndex(lens, key)
+        const entry = this.entries.get(key)!
+        entry.meta.lenses = this.pushLens(entry.meta.lenses, lens)
+      }
+    }
+
+    for (const [rawKey, peers] of Object.entries(snapshot.couplingEdges ?? {})) {
+      const key = rawKey as RegisterId
+      if (!this.entries.has(key)) continue
+      for (const peer of peers) {
+        if (!this.entries.has(peer)) continue
+        if (!this.couplingEdges.has(key)) this.couplingEdges.set(key, new Set())
+        if (!this.couplingEdges.has(peer)) this.couplingEdges.set(peer, new Set())
+        this.couplingEdges.get(key)!.add(peer)
+        this.couplingEdges.get(peer)!.add(key)
+      }
+    }
+
+    this.focusKey = snapshot.focusKey || $register`"`
+    this.ensureEntry(this.focusKey)
+    this.ensureEntry($register`"`)
+    this.refreshCouplingDensities()
   }
 
   // ── Memory budget / pressure ───────────────────────────────
@@ -201,10 +303,9 @@ export class RegisterBank {
 
   /** Remove a cell and its coupling/lens indexes. Protected keys refuse. */
   deleteCell(key: RegisterId): boolean {
-    if (key === this.focusKey || key === $register`"` || HISTORY_KEYS.includes(key as typeof HISTORY_KEYS[number])) {
+    if (isProtectedKey(key, this.focusKey)) {
       return false
     }
-    if (key === $register`@` || key.startsWith('mark:')) return false
     const entry = this.entries.get(key)
     if (!entry) return false
 
@@ -301,25 +402,35 @@ export class RegisterBank {
       registerRole: options.registerRole,
       valence: cloneValence(options.valence),
       semanticFrames,
+      liminality: options.liminality ?? entry.meta.liminality,
       provenance: this.pushProvenance(entry.meta.provenance, options.source ?? 'set'),
+    }
+
+    if (options.lenses) {
+      for (const lens of options.lenses) {
+        entry.meta.lenses = this.pushLens(entry.meta.lenses, lens)
+        this.addLensIndex(lens, key)
+      }
     }
 
     // Track write timestamp for frequency computation
     this.recordWriteTimestamp(key)
 
-    // Phase enrichment — additive, in-place on existing cells
+    // Phase enrichment — additive, monotonic in-place on existing cells
     if (normalizedPhase) {
       entry.meta.phases = this.advancePhase(
         entry.meta.phases,
         normalizedPhase,
         options.source ?? 'set',
+        options.facetData,
+        options.evictable,
       )
 
       entry.meta.address = {
         ...(entry.meta.address ?? { key }),
         key,
         operator: options.operator,
-        phase: normalizedPhase,
+        phase: entry.meta.phases.current,
       }
 
       this.substrate?.emit({
@@ -334,6 +445,8 @@ export class RegisterBank {
         semanticFrames: cloneSemanticFrames(entry.meta.semanticFrames),
         at: eventAt,
       })
+    } else if (options.evictable !== undefined && entry.meta.phases) {
+      entry.meta.phases = { ...entry.meta.phases, evictable: options.evictable }
     }
 
     // Substrate emission — event-driven processing
@@ -356,8 +469,15 @@ export class RegisterBank {
   /**
    * Enrich a register cell's phase without changing its value.
    * Useful for progressive enrichment (e.g., lex → parse → semantic).
+   * Monotonic: a shallower phase records its facet but never lowers `phases.current`.
    */
-  enrichPhase(key: RegisterId, phase: RegisterPhaseInput, source?: string): boolean {
+  enrichPhase(
+    key: RegisterId,
+    phase: RegisterPhaseInput,
+    source?: string,
+    data?: Record<string, unknown>,
+    evictable?: boolean,
+  ): boolean {
     const entry = this.entries.get(key)
     if (!entry) return false
     const normalizedPhase = normalizeRegisterPhase(phase)
@@ -367,11 +487,13 @@ export class RegisterBank {
       entry.meta.phases,
       normalizedPhase,
       source ?? `enrich:${normalizedPhase}`,
+      data,
+      evictable,
     )
     entry.meta.address = {
       ...(entry.meta.address ?? { key }),
       key,
-      phase: normalizedPhase,
+      phase: entry.meta.phases.current,
     }
     entry.meta.lastUsedAt = eventAt
 
@@ -509,6 +631,8 @@ export class RegisterBank {
       lenses: [...entry.meta.lenses],
       valence: cloneValence(entry.meta.valence),
       semanticFrames: cloneSemanticFrames(entry.meta.semanticFrames),
+      phases: clonePhaseEnvelope(entry.meta.phases),
+      address: cloneAddress(entry.meta.address),
     }
   }
 
@@ -648,13 +772,8 @@ export class RegisterBank {
           lenses: [...entry.meta.lenses],
           valence: cloneValence(entry.meta.valence),
           semanticFrames: cloneSemanticFrames(entry.meta.semanticFrames),
-          phases: entry.meta.phases
-            ? {
-              ...entry.meta.phases,
-              facets: entry.meta.phases.facets.map(f => ({ ...f })),
-              lineage: entry.meta.phases.lineage ? [...entry.meta.phases.lineage] : undefined,
-            }
-            : undefined,
+          phases: clonePhaseEnvelope(entry.meta.phases),
+          address: cloneAddress(entry.meta.address),
         },
       }
     }
@@ -742,19 +861,22 @@ export class RegisterBank {
   }
 
   /**
-   * Advance (or create) a phase envelope — in-place, additive.
-   * If the cell is already at the target phase, the facet is still recorded.
+   * Advance (or create) a phase envelope — in-place, additive, monotonic.
+   * A shallower phase records its facet but never lowers `current`.
    */
   private advancePhase(
     existing: PhaseEnvelope | undefined,
     phase: RegisterPhase,
     source: string,
+    data?: Record<string, unknown>,
+    evictable?: boolean,
   ): PhaseEnvelope {
     const phaseIndex = PHASE_ORDER.indexOf(phase)
     const facet: PhaseFacet = {
       phase,
       enrichedAt: nowIso(),
       source,
+      ...(data ? { data: cloneRecord(data) } : {}),
       /** @spw:axis[representation=semantic] - Phase weight for cost model. */
       memoryWeight: phaseIndex >= 0 ? (phaseIndex + 1) / PHASE_ORDER.length : 0.5,
     }
@@ -763,14 +885,18 @@ export class RegisterBank {
       return {
         current: phase,
         facets: [facet],
+        ...(evictable !== undefined ? { evictable } : {}),
       }
     }
 
+    const prevIndex = PHASE_ORDER.indexOf(existing.current)
+    const current = prevIndex > phaseIndex ? existing.current : phase
+
     return {
-      current: phase,
+      current,
       facets: [...existing.facets, facet],
       lineage: existing.lineage,
-      evictable: existing.evictable,
+      evictable: evictable ?? existing.evictable,
     }
   }
 

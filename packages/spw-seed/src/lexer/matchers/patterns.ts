@@ -27,7 +27,7 @@ export function* matchSpread(
                 span: { start, end: getPosition(state) },
             }
 
-            yield {
+            if (state.trace !== false) yield {
                 type: 'token',
                 rule: 'spread',
                 position: start,
@@ -60,7 +60,7 @@ export function* matchArrow(
             span: { start, end: getPosition(state) },
         }
 
-        yield {
+        if (state.trace !== false) yield {
             type: 'token',
             rule: 'arrow',
             position: start,

@@ -36,7 +36,7 @@ export function* matchParticle(
   let value = `#${aim}`
   advance(state, 2)
 
-  while (!isAtEnd(state) && /[a-zA-Z0-9_-]/.test(peek(state))) {
+  while (!isAtEnd(state) && /[a-zA-Z0-9_-]/.test(peek(state)) && !(peek(state) === '-' && peek(state, 1) === '>')) {
     value += peek(state)
     advance(state)
   }

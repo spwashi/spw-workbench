@@ -104,6 +104,59 @@ describe('RegisterBank', () => {
       entry.meta.phases!.facets.push({ phase: 'semantic', enrichedAt: 'fake' })
       expect(bank.materialize(reg)?.phases?.facets).toHaveLength(2)
     })
+
+    it('never lowers a cell phase on shallower enrichPhase or set writes', () => {
+      const bank = new RegisterBank()
+      const reg = $register`mono`
+      bank.set(reg, 'body', { source: 'body', phase: 'semantic', facetData: { hash: 'abc' }, evictable: true })
+      expect(bank.phaseOf(reg)).toBe('semantic')
+
+      bank.enrichPhase(reg, 'lex', 'rescan', { line: 1 })
+      expect(bank.phaseOf(reg)).toBe('semantic')
+      expect(bank.materialize(reg)?.address?.phase).toBe('semantic')
+
+      bank.set(reg, 'body', { source: 'reopen', phase: 'parse' })
+      expect(bank.phaseOf(reg)).toBe('semantic')
+      expect(bank.materialize(reg)?.phases?.facets.map(f => f.phase)).toEqual(['semantic', 'lex', 'parse'])
+    })
+
+    it('materialize clones phases and address immutably', () => {
+      const bank = new RegisterBank()
+      const reg = $register`cloned`
+      bank.set(reg, 'v', { source: 'test', phase: 'lex', facetData: { tag: 'a' } })
+
+      const meta = bank.materialize(reg)!
+      meta.phases!.facets[0]!.data!.tag = 'mutated'
+      meta.phases!.facets.push({ phase: 'pragmatic', enrichedAt: 'fake' })
+      meta.address!.phase = 'pragmatic'
+
+      const fresh = bank.materialize(reg)!
+      expect(fresh.phases?.facets).toHaveLength(1)
+      expect(fresh.phases?.facets[0]?.data?.tag).toBe('a')
+      expect(fresh.address?.phase).toBe('lex')
+    })
+
+    it('restores a RegisterBank losslessly from a snapshot', () => {
+      const bank = new RegisterBank()
+      const a = $register`alpha`
+      const b = $register`beta`
+      bank.set(a, { n: 1 }, { source: 'init', phase: 'semantic', lenses: ['part'], facetData: { hash: 'h1' }, evictable: true })
+      bank.set(b, { n: 2 }, { source: 'init', phase: 'parse', lenses: ['part'] })
+      bank.promote(a)
+      bank.couple(a, b)
+      bank.focus(a)
+
+      const snap = bank.snapshot()
+      const restored = RegisterBank.fromSnapshot(snap)
+
+      expect(restored.getFocusKey()).toBe(a)
+      expect(restored.get(a)).toEqual({ n: 1 })
+      expect(restored.phaseOf(a)).toBe('semantic')
+      expect(restored.keysForLens('part')).toEqual([a, b])
+      expect(restored.coupledKeys(a)).toEqual([b])
+      expect(restored.materialize(a)?.liminality).toBe('liminal')
+      expect(restored.materialize(a)?.phases?.facets[0]?.data).toEqual({ hash: 'h1' })
+    })
   })
 
   describe('acoustic fields', () => {

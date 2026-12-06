@@ -122,6 +122,7 @@ export function* tokenize(
       }
     }
 
+    if (isAtEnd(state)) return
     const pos = getPosition(state)
     const char = state.input[state.offset]
 

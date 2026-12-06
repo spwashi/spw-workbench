@@ -99,7 +99,8 @@ export function* matchAnnotation(
   let value = '~#'
   advance(state, 2)
 
-  // Must be followed by identifier
+  // Must be followed by identifier; emit error and return recovery token so
+  // lexOne() does not continue scanning at EOF or swallow the consumed `~#`.
   if (!/[a-zA-Z_]/.test(peek(state))) {
     yield {
       type: 'error',
@@ -114,7 +115,20 @@ export function* matchAnnotation(
       timestamp: performance.now(),
       depth,
     }
-    return null
+    const token: Token<'ANNOTATION'> = {
+      type: 'ANNOTATION',
+      value,
+      span: { start, end: getPosition(state) },
+    }
+    if (state.trace !== false) yield {
+      type: 'token',
+      rule: 'annotation',
+      position: start,
+      data: { token } as TokenEventData,
+      timestamp: performance.now(),
+      depth,
+    }
+    return token
   }
 
   while (!isAtEnd(state) && /[a-zA-Z0-9_-]/.test(peek(state)) && !(peek(state) === '-' && peek(state, 1) === '>')) {

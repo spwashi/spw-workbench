@@ -41,7 +41,7 @@ export function createConnectorMatcher(
         span: { start, end: getPosition(state) },
         kind: connectorMap[tokenValue],
       }
-      yield {
+      if (state.trace !== false) yield {
         type: 'token',
         rule: 'connector',
         position: start,
