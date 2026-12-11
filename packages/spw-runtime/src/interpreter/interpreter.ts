@@ -360,11 +360,12 @@ function evaluate(node: ONFNode, context: EvalContext): RuntimeValue {
   }
 }
 
-export function interpretSeed(
+/** Prepare the ONF once so the pipeline can expose it before evaluation. */
+export function prepareSeedInterpretation(
   ast: SeedNode,
   options: RuntimeInterpreterOptions = {},
   registers = new RegisterBank()
-): RuntimeInterpretation {
+) {
   const tracePolicy = resolveRuntimeTracePolicy(options)
   const context: EvalContext = {
     registers,
@@ -376,21 +377,34 @@ export function interpretSeed(
   recordRuntimeTrace(context, 'normalize', 'stage', 'normalize seed AST into ONF')
   const onf = normalizeToONF(ast)
 
-  recordRuntimeTrace(context, 'interpret', 'stage', 'run ONF interpreter')
-  const projection = projectONFForValue(onf)
-  const value = evaluate(projection.node, context)
-
   return {
-    ast,
     onf,
-    ...(projection.receipt.omissions.length ? { valueProjection: projection.receipt } : {}),
-    value,
-    registers: registers.snapshot(),
-    traces: context.traces,
-    tracePolicy,
-    traceCounts: {
-      generated: context.generatedTraces,
-      retained: context.traces.length,
+    interpret(): RuntimeInterpretation {
+      recordRuntimeTrace(context, 'interpret', 'stage', 'run ONF interpreter')
+      const projection = projectONFForValue(onf)
+      const value = evaluate(projection.node, context)
+
+      return {
+        ast,
+        onf,
+        ...(projection.receipt.omissions.length ? { valueProjection: projection.receipt } : {}),
+        value,
+        registers: registers.snapshot(),
+        traces: context.traces,
+        tracePolicy,
+        traceCounts: {
+          generated: context.generatedTraces,
+          retained: context.traces.length,
+        },
+      }
     },
   }
+}
+
+export function interpretSeed(
+  ast: SeedNode,
+  options: RuntimeInterpreterOptions = {},
+  registers = new RegisterBank()
+): RuntimeInterpretation {
+  return prepareSeedInterpretation(ast, options, registers).interpret()
 }

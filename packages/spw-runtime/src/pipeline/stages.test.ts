@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { collectPrecipitates, precipitateToSpw, projectionToSpw } from './stages'
+import { collectPrecipitates, precipitateToSpw, projectionToSpw, runSpwStepped } from './stages'
+import { RegisterBank } from '../state/register-bank'
+import { Substrate } from './substrate'
 
 describe('runSpwStepped', () => {
   it('yields precipitates for each stage', () => {
@@ -23,6 +25,36 @@ describe('runSpwStepped', () => {
     expect(result.success).toBe(true)
     expect(precipitates).toHaveLength(4)
     expect(precipitates.map(p => p.stage)).toEqual(['desugar', 'parse', 'normalize', 'interpret'])
+  })
+
+  it('interprets the same ONF object that normalization exposed', () => {
+    const { precipitates, result } = collectPrecipitates('pantry{rice, oats, ~jar{flour, sugar}, *seed}', {
+      runtimeTracePolicy: 'stages',
+    })
+    const normalized = precipitates.find(product => product.stage === 'normalize')
+    const interpreted = precipitates.find(product => product.stage === 'interpret')
+
+    if (!result.success || !normalized || !interpreted) throw new Error('Expected all runtime stages')
+    expect(interpreted.input).toBe(normalized.output)
+    expect(result.runtime.onf).toBe(normalized.output)
+    expect(result.runtime.traces.map(trace => trace.stage)).toEqual(['normalize', 'interpret'])
+  })
+
+  it('restores the register attachment when inspection stops before evaluation', () => {
+    const original = new Substrate('original')
+    const trial = new Substrate('trial')
+    const registers = new RegisterBank({}, original)
+    const visited: string[] = []
+
+    for (const stage of runSpwStepped('*boon{"hello"}', { registers, substrate: trial })) {
+      visited.push(stage.stage)
+      if (stage.stage === 'normalize') break
+    }
+
+    expect(visited).toEqual(['desugar', 'parse', 'normalize'])
+    expect(registers.attachedSubstrate()).toBe(original)
+    expect(trial.peek()).toEqual([])
+    expect(original.peek()).toEqual([])
   })
 
   it('returns telemetry alongside the final result', () => {

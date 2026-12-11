@@ -17,8 +17,8 @@
 import type { SeedNode, ONFNode, ParseOutput } from '@spwashi/spw-seed'
 import type { RegisterSnapshot, RuntimeValue } from '../state/types'
 import type { RuntimeInterpretation } from '../interpreter/types'
-import { parse, desugar, normalizeToONF } from '@spwashi/spw-seed'
-import { interpretSeed } from '../interpreter/interpreter'
+import { parse, desugar } from '@spwashi/spw-seed'
+import { prepareSeedInterpretation } from '../interpreter/interpreter'
 import { RegisterBank } from '../state/register-bank'
 import { detectResonances } from './resonance'
 import { Substrate } from './substrate'
@@ -211,6 +211,8 @@ function summarizeInterpret(runtime: RuntimeInterpretation): string {
 
 /**
  * Stage-stepping pipeline. Yields a Precipitate after each transformation pass.
+ * Stage products are borrowed for inspection. Treat the ONF as read-only:
+ * continuing the iterator evaluates that same object.
  *
  * Usage:
  *   for (const precipitate of runSpwStepped(source)) {
@@ -224,96 +226,94 @@ export function* runSpwStepped(
     const shouldDesugar = options.desugar ?? true
     const { registers, substrate, eventStartIndex, restore } = prepareRuntimeDependencies(options)
 
-    // ── Stage 1: Desugar ────────────────────────────────────────
-    const desugared = shouldDesugar ? desugar(source) : source
+    try {
+        // ── Stage 1: Desugar ────────────────────────────────────────
+        const desugared = shouldDesugar ? desugar(source) : source
 
-    yield {
-        stage: 'desugar',
-        at: nowIso(),
-        input: source,
-        output: desugared,
-        delta: summarizeDesugar(source, desugared),
-    } satisfies DesugarPrecipitate
+        yield {
+            stage: 'desugar',
+            at: nowIso(),
+            input: source,
+            output: desugared,
+            delta: summarizeDesugar(source, desugared),
+        } satisfies DesugarPrecipitate
 
-    // ── Stage 2: Parse (dialect-aware when path/dialect/autoDialect set) ──
-    const parseOutput = parse(desugared, {
-        autoDialect: options.autoDialect,
-        dialect: options.dialect,
-        path: options.path,
-        eventPolicy: options.parseEventPolicy,
-    })
+        // ── Stage 2: Parse (dialect-aware when path/dialect/autoDialect set) ──
+        const parseOutput = parse(desugared, {
+            autoDialect: options.autoDialect,
+            dialect: options.dialect,
+            path: options.path,
+            eventPolicy: options.parseEventPolicy,
+        })
 
-    yield {
-        stage: 'parse',
-        at: nowIso(),
-        input: desugared,
-        output: parseOutput,
-        delta: summarizeParse(parseOutput),
-    } satisfies ParsePrecipitate
-
-    // Check for parse failure — return early
-    if (!parseOutput.success || !parseOutput.ast || parseOutput.errors.length > 0) {
-        const issues: RuntimeIssue[] = parseOutput.errors.map(error => ({
+        yield {
             stage: 'parse',
-            message: parseIssueMessage(error),
-        }))
-        if (issues.length === 0) {
-            issues.push({ stage: 'parse', message: 'Parse did not produce executable AST' })
+            at: nowIso(),
+            input: desugared,
+            output: parseOutput,
+            delta: summarizeParse(parseOutput),
+        } satisfies ParsePrecipitate
+
+        // Check for parse failure — return early
+        if (!parseOutput.success || !parseOutput.ast || parseOutput.errors.length > 0) {
+            const issues: RuntimeIssue[] = parseOutput.errors.map(error => ({
+                stage: 'parse',
+                message: parseIssueMessage(error),
+            }))
+            if (issues.length === 0) {
+                issues.push({ stage: 'parse', message: 'Parse did not produce executable AST' })
+            }
+            const telemetry = collectTelemetry(substrate, eventStartIndex)
+            return {
+                success: false,
+                source: desugared,
+                parse: parseOutput,
+                issues,
+                telemetry,
+                dialect: parseOutput.dialect,
+                channel: options.channel,
+            }
         }
+
+        // ── Stage 3: Normalize ──────────────────────────────────────
+        const interpretation = prepareSeedInterpretation(parseOutput.ast, {
+            tracePolicy: options.runtimeTracePolicy,
+            captureTrace: options.captureTrace,
+        }, registers)
+        const { onf } = interpretation
+
+        yield {
+            stage: 'normalize',
+            at: nowIso(),
+            input: parseOutput.ast,
+            output: onf,
+            delta: summarizeNormalize(onf),
+        } satisfies NormalizePrecipitate
+
+        // ── Stage 4: Interpret ──────────────────────────────────────
+        const runtime = interpretation.interpret()
+
+        yield {
+            stage: 'interpret',
+            at: nowIso(),
+            input: onf,
+            output: runtime.value,
+            registersAfter: runtime.registers,
+            delta: summarizeInterpret(runtime),
+        } satisfies InterpretPrecipitate
+
         const telemetry = collectTelemetry(substrate, eventStartIndex)
-        restore()
         return {
-            success: false,
+            success: true,
             source: desugared,
             parse: parseOutput,
-            issues,
+            runtime,
             telemetry,
             dialect: parseOutput.dialect,
             channel: options.channel,
         }
-    }
-
-    // ── Stage 3: Normalize ──────────────────────────────────────
-    const onf = normalizeToONF(parseOutput.ast)
-
-    yield {
-        stage: 'normalize',
-        at: nowIso(),
-        input: parseOutput.ast,
-        output: onf,
-        delta: summarizeNormalize(onf),
-    } satisfies NormalizePrecipitate
-
-    // ── Stage 4: Interpret ──────────────────────────────────────
-    const runtime = interpretSeed(
-        parseOutput.ast,
-        {
-            tracePolicy: options.runtimeTracePolicy,
-            captureTrace: options.captureTrace,
-        },
-        registers,
-    )
-
-    yield {
-        stage: 'interpret',
-        at: nowIso(),
-        input: onf,
-        output: runtime.value,
-        registersAfter: runtime.registers,
-        delta: summarizeInterpret(runtime),
-    } satisfies InterpretPrecipitate
-
-    const telemetry = collectTelemetry(substrate, eventStartIndex)
-    restore()
-
-    return {
-        success: true,
-        source: desugared,
-        parse: parseOutput,
-        runtime,
-        telemetry,
-        dialect: parseOutput.dialect,
-        channel: options.channel,
+    } finally {
+        restore()
     }
 }
 
