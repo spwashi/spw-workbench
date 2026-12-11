@@ -766,6 +766,14 @@ export { projectONFForValue, type ONFValueProjectionReceipt } from './normalize-
 export type { ONFConstructionFrame, PostfixAttachmentKind } from './types/ast/onf'
 export { desugar, parseDesugared, normalizeToONF, type DesugarResult, type ONFNode, type FrameMap } from './normalize'
 export {
+  produceNormalizedSourceProducts,
+  SOURCE_NORMALIZE_PRODUCT,
+  type NormalizationFocus,
+  type NormalizeSourceOptions,
+  type NormalizingSourceProduct,
+  type SourceNormalizeProduct,
+} from './source-normalization'
+export {
   PAIRED_BOUNDARY_KINDS,
   COUPLING_DESCRIPTORS,
   couplingFrame,

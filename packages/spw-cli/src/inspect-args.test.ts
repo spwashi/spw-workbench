@@ -45,6 +45,11 @@ describe('inspect arguments', () => {
     expect(args.targets).toEqual(['example.spw'])
   })
 
+  it('keeps the normalized source offset separate from structure enforcement', () => {
+    expect(parseInspectArgs(['source', '--stdin', '--through', 'normalize', '--at=0', '--require-structure']))
+      .toMatchObject({ through: 'normalize', at: 0, requireStructure: true })
+  })
+
   it.each([
     [['source', '--stdin'], { mode: 'source', stdin: true }],
     [['spacing', '--text', 'a . b'], { mode: 'spacing', text: 'a . b' }],
@@ -64,6 +69,9 @@ describe('inspect arguments', () => {
     [['spacing', 'example.spw', '--through', 'tokens'], '--through is available for inspect source'],
     [['cache', 'example.spw', '--events', 'none'], '--events is available for inspect source or inspect spacing'],
     [['corpus', '--sample', '4'], '--sample is available for inspect source or inspect spacing'],
+    [['source', '--through', 'tokens', '--require-structure'], '--require-structure needs source inspection'],
+    [['spacing', '--require-structure'], '--require-structure needs source inspection'],
+    [['source', '--at', '19'], '--at needs inspect source --through normalize'],
   ])('rejects a handle outside its meaningful plane', (argv, message) => {
     expect(() => parseInspectArgs(argv)).toThrow(message)
   })
@@ -72,6 +80,7 @@ describe('inspect arguments', () => {
     [['source', 'example.spw', '--through', 'ast'], '--through must be tokens|structure|trace'],
     [['source', 'example.spw', '--events=all'], '--events must be none|diagnostics|trace'],
     [['spacing', 'example.spw', '--sample', '0'], '--sample must be a positive integer'],
+    [['source', '--through', 'normalize', '--at', '-1'], '--at must be a non-negative UTF-16 offset'],
   ])('rejects malformed handle values', (argv, message) => {
     expect(() => parseInspectArgs(argv)).toThrow(message)
   })

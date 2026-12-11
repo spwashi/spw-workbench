@@ -124,29 +124,46 @@ function stampExpressionCharge(expr: ExpressionNode, node: ONFNode): ONFNode {
  * @see docs/theory/spw/onf.spw (tiered normalization)
  */
 export function normalizeToONF(node: ASTNode): ONFNode {
+  return normalizeNode(node, normalizeToONF)
+}
+
+/** Observe each AST-to-ONF lowering without adding metadata to the normalized form. */
+export function observeNormalization(
+  node: ASTNode,
+  observe: (input: ASTNode, output: ONFNode) => void,
+): ONFNode {
+  function visit(input: ASTNode): ONFNode {
+    const output = normalizeNode(input, visit)
+    observe(input, output)
+    return output
+  }
+  return visit(node)
+}
+
+function normalizeNode(node: ASTNode, lower: (node: ASTNode) => ONFNode): ONFNode {
   switch (node.type) {
     case 'Seed':
-      return normalizeToONF((node as any).expression)
+      return lower((node as any).expression)
 
     case 'Expression': {
       const expr = node as ExpressionNode
       let normalized: ONFNode
       if (!expr.connectors || expr.connectors.length === 0) {
         if (expr.terms && expr.terms.length > 0) {
-          normalized = preserveExpressionConstruction(expr, normalizeToONF(expr.terms[0]!), normalizeToONF)
+          normalized = preserveExpressionConstruction(expr, lower(expr.terms[0]!), lower)
         } else {
           const hole: ONFNode = {
             sigil: '_',
             args: [],
             frames: { reg: expr.modifiers ? 'charge' : 'empty' },
           }
-          normalized = preserveExpressionConstruction(expr, hole, normalizeToONF)
+          normalized = preserveExpressionConstruction(expr, hole, lower)
         }
       } else {
-        let current = normalizeToONF(expr.terms[0]!)
+        let current = lower(expr.terms[0]!)
         for (let i = 0; i < expr.connectors.length; i++) {
           const connector = expr.connectors[i]!.value
-          const right = normalizeToONF(expr.terms[i + 1]!)
+          const right = lower(expr.terms[i + 1]!)
           const reg = connector === '/' ? 'proj' : 'conn'
           current = {
             sigil: connector as any,
@@ -154,7 +171,7 @@ export function normalizeToONF(node: ASTNode): ONFNode {
             frames: { reg }
           }
         }
-        normalized = preserveExpressionConstruction(expr, current, normalizeToONF)
+        normalized = preserveExpressionConstruction(expr, current, lower)
       }
       return stampExpressionCharge(expr, normalized)
     }
@@ -163,13 +180,13 @@ export function normalizeToONF(node: ASTNode): ONFNode {
       const op = node as any
       const sigil = op.operator.value
       const args: ONFNode[] = []
-      if (op.subject) args.push(normalizeToONF(op.subject))
-      if (op.scope) args.push(normalizeToONF(op.scope))
-      if (op.capsule) args.push(normalizeToONF(op.capsule))
-      if (op.body) args.push(normalizeToONF(op.body))
-      if (op.linePayload) args.push(normalizeToONF(op.linePayload))
+      if (op.subject) args.push(lower(op.subject))
+      if (op.scope) args.push(lower(op.scope))
+      if (op.capsule) args.push(lower(op.capsule))
+      if (op.body) args.push(lower(op.body))
+      if (op.linePayload) args.push(lower(op.linePayload))
       const frameArgs: ONFNode[] = op.frame
-        ? (op.frame.content ?? []).map((content: any) => normalizeToONF(content))
+        ? (op.frame.content ?? []).map((content: any) => lower(content))
         : []
 
       // The explicit couple operator uses its Frame as an operand list. Other
@@ -234,7 +251,7 @@ export function normalizeToONF(node: ASTNode): ONFNode {
       // anchor (subject) or axis (frame) decorates it.
       if (op.body && !op.frame && sigil !== '=') {
         const bodyArgs: ONFNode[] = op.body.sequence
-          ? op.body.sequence.expressions.map((e: any) => normalizeToONF(e))
+          ? op.body.sequence.expressions.map((e: any) => lower(e))
           : []
         frames.bound = withCoupling({}, 'body', {
           args: bodyArgs,
@@ -251,7 +268,7 @@ export function normalizeToONF(node: ASTNode): ONFNode {
       // consumers interpret the edge. See readBias() and .spw/registries/bias-product.spw.
       if (sigil === '=' && op.body) {
         const bodyArgs: ONFNode[] = op.body.sequence
-          ? op.body.sequence.expressions.map((e: any) => normalizeToONF(e))
+          ? op.body.sequence.expressions.map((e: any) => lower(e))
           : []
         frames.bound = withCoupling({}, 'body', {
           args: bodyArgs,
@@ -282,7 +299,7 @@ export function normalizeToONF(node: ASTNode): ONFNode {
       const cap = node as any
       const open = cap.open?.value ?? '<'
       const bodyArgs: ONFNode[] = (cap.body && cap.body.sequence)
-        ? cap.body.sequence.expressions.map((e: any) => normalizeToONF(e))
+        ? cap.body.sequence.expressions.map((e: any) => lower(e))
         : []
 
       // Preferred Act×Bound idioms keep their register; Bounds carry structural fill data.
@@ -315,8 +332,8 @@ export function normalizeToONF(node: ASTNode): ONFNode {
         channelKind = 'id'
       }
 
-      const left = cap.left ? normalizeToONF(cap.left) : undefined
-      const right = cap.right ? normalizeToONF(cap.right) : undefined
+      const left = cap.left ? lower(cap.left) : undefined
+      const right = cap.right ? lower(cap.right) : undefined
       const medial = Boolean(cap.placement === 'medial' || left || right)
       const args: ONFNode[] = medial
         ? ([left, right].filter(Boolean) as ONFNode[])
@@ -339,7 +356,7 @@ export function normalizeToONF(node: ASTNode): ONFNode {
 
       // Preserve optional capsule frame (membrane + selection arms) without losing body.
       const frameArgs: ONFNode[] = cap.frame
-        ? (cap.frame.content ?? []).map((c: any) => normalizeToONF(c))
+        ? (cap.frame.content ?? []).map((c: any) => lower(c))
         : []
       const capsuleFrames: Record<string, unknown> = {
         reg: medial ? 'composite' : 'capsule',
@@ -371,10 +388,10 @@ export function normalizeToONF(node: ASTNode): ONFNode {
     case 'Stream': {
       const stream = node as any
       const args: ONFNode[] = stream.sequence
-        ? stream.sequence.expressions.map((e: any) => normalizeToONF(e))
+        ? stream.sequence.expressions.map((e: any) => lower(e))
         : []
       // Historical ? sigil borrow; coupling.form/kind disambiguate Stream from Wonder.
-      const sinkNode = stream.sink ? normalizeToONF(stream.sink) : undefined
+      const sinkNode = stream.sink ? lower(stream.sink) : undefined
       // Fold/head: multi-arg streams expose foldReady when argCount > 1.
       return {
         sigil: '?',
@@ -419,7 +436,7 @@ export function normalizeToONF(node: ASTNode): ONFNode {
     case 'Annotation': {
       const ann = node as any
       const name = ann.name?.value ?? 'annotation'
-      const valueArgs: ONFNode[] = ann.value ? [normalizeToONF(ann.value)] : []
+      const valueArgs: ONFNode[] = ann.value ? [lower(ann.value)] : []
       return { sigil: '#', args: valueArgs, frames: { reg: 'annotation', value: name } }
     }
 
@@ -441,15 +458,15 @@ export function normalizeToONF(node: ASTNode): ONFNode {
 
     case 'Binding': {
       const binding = node as any
-      const keyNode = normalizeToONF(binding.key)
-      const valueNode = normalizeToONF(binding.value)
+      const keyNode = lower(binding.key)
+      const valueNode = lower(binding.value)
       return { sigil: '=', args: [keyNode, valueNode], frames: { reg: 'changelist' } }
     }
 
     case 'Bullet': {
       const bullet = node as any
       const itemNode = bullet.item
-        ? normalizeToONF(bullet.item)
+        ? lower(bullet.item)
         : { sigil: '_' as const, args: [], frames: { reg: 'empty' } }
       const markerValue = bullet.marker?.value ?? '..'
       return { sigil: '_', args: [itemNode], frames: { reg: 'marker', marker: markerValue } }
@@ -457,14 +474,14 @@ export function normalizeToONF(node: ASTNode): ONFNode {
 
     case 'PathRef': {
       const pathRef = node as any
-      const pathNode = normalizeToONF(pathRef.path)
+      const pathNode = lower(pathRef.path)
       const tag = pathRef.tag?.value
       return { sigil: '@', args: [pathNode], frames: { reg: 'pathref', ...(tag ? { tag } : {}) } }
     }
 
     case 'Prose': {
       const prose = node as any
-      const chunkArgs: ONFNode[] = (prose.chunks ?? []).map((c: any) => normalizeToONF(c))
+      const chunkArgs: ONFNode[] = (prose.chunks ?? []).map((c: any) => lower(c))
       return { sigil: '_', args: chunkArgs, frames: { reg: 'prose' } }
     }
 
@@ -483,7 +500,7 @@ export function normalizeToONF(node: ASTNode): ONFNode {
           frames: withCoupling({}, 'nrange', { occupancy: 'empty', payload: 'void' }),
         }
       }
-      const exprNode = normalizeToONF(nrange.expression)
+      const exprNode = lower(nrange.expression)
       return {
         sigil: '_',
         args: [exprNode],
@@ -493,7 +510,7 @@ export function normalizeToONF(node: ASTNode): ONFNode {
 
     case 'Frame': {
       const frame = node as any
-      const contentArgs: ONFNode[] = (frame.content ?? []).map((c: any) => normalizeToONF(c))
+      const contentArgs: ONFNode[] = (frame.content ?? []).map((c: any) => lower(c))
       return {
         sigil: '_',
         args: contentArgs,
@@ -504,7 +521,7 @@ export function normalizeToONF(node: ASTNode): ONFNode {
     case 'Body': {
       const body = node as any
       const bodyArgs: ONFNode[] = body.sequence
-        ? body.sequence.expressions.map((e: any) => normalizeToONF(e))
+        ? body.sequence.expressions.map((e: any) => lower(e))
         : []
       return {
         sigil: '_',
@@ -516,7 +533,7 @@ export function normalizeToONF(node: ASTNode): ONFNode {
     case 'Scope': {
       const scope = node as any
       const scopeArgs: ONFNode[] = scope.sequence
-        ? scope.sequence.expressions.map((e: any) => normalizeToONF(e))
+        ? scope.sequence.expressions.map((e: any) => lower(e))
         : []
       const scopeName = scope.name?.value
       return {
@@ -532,8 +549,8 @@ export function normalizeToONF(node: ASTNode): ONFNode {
 
     case 'Condition': {
       const cond = node as any
-      const leftNode = normalizeToONF(cond.left)
-      const rightNode = normalizeToONF(cond.right)
+      const leftNode = lower(cond.left)
+      const rightNode = lower(cond.right)
       const op = cond.operator?.value ?? '=='
       return { sigil: '?', args: [leftNode, rightNode], frames: { reg: 'condition', op } }
     }
@@ -541,33 +558,33 @@ export function normalizeToONF(node: ASTNode): ONFNode {
     case 'Parameter': {
       const param = node as any
       const paramName = param.name?.value
-      const paramValue = normalizeToONF(param.value)
+      const paramValue = lower(param.value)
       return { sigil: '=', args: [paramValue], frames: { reg: 'parameter', ...(paramName ? { name: paramName } : {}) } }
     }
 
     case 'Match': {
       const match = node as any
-      const inputNode = normalizeToONF(match.input)
-      const armNodes: ONFNode[] = (match.arms ?? []).map((a: any) => normalizeToONF(a))
+      const inputNode = lower(match.input)
+      const armNodes: ONFNode[] = (match.arms ?? []).map((a: any) => lower(a))
       return { sigil: '?', args: [inputNode, ...armNodes], frames: { reg: 'match' } }
     }
 
     case 'MatchArm': {
       const arm = node as any
-      const patternNode = normalizeToONF(arm.pattern)
-      const handlerNode = normalizeToONF(arm.handler)
+      const patternNode = lower(arm.pattern)
+      const handlerNode = lower(arm.handler)
       return { sigil: '_', args: [patternNode, handlerNode], frames: { reg: 'arm' } }
     }
 
     case 'Spread': {
       const spread = node as any
-      const captureArgs: ONFNode[] = spread.capture ? [normalizeToONF(spread.capture)] : []
+      const captureArgs: ONFNode[] = spread.capture ? [lower(spread.capture)] : []
       return { sigil: '_', args: captureArgs, frames: { reg: 'spread' } }
     }
 
     case 'Sequence': {
       const seq = node as any
-      const exprNodes: ONFNode[] = (seq.expressions ?? []).map((e: any) => normalizeToONF(e))
+      const exprNodes: ONFNode[] = (seq.expressions ?? []).map((e: any) => lower(e))
       if (exprNodes.length === 1) return exprNodes[0]
       return { sigil: '_', args: exprNodes, frames: { reg: 'sequence' } }
     }

@@ -2,8 +2,10 @@ import {
   PARSE_EVENT_POLICIES,
   SOURCE_PRODUCT_DEPTHS,
   type ParseEventPolicy,
-  type SourceProductDepth,
 } from '@spwashi/spw-seed'
+
+const SOURCE_INSPECTION_DEPTHS = [...SOURCE_PRODUCT_DEPTHS, 'normalize'] as const
+export type SourceInspectionDepth = (typeof SOURCE_INSPECTION_DEPTHS)[number]
 
 export type InspectMode =
   | 'cache'
@@ -36,7 +38,9 @@ export interface InspectArgs {
   showSpw: boolean
   limit: number
   events: ParseEventPolicy
-  through: SourceProductDepth
+  through: SourceInspectionDepth
+  at?: number
+  requireStructure: boolean
 }
 
 const INSPECT_MODES = new Set<InspectMode>([
@@ -78,6 +82,7 @@ export function parseInspectArgs(argv: readonly string[]): InspectArgs {
     limit: 24,
     events: 'diagnostics',
     through: 'structure',
+    requireStructure: false,
   }
   const explicit: ExplicitHandles = { through: false, events: false, sample: false }
 
@@ -105,6 +110,19 @@ export function parseInspectArgs(argv: readonly string[]): InspectArgs {
     }
     if (argument === '--stdin') {
       parsed.stdin = true
+      continue
+    }
+    if (argument === '--require-structure') {
+      parsed.requireStructure = true
+      continue
+    }
+    if (argument === '--at' || argument.startsWith('--at=')) {
+      const rawOffset = argument === '--at' ? raw[++i] : argument.slice('--at='.length)
+      const at = Number(rawOffset)
+      if (!rawOffset || !/^\d+$/.test(rawOffset) || !Number.isSafeInteger(at)) {
+        throw new Error('spw inspect: --at must be a non-negative UTF-16 offset')
+      }
+      parsed.at = at
       continue
     }
     if (argument === '--text') {
@@ -222,6 +240,12 @@ export function parseInspectArgs(argv: readonly string[]): InspectArgs {
   }
   validateProjection(parsed)
   validateHandleModes(parsed.mode, explicit)
+  if (parsed.requireStructure && (parsed.mode !== 'source' || parsed.through === 'tokens')) {
+    throw new Error('spw inspect: --require-structure needs source inspection through structure, trace, or normalize')
+  }
+  if (parsed.at !== undefined && (parsed.mode !== 'source' || parsed.through !== 'normalize')) {
+    throw new Error('spw inspect: --at needs inspect source --through normalize')
+  }
   validateInputMode(parsed)
   return parsed
 }
@@ -233,11 +257,11 @@ function readEventPolicy(raw: string | undefined): ParseEventPolicy {
   return raw as ParseEventPolicy
 }
 
-function readSourceDepth(raw: string | undefined): SourceProductDepth {
-  if (!raw || !SOURCE_PRODUCT_DEPTHS.includes(raw as SourceProductDepth)) {
-    throw new Error('spw inspect: --through must be tokens|structure|trace (--product is an alias)')
+function readSourceDepth(raw: string | undefined): SourceInspectionDepth {
+  if (!raw || !SOURCE_INSPECTION_DEPTHS.includes(raw as SourceInspectionDepth)) {
+    throw new Error(`spw inspect: --through must be ${SOURCE_INSPECTION_DEPTHS.join('|')} (--product is an alias)`)
   }
-  return raw as SourceProductDepth
+  return raw as SourceInspectionDepth
 }
 
 function readPositiveInteger(raw: string | undefined, flag: string): number {

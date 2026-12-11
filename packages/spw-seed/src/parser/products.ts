@@ -118,6 +118,8 @@ export interface SourceProductResult {
   /** @deprecated Use through. */
   request: SourceProductDepth
   products: SourceProduct[]
+  /** Input to the lexer after the surface profile's layout preprocessing. */
+  preparedSource: string
   output?: ParseOutput<SeedNode>
 }
 
@@ -241,7 +243,7 @@ function runSourcePipeline(
   }
 
   if (controls.through === 'tokens') {
-    return { through: controls.through, request: controls.through, products }
+    return { through: controls.through, request: controls.through, products, preparedSource }
   }
 
   const filteredTokens = filterStreamTokens(tokens, opts)
@@ -269,7 +271,7 @@ function runSourcePipeline(
   const experimentalRefs = scanExperimentalRefs(input).ids
   const duration = performance.now() - startedAt
   const completeness = buildParseCompletenessReceipt({
-    source: input,
+    source: preparedSource,
     tokens,
     expectedRootKind: 'Seed',
     actualRoot: result.value,
@@ -349,5 +351,5 @@ function runSourcePipeline(
     }))
   }
 
-  return { through: controls.through, request: controls.through, products, output }
+  return { through: controls.through, request: controls.through, products, preparedSource, output }
 }

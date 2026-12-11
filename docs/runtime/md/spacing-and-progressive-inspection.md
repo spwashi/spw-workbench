@@ -61,13 +61,14 @@ The product is marked `observational`. It does not yet make gap classes part of 
 
 ## Source Products at Useful Depths
 
-Spacing is one question about source. Tools can now ask for three progressively deeper intermediate products without treating every question as a complete parse trace:
+Source inspection can stop at tokens or structure, or continue into a parse trace or normalized form.
 
 | `--through` | Product | Work completed |
 |---|---|---|
 | `tokens` | `source.tokens/1` | dialect preparation, lexing, exact gaps, lexical diagnostics |
 | `structure` | `source.structure/1` | the token product, then the AST and parser diagnostics |
 | `trace` | `source.trace/1` | the structural product, then the retained parser event stream |
+| `normalize` | `source.normalize/1` | runtime desugaring, tokens, structure, then Operator Normal Form (ONF) |
 
 Use `inspect source` to choose the useful depth:
 
@@ -81,7 +82,9 @@ A `tokens` request stops before grammar work. `structure` reuses the same lexica
 
 Every stage follows `spw.progressive-product/1` and names its product id, revision, IR kind, sequence, stage, status, completeness, included and omitted fields, deferred deeper forms, and elapsed time. Completeness is measured against the fields requested at that stage. A complete token product can therefore honestly defer an AST rather than calling itself a broken parse.
 
-A structure product adds a source-consumption receipt to that existing completeness field. It records the consumed span, exact remaining span and text, expected and actual root kinds, and whether the parser fell back to prose. Requested fields can all be present (`value: 1`) while `complete: false` says the source did not satisfy the intended structured root. The same receipt is available on `parse()` and `parseExpression()` results; `parseExpression()` now uses the seed expression grammar and never reports success for a non-trivia remainder.
+A structure product adds a source-consumption receipt to that existing completeness field. It records the consumed span, exact remaining span and text, expected and actual root kinds, and whether the parser fell back to prose. Ranges use the input after dialect preparation. Requested fields can all be present (`value: 1`) while `complete: false` says the source did not satisfy the intended structured root. The same receipt is available from `parse()`, `parseStream()`, and `parseExpression()`.
+
+Use `--require-structure` with `structure`, `trace`, or `normalize` when the next tool requires a complete structured read with no parser or lexer errors. The command still emits its requested records and returns exit code 3 on rejection. In JSON, `ok` describes delivery of the inspection. The parse receipt and exit status describe the structure check.
 
 For a live line-delimited stream, use:
 
@@ -89,7 +92,7 @@ For a live line-delimited stream, use:
 spw inspect source path/to/file.spw --through trace --events trace --ndjson
 ```
 
-The lexical record is written when lexing finishes, before grammar work starts. The structure and trace records follow when those products become available. This makes time to first useful output measurable; it is not a final bundle split into lines after completion.
+The lexical record is written when lexing finishes, before grammar work starts. The structure and trace or normalization records follow when those products become available. This makes time to first useful output measurable.
 
 The default human table, bounded Spw card, complete JSON bundle, and live NDJSON stream are projections of the same typed stage records. `--sample N` bounds examples in human and Spw projections only; it does not reduce lexer or parser work. Bounded views state how many token or event samples they omit. JSON and NDJSON retain the complete requested payload.
 
@@ -100,7 +103,7 @@ cat fragment.spw | spw inspect source --stdin --through structure --events none
 spw inspect spacing --text "a . b" --spw
 ```
 
-File, `--stdin`, and `--text` are mutually exclusive and apply only to source and spacing inspection. Prefer stdin for private or multiline buffers because a `--text` literal may remain in shell history or a process listing.
+Use one input per inspection. Prefer stdin for private or multiline buffers because a `--text` literal may remain in shell history or a process listing.
 
 The Spw-card claim now has an executable round-trip proof. A source card can become the next source inspection input, preserving its written `plane`, `file`, and `through` bindings while the receiving parse reports complete structure, no remainder, and no prose fallback:
 
@@ -109,7 +112,16 @@ spw inspect source file.spw --through structure --events none --spw \
   | spw inspect source --stdin --through structure --events none
 ```
 
-`index` and `semantic` remain deferred capability names. This increment does not build a sparse workspace index, normalize an AST, incrementally reparse edits, or suppress parser-generator event construction.
+### Follow an occurrence into ONF
+
+```bash
+printf '%s' 'pantry{rice, oats, ~jar{flour, sugar}, *seed}' \
+  | spw inspect source --stdin --through normalize --at 19 --require-structure --spw
+```
+
+Offset 19 points to the `~`. The chosen operation covers the authored range `19:37` and appears at ONF argument path `1.2` (`root.args[1].args[2]`). The lookup records the actual lowering of that occurrence. Two identically written parts can reach different argument paths. JSON includes the full normalized tree and the focused result. Table and Spw views show the chosen span, path, and sigil.
+
+Normalization uses the runtime's default desugaring and the selected dialect's layout preparation. Offsets count UTF-16 code units. Each stage labels its coordinate space, and the normalization record includes original and prepared digests. If preparation rewrites the text, the record includes the prepared text and marks the authored focus unmapped. An incomplete parse emits a partial normalization record with ONF omitted. This branch ends before interpretation or register access.
 
 ## Disclosure and Cost
 
@@ -131,7 +143,7 @@ spw inspect source path/to/file.spw --through structure --events none
 spw inspect source path/to/file.spw --through structure --events diagnostics
 ```
 
-The current parser still constructs its generator events before applying the retention policy. Lower retention reduces stored output, not the full generation cost. The generated/retained receipt makes that limitation measurable for the next performance pass.
+The lexer and grammar skip detailed trace events under `none` and `diagnostics`. Summary events and diagnostics may still be generated, so use the generated and retained counts to measure each policy.
 
 The runtime has a parallel policy:
 
@@ -141,16 +153,17 @@ The runtime has a parallel policy:
 
 Changing either policy must not change tokens, gaps, AST values, runtime values, or register semantics. Hot-session cache keys include the policies so a shallow request cannot accidentally receive a deeper or differently retained cached product.
 
-## Five Different Cost and Meaning Axes
+## Cost and Meaning Controls
 
 These controls are deliberately separate:
 
 | Concern | CLI | Typed API | What changes |
 |---|---|---|---|
-| source work | `--through tokens|structure|trace` | `through` | the last progressive stage allowed to execute |
-| parser events | `--events none|diagnostics|trace` | `eventPolicy` | retained instrumentation; not yet event generation |
+| source work | `--through <stage>` | `produceSourceProducts` or `produceNormalizedSourceProducts` | the last progressive stage allowed to execute |
+| parser events | `--events <policy>` | `eventPolicy` | detailed trace generation and event retention |
+| source occurrence | `--at <offset>` with `normalize` | `NormalizeSourceOptions.at` | the authored position to trace into the ONF argument tree |
 | readable examples | `--sample N` | formatter `limit` | bounded human/Spw disclosure only |
-| corpus extent | `--spread near|standard|far` | corpus index configuration | current file/signal preset (`minimal|standard|full`) |
+| corpus extent | `--spread <distance>` | corpus index configuration | current file and signal preset (`minimal`, `standard`, or `full`) |
 | semantic interpretation | dialect and surface profile | parser profile options | syntax defaults, preprocessing, and provenance |
 | single-source input | file, `--stdin`, or `--text` | `file` or in-memory `source` | input transport only; not grammar or corpus extent |
 
@@ -162,7 +175,7 @@ Bundle choice is a sixth, package-level concern. A tokens request avoids grammar
 
 Readable projections may normalize control characters: token samples use `value_visible` with marks such as `↵`, `⇥`, and `·`. The field name signals that this is a display form. Exact text remains available in JSON and NDJSON.
 
-When a human inspection finishes, its `next` card keeps a safely quoted, copyable command beside the question that move answers and the additional work or output cost it incurs. This makes a recommendation explainable rather than merely convenient. Help and next steps must not suggest that `--sample` makes parsing faster, that `--events none` suppresses event generation, or that `--through tokens` is a complete syntax judgment.
+When a human inspection finishes, its `next` card keeps a safely quoted command beside the question it answers and the work it incurs. `--sample` controls display. `--events none` skips detailed trace events and retains no general events. `--through tokens` answers a lexical question.
 
 ## Operational Syntax, Notation, and Prose
 

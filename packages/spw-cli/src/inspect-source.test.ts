@@ -1,5 +1,6 @@
 import { parse, SOURCE_PRODUCT_IDS } from '@spwashi/spw-seed'
 import { describe, expect, it, vi } from 'vitest'
+import { SpwExit } from './exit'
 import {
   buildSourceInspection,
   formatSourceInspectionSamples,
@@ -9,6 +10,32 @@ import {
 } from './inspect-source'
 
 describe('source intermediate inspection', () => {
+  it('shows the normalized focus and the same authored range in the Spw card', () => {
+    const inspection = buildSourceInspection('pantry{rice, oats, ~jar{flour, sugar}, *seed}', {
+      through: 'normalize',
+      at: 19,
+    })
+    expect(inspection.products.map(product => product.stage)).toEqual(['lex', 'parse', 'normalize'])
+    expect(formatSourceInspectionSpw(inspection)).toContain('~#authored_range: "19:37"')
+    expect(formatSourceInspectionSpw(inspection)).toContain('~#onf_matches: "1.2=~"')
+  })
+
+  it.each(['json', 'ndjson'] as const)('keeps the %s receipt when strict structure fails', async format => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined)
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const previous = process.exitCode
+    try {
+      await runSourceInspection({ source: 'outer{open', through: 'normalize', requireStructure: true, [format]: true })
+      expect(process.exitCode).toBe(SpwExit.source)
+      const envelopes = log.mock.calls.map(call => JSON.parse(String(call[0])))
+      const products = format === 'json' ? envelopes[0].data.products : envelopes.map(envelope => envelope.data)
+      expect(products[1].completeness).toMatchObject({ complete: false, proseFallback: true })
+      expect(products[2]).toMatchObject({ status: 'partial', data: { reason: 'incomplete-structure' } })
+    } finally {
+      process.exitCode = previous
+    }
+  })
+
   it('projects the requested product depth without inventing deeper stages', () => {
     const inspection = buildSourceInspection('a.b.c\n{ a . b }', {
       file: 'examples/source-products.spw',

@@ -18,7 +18,7 @@ import type { ParseStop } from '../combinators'
 
 export type ParseExpectedRootKind = 'Seed' | 'Expression'
 
-/** Portable evidence that a parse covered the source and met its root contract. */
+/** Coverage in lexer input coordinates, after dialect preparation, and root validity. */
 export interface ParseCompletenessReceipt {
   complete: boolean
   consumed: Span

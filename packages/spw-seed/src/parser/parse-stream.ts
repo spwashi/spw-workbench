@@ -80,7 +80,7 @@ export function* parseStream(
   }
 
   const completeness = buildParseCompletenessReceipt({
-    source: input,
+    source: preparedSource,
     tokens,
     expectedRootKind: 'Seed',
     actualRoot: result.value,

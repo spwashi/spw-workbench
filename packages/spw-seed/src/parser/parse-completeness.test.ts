@@ -1,9 +1,28 @@
 import { describe, expect, it } from 'vitest'
 import { parse } from './parse'
 import { parseExpression } from './parse-expression'
+import { parseStream } from './parse-stream'
 import { produceSourceProducts, SOURCE_PRODUCT_IDS } from './products'
 
 describe('parse completeness receipts', () => {
+  it('uses prepared input coordinates for coverage in both seed parse entry points', () => {
+    const source = '#:dialect Spw.l\r\npantry{\r\n  rice,    oats\r\n}\r\n'
+    const products = produceSourceProducts(source)
+    const direct = parse(source)
+    const stream = parseStream(source)
+    let step = stream.next()
+    while (!step.done) step = stream.next()
+    expect(products.preparedSource.length).toBeLessThan(source.length)
+    for (const result of [products.output!, direct, step.value]) {
+      expect(result.dialectPreprocessed).toBe(true)
+      expect(result.completeness).toMatchObject({
+        complete: true,
+        consumed: { end: { offset: products.preparedSource.length } },
+        remaining: { text: '' },
+      })
+    }
+  })
+
   it('consumes a complete structured noun through the seed expression grammar', () => {
     const source = 'surfaces[route]{path.role.archetype}<publish>'
     const result = parseExpression(source)

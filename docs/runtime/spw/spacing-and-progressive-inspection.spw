@@ -9,6 +9,7 @@
  @source_inspection: ~"../../../packages/spw-cli/src/inspect-source.ts"
  @lexer: ~"../../../packages/spw-seed/src/lexer/gaps.ts"
  @products: ~"../../../packages/spw-seed/src/parser/products.ts"
+ @normalization: ~"../../../packages/spw-seed/src/source-normalization.ts"
  @progressive_ir: ~"../../../packages/spw-seed/src/ir/progressive.ts"
  @reader_note: ~"../md/spacing-and-progressive-inspection.md"
  @cli_law: ~"./cli-command-surface.spw"
@@ -41,20 +42,27 @@
 
 ^["source-products"]{
  protocol: `spw.progressive-product/1`
- depths: #[tokens ; structure ; trace]
+ depths: #[tokens ; structure ; trace ; normalize]
  commands: #[
   `spw inspect source file.spw --through tokens --events none`
   `spw inspect source file.spw --through structure --sample 8 --spw`
   `spw inspect source file.spw --through trace --events trace --ndjson`
+  `spw inspect source file.spw --through normalize --at 19 --require-structure --json`
  ]
- ~#law: "tokens stops after lex; structure reuses that lex pass; trace widens disclosure over the same parse"
+ ~#law: "tokens stops after lex. Structure reuses that lex pass. Trace widens disclosure over the parse. Normalize gives the operator form before evaluation."
  ~#receipt: #[product ; revision ; ir ; sequence ; stage ; status ; completeness ; included ; omitted ; deferred ; elapsed_ms]
- ~#future: #[index ; semantic ; incremental_parse ; generator_suppression]
+ ~#future: #[index ; incremental_parse ; authored_to_prepared_span_map]
+}
+
+^["source-focus"]{
+ basis: "A zero-based UTF-16 offset in authored text selects one AST occurrence and its reachable ONF argument paths."
+ rewrite: "When preparation changes text, label spans as prepared, expose the prepared text and digests, and report the authored focus as unmapped."
+ strict: "Require a complete structure and zero lexer or parser errors with --require-structure. Exit 3 keeps the receipt available on stdout."
 }
 
 ^["control-axes"]{
  through: "last single-source stage executed"
- events: "retained parser instrumentation"
+ events: "detailed event generation and retained parser instrumentation"
  sample: "bounded human and Spw examples; exact JSON/NDJSON products stay complete"
  spread: "near->minimal, standard->standard, or far->full corpus work"
  profile: "semantic interpretation and provenance"
@@ -80,7 +88,7 @@
  parse_policy: #[none ; diagnostics ; trace]
  runtime_policy: #[none ; stages ; evaluation]
  measure: #[generated ; retained]
- ~#limit: "parse policies currently change retention, not generator construction cost"
+ ~#limit: "without trace, detailed lexer and grammar events are skipped. Summary events and diagnostics can still be generated."
 }
 
 ^["compatibility"]{

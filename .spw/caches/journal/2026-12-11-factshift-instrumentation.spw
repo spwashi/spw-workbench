@@ -81,6 +81,7 @@
  owns: "Local cue probe only. Start with Workbench pairMoves, readEarcons, addressAt and regionResonance. Factshift owns activation, mixing and lifecycle."
  work: "On an explicit scope enter or return, use one short cue from the pair transition so a visitor looking at the drawing can still tell which way they went. Give direction an audible contour and keep names and counts in the visible and spoken address. Compare silence plus address with this cue plus the same address."
  receipt: "On the pantry fixture, pairMoves from rice to flour reports one enter, the reverse one leave, and a move inside rice is silent. This verifies the cue plan only. Listening and scheduling remain open."
+ speech_probe: "The macOS say integration test that assumes speech makes the WAV longer fails on both the base and the reading candidate. For a future speech trial, record which phrases were scheduled and decoded before comparing cue timing."
  optimization: "pairMoves currently rebuilds its click lookup. Start on committed transitions and retain the brace scan by source digest. Profile rapid movement before adding a per-revision and per-voice lookup. Use a small cached voice or short synthesized envelope after opt-in. As trial bounds, use at most 4 voices, keep onsets at least 60 ms apart, and cap peaks before mixing. Drop superseded previews and retain the final committed cue. Suspend on hidden or muted state."
  pass: "Try keyboard and touch, rapid scrubbing, cancel and return, muted audio, and screen reader speech. Ask which direction the person went and whether they can get back. Record wrong answers, queued or clipped cues, latency and cue overlap. Keep the cue only if it helps a task without adding wrong turns."
  stop: "Finish at the discrete scope cue and its text equivalent. Keep parser releases code only. Use temporary files for offline WAV probes."
@@ -108,4 +109,13 @@
  result: "One card per lane: lane, base commit and dirty state, reader stamp, fixture and digest, command, device and options, observed result, failed cases, files touched, next patch or stop. Put timings and artifact paths in the card."
  acceptance: "Try source selection, step into a nested part, compare another line, then return. Source revisions and unmapped stages stay intelligible. Muting or switching off GPU leaves the operation, return path and visible address usable."
  integration: "Use a narrow diff and rerun the boundary probe on the integration revision. Keep the reading chain useful without rendering enhancements. Promote a shader, cue or offer only from its own observed benefit."
+}
+
+^["reading_receipt"]{
+ phase: #candidate
+ command: `printf '%s' 'pantry{rice, oats, ~jar{flour, sugar}, *seed}' | npm run --silent spw -- inspect source --stdin --through normalize --at 19 --require-structure --json`
+ api: "Seed produceNormalizedSourceProducts gives a staged ONF without running the evaluator. Its source.normalize/1 record uses the existing progressive envelope."
+ known: "The pantry operation spans authored UTF-16 offsets 19 to 37 and reaches ONF args 1 then 2. Repeated jar text has a different argument path for each occurrence. Desugaring and dialect folding disclose prepared coordinates and an unmapped authored focus."
+ strict: "outer{open still produces a parse receipt and partial normalization product. Requiring structure exits 3. Spw.l completeness checks the text actually handed to the grammar."
+ next: "Give the Factshift proof the held line and source offset, show the returned range and ONF argument path next to the corresponding projection, and keep unmapped outcomes visible. The selected parser rule trace and the cross-revision mapping are separate follow-ups."
 }

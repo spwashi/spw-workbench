@@ -4,14 +4,17 @@ import process from 'node:process'
 import {
   facet,
   formatSpwCard,
+  produceNormalizedSourceProducts,
   produceSourceProducts,
+  SOURCE_NORMALIZE_PRODUCT,
   SOURCE_PRODUCT_IDS,
+  type NormalizingSourceProduct,
   type ParseEventPolicy,
-  type SourceProduct,
-  type SourceProductDepth,
   type SpwCardPart,
 } from '@spwashi/spw-seed'
 import { buildEnvelope, formatJsonEnvelope } from './envelope'
+import { setExitCode } from './exit'
+import type { SourceInspectionDepth } from './inspect-args'
 import { emitDetail, emitHeader, emitRecommendations, formatTable, shellArg } from './view'
 import { resolveCliInput } from './workspace'
 
@@ -21,23 +24,24 @@ export interface SourceInspection {
   surface: typeof SOURCE_INSPECTION_SURFACE
   status: 'observational'
   file: string
-  request: SourceProductDepth
+  request: SourceInspectionDepth
   controls: {
-    through: SourceProductDepth
+    through: SourceInspectionDepth
     events: ParseEventPolicy
   }
-  products: SourceProduct[]
+  products: NormalizingSourceProduct[]
 }
 
 export interface BuildSourceInspectionOptions {
   file?: string
-  through?: SourceProductDepth
+  through?: SourceInspectionDepth
+  at?: number
   events?: ParseEventPolicy
   /** @deprecated Use through. */
-  product?: SourceProductDepth
+  product?: SourceInspectionDepth
   /** @deprecated Use events. */
   eventPolicy?: ParseEventPolicy
-  observe?: (product: SourceProduct) => void
+  observe?: (product: NormalizingSourceProduct) => void
 }
 
 export interface FormatSourceInspectionOptions {
@@ -48,10 +52,12 @@ export interface RunSourceInspectionOptions extends FormatSourceInspectionOption
   file?: string
   /** In-memory source for --stdin, --text, or editor buffers. */
   source?: string
-  through?: SourceProductDepth
+  through?: SourceInspectionDepth
+  at?: number
+  requireStructure?: boolean
   events?: ParseEventPolicy
   /** @deprecated Use through. */
-  product?: SourceProductDepth
+  product?: SourceInspectionDepth
   /** @deprecated Use events. */
   eventPolicy?: ParseEventPolicy
   json?: boolean
@@ -67,23 +73,25 @@ export function buildSourceInspection(
   const through = options.through ?? options.product ?? 'structure'
   const requestedEvents = options.events ?? options.eventPolicy ?? 'diagnostics'
   const effectiveEvents = through === 'trace' ? 'trace' : requestedEvents
-  const result = produceSourceProducts(source, {
-    through,
+  const readOptions = {
     eventPolicy: effectiveEvents,
     path: file.startsWith('<') ? undefined : file,
     uri: file,
-  }, options.observe)
+  }
+  const products = through === 'normalize'
+    ? produceNormalizedSourceProducts(source, { ...readOptions, at: options.at }, options.observe)
+    : produceSourceProducts(source, { ...readOptions, through }, options.observe).products
 
   return {
     surface: SOURCE_INSPECTION_SURFACE,
     status: 'observational',
     file,
-    request: result.through,
+    request: through,
     controls: {
-      through: result.through,
+      through,
       events: effectiveEvents,
     },
-    products: result.products,
+    products,
   }
 }
 
@@ -221,6 +229,7 @@ export async function runSourceInspection(options: RunSourceInspectionOptions): 
   const inspection = buildSourceInspection(source, {
     file,
     through,
+    at: options.at,
     events,
     observe: options.ndjson
       ? product => console.log(JSON.stringify(buildEnvelope('inspect.source.stage', product, {
@@ -230,6 +239,14 @@ export async function runSourceInspection(options: RunSourceInspectionOptions): 
         })))
       : undefined,
   })
+
+  if (options.requireStructure) {
+    const structure = inspection.products.find(product => product.product === SOURCE_PRODUCT_IDS.structure)
+    if (!structure?.data.success || !structure.completeness.complete || structure.data.diagnostics.errors.length > 0) {
+      console.error('spw inspect source: complete structured input required (see the parse receipt)')
+      setExitCode('source')
+    }
+  }
 
   if (options.ndjson) return
 
@@ -301,10 +318,12 @@ async function loadSourceInput(
   }
 }
 
-function productDetails(product: SourceProduct): Record<string, string | number | boolean> {
+function productDetails(product: NormalizingSourceProduct): Record<string, string | number | boolean> {
+  const coordinates: Record<string, string> = product.coordinateSpace ? { coordinates: product.coordinateSpace } : {}
   switch (product.product) {
     case SOURCE_PRODUCT_IDS.tokens:
       return {
+        ...coordinates,
         tokens: product.data.tokens.length,
         gaps: product.data.gaps.length,
         errors: product.data.diagnostics.errors.length,
@@ -313,6 +332,7 @@ function productDetails(product: SourceProduct): Record<string, string | number 
       }
     case SOURCE_PRODUCT_IDS.structure:
       return {
+        ...coordinates,
         parse_ok: product.data.success,
         parse_complete: product.completeness.complete,
         consumed_end: product.completeness.consumed.end.offset,
@@ -329,6 +349,27 @@ function productDetails(product: SourceProduct): Record<string, string | number 
         events_generated: product.data.counts.generated,
         events_retained: product.data.counts.retained,
       }
+    case SOURCE_NORMALIZE_PRODUCT: {
+      const { focus, offsetUnit, onf, reason, rewrites, spanMapping } = product.data
+      return {
+        ...coordinates,
+        offset_unit: offsetUnit,
+        span_mapping: spanMapping,
+        desugared: rewrites.desugar,
+        dialect_rewritten: rewrites.dialect,
+        ...(onf ? { onf_root: onf.sigil } : {}),
+        ...(reason ? { reason } : {}),
+        ...(focus ? { focus_at: focus.offset, focus: focus.status } : {}),
+        ...(focus?.source ? {
+          ast_node: focus.source.node,
+          authored_range: `${focus.source.span.start.offset}:${focus.source.span.end.offset}`,
+        } : {}),
+        ...(focus?.status === 'mapped' ? {
+          onf_matches: focus.onf.map(match => `${match.path.join('.') || 'root'}=${match.sigil}`).join(','),
+        } : {}),
+        ...(focus?.status === 'unmapped' ? { focus_reason: focus.reason } : {}),
+      }
+    }
   }
 }
 
