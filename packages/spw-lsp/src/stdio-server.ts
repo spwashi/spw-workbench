@@ -446,6 +446,7 @@ async function handleRequest(message: JsonRpcRequest): Promise<void> {
       case 'spw/formSequence':
       case 'spw/geometry':
       case 'spw/particles':
+      case 'spw/questionFold':
       case 'spw/formContext':
       case 'spw/activity':
       case 'spw/surfaceProfile':

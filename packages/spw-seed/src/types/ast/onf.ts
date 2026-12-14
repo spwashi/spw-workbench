@@ -49,6 +49,14 @@ export type FrameMap = {
     momentum?: unknown
     /** With reg=construction: args[0] is the head; args[1..] are postfix attachments. */
     construction?: ONFConstructionFrame
+    /** On -> only. Count the nested prefix subjects leading to the open act. */
+    pipe?: { depth: number; role: 'operand' | 'condition' | 'form' }
+    /** args[0] is the observer, remaining slots are in source order. */
+    perspective?: {
+        version: 'spw.onf.perspective/1'
+        source: Span
+        attachments: ONFConstructionFrame['attachments']
+    }
     [key: string]: unknown
 }
 

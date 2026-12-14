@@ -86,15 +86,16 @@ describe('postfix marks glued to a name', () => {
     expect(previewAST(ast)).toBe('door~!')
   })
 
-  it('does not swallow the second mark of a prefix run onto a bare prefix mark (~!ba, $#tag)', () => {
+  it('binds prefix runs right-to-left without treating the second mark as postfix (~!ba, $#tag)', () => {
     const exprs = sequence('~!ba').expressions
-    expect(exprs).toHaveLength(2)
-    const first = head(exprs[0]) as OperationNode
-    expect(first.operator.value).toBe('~')
-    expect(first.position).not.toBe('postfix')
-    const second = head(exprs[1]) as OperationNode
-    expect(second.operator.value).toBe('!')
-    expect(second.operatorLabel?.value).toBe('ba')
+    expect(exprs).toHaveLength(1)
+    const outer = head(exprs[0]) as OperationNode
+    expect(outer.operator.value).toBe('~')
+    expect(outer.position).not.toBe('postfix')
+    const inner = outer.subject as OperationNode
+    expect(inner.operator.value).toBe('!')
+    expect(inner.position).not.toBe('postfix')
+    expect(inner.operatorLabel?.value).toBe('ba')
   })
 
   it('does not cross whitespace after a bare prefix mark (asks = #geometry)', () => {

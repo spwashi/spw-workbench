@@ -12,6 +12,12 @@ Each step's **Try it** button opens that step's lines in a scratch `.spw` file, 
 
 The steps come from `docs/learn/quest.spw`, the same file `spw quest` and spw.quest read. After that file changes, run `npm run quest:sync` in this folder; `npm run test:vscode` fails until the walkthrough matches it.
 
+## Wrap a selection in a question
+
+In a writable `.spw` file, select the inner `remember` in `?{remember{remember{rain}}}`. Right-click and choose **Spw: Wrap Selection in a Question**. The result is `?{remember{?{remember{rain}}}}`. The selected word stays selected. Selecting all of `remember{rain}` keeps the entire expression selected instead.
+
+The bundled server checks the current document version and the full proposed parse before the editor inserts both delimiters. A single Undo restores the text and selection. The command accepts one selection and never evaluates it.
+
 ## Workbench instruments
 
 | Command palette | Question | Source / effect |

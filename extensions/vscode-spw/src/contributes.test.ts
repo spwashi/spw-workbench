@@ -25,6 +25,7 @@ function sourceText(): string {
 }
 
 const NEW_COMMANDS: Record<string, string> = {
+  'spw.wrapInQuestion': 'Spw: Wrap Selection in a Question',
   'spw.inspectSource': 'Spw: Inspect Source',
   'spw.fingerprintSelection': 'Spw: Fingerprint Selection',
   'spw.inspectMemory': 'Spw: Inspect Memory',

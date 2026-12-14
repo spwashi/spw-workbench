@@ -54,6 +54,28 @@ async function main() {
     assert(!containsForbiddenPathKey(evidence),
       'URI-first workspace evidence leaked a process-local path field.')
 
+    // Exercise the packaged grammar in the server's module initialization order.
+    const uri = pathToFileURL(path.join(extractionRoot, 'question.spw')).href
+    const text = '?{remember{remember{rain}}}'
+    client.notify('textDocument/didOpen', { textDocument: { uri, languageId: 'spw', version: 1, text } })
+    const fold = await client.request('spw/questionFold', { uri, version: 1, start: 11, end: 19 })
+    assert(fold.status === 'ready' && fold.start === 11 && fold.end === 25, 'Wrong question fold range.')
+    client.notify('textDocument/didChange', {
+      textDocument: { uri, version: 2 },
+      contentChanges: [{ text: '?{remember{?{remember{rain}}}}\n#[a; b]' }],
+    })
+    const stale = await client.request('spw/questionFold', { uri, version: 1, start: 11, end: 19 })
+    assert(stale.status === 'stale', 'The server accepted a superseded selection.')
+    const updated = await client.request('spw/questionFold', { uri, version: 2, start: 13, end: 21 })
+    assert(updated.status === 'ready' && updated.end === 27, 'The server missed an unsaved frame edit.')
+    const actions = await client.request('textDocument/codeAction', {
+      textDocument: { uri },
+      range: { start: { line: 0, character: 13 }, end: { line: 0, character: 21 } },
+      context: { diagnostics: [] },
+    })
+    assert(actions.some(action => action.title.startsWith('Wrap in Frame')), 'Selection actions missing.')
+    client.notify('textDocument/didClose', { textDocument: { uri } })
+
     await client.request('shutdown', null)
     client.notify('exit', null)
     await client.waitForExit()
@@ -110,16 +132,25 @@ function verifyCommandContributions(manifest) {
   const actual = (manifest.contributes?.commands ?? [])
     .map((entry) => entry.command)
     .sort()
-  // Reviewed 2026-10-12: every entry below is registered in extension source
+  // Reviewed 2026-12-13: every entry below is registered in extension source
   // (renameSymbol and planCorpusRefactor in src/instruments/commands.ts).
   // Keep this independent receipt explicit rather than deriving it from the
   // manifest being verified.
   const expected = [
+    'spw.checkPerformance',
     'spw.clearProbeCache',
+    'spw.fingerprintSelection',
     'spw.insertFormSequence',
     'spw.inspectCache',
     'spw.inspectGeometry',
+    'spw.inspectMemory',
+    'spw.inspectSource',
+    'spw.kinematics',
+    'spw.manageCache',
     'spw.navigate',
+    'spw.openCommitChanges',
+    'spw.particleEcology',
+    'spw.particleField',
     'spw.planCorpusRefactor',
     'spw.renameSymbol',
     'spw.restartLanguageServer',
@@ -129,9 +160,12 @@ function verifyCommandContributions(manifest) {
     'spw.showOperatorFrequency',
     'spw.showPhaseContext',
     'spw.showProbeMeasure',
+    'spw.showProjection',
     'spw.showReferenceHubs',
     'spw.showSurfaceProfile',
     'spw.showWorkspaceTemperature',
+    'spw.toggleCaptureMode',
+    'spw.wrapInQuestion',
     'spwConcepts.clearFilter',
     'spwConcepts.refresh',
     'spwConcepts.setFilter',

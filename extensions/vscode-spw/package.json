@@ -61,6 +61,11 @@
     "contributes": {
         "commands": [
             {
+                "command": "spw.wrapInQuestion",
+                "title": "Spw: Wrap Selection in a Question",
+                "enablement": "editorLangId == spw && resourceScheme == file && editorHasSelection && !editorHasMultipleSelections && !editorReadonly"
+            },
+            {
                 "command": "spw.navigate",
                 "title": "Spw: Navigate Roots and Landmarks"
             },
@@ -404,7 +409,18 @@
                     "group": "navigation"
                 }
             ],
+            "editor/context": [
+                {
+                    "command": "spw.wrapInQuestion",
+                    "when": "editorLangId == spw && resourceScheme == file && editorHasSelection && !editorHasMultipleSelections && !editorReadonly",
+                    "group": "1_modification"
+                }
+            ],
             "commandPalette": [
+                {
+                    "command": "spw.wrapInQuestion",
+                    "when": "editorLangId == spw && resourceScheme == file"
+                },
                 {
                     "command": "spw.openCommitChanges",
                     "when": "resourceScheme == spw-commit"

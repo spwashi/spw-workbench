@@ -4,6 +4,7 @@
 import * as vscode from 'vscode'
 import type { LanguageClient } from 'vscode-languageclient/node'
 import type { SpwCustomRequestClient } from './lsp/custom-requests'
+import { wrapSelectionInQuestion } from './question-fold'
 import { showReport } from './report-surface'
 
 const FORM_SEQ = '& => {&} => {&[#label]} => {&<#tag>_label}'
@@ -13,6 +14,7 @@ export function registerSpwCommands(
   requests: SpwCustomRequestClient,
 ): vscode.Disposable[] {
   return [
+    vscode.commands.registerCommand('spw.wrapInQuestion', () => wrapSelectionInQuestion(client)),
     vscode.commands.registerCommand('spw.showOperatorFrequency', async () => {
       const editor = vscode.window.activeTextEditor
       if (!editor || editor.document.languageId !== 'spw') {

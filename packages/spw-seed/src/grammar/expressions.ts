@@ -40,6 +40,7 @@ import { modifierChain } from './modifiers'
 import { frameNode, bodyNode, scopeNode, capsuleNode, streamNode, nrangeNode } from './containers'
 import { literalNode, identifierNode } from './literals'
 import { wildcardNode, spreadNode } from './patterns'
+import { perspectiveNode, startsPerspective } from './perspective'
 import { matchNode } from './match'
 import { bulletNode, streamEntryNode } from './bullets'
 import { blockScalarNode } from './block-scalar'
@@ -161,8 +162,10 @@ function nameLeadsContainer(stream: TokenStream, op: Token): boolean {
     && next.span.start.offset === last.span.end.offset
 }
 
-function isBarePathStartToken(token: Token): boolean {
-  if (token.type === 'OPERATOR' && token.value === '.') return true
+function isBarePathStartToken(token: Token, next?: Token): boolean {
+  if (token.type === 'OPERATOR' && token.value === '.') {
+    return Boolean(next && next.type === 'CONNECTOR' && next.value === '/' && token.span.end.offset === next.span.start.offset)
+  }
   if (token.type === 'CONNECTOR' && (token.value === '..' || token.value === '/')) return true
   return false
 }
@@ -326,12 +329,12 @@ export const operationNode: Parser<OperationNode> = named('operation',
     consumed += opStep.value.consumed
 
     // In low-context mode, `~` followed by ./, ../, or /... is reserved for quoted path refs only.
-    // Prevent treating this form as a generic operation chain.
+    // Prevent treating this form as a generic operation chain, while letting `~.name` / `~.[x]` chain.
     skipWhitespace(stream)
     if (
       operatorToken.value === '~'
       && stream.contextMode === 'low'
-      && isBarePathStartToken(current(stream))
+      && isBarePathStartToken(current(stream), peek(stream, 1))
     ) {
       return {
         success: false,
@@ -452,10 +455,46 @@ export const operationNode: Parser<OperationNode> = named('operation',
       }
     }
 
-    // Optional subject for operators that take a direct term payload (e.g. ^"setup"{...})
-    // Also: ? takes a Scope when the next token is `(` so probes stay structured.
+    // Optional subject:
+    // 1. Tight prefix act chains (`~!x`, `~*x`, `*~x`, `%$x`, `#$[x]`, `@~x`, `@.x`, `$%[x]`):
+    //    any unlabeled prefix operator glued directly to another mark/particle/annotation
+    //    binds right-to-left (nearest mark to the operand binds first).
+    // 2. Operator-specific spaced or structural subjects (`^"setup"`, `?(scope)`, `~<consequence>`, `@"path"`).
     let subject: TermNode | undefined
-    if (operatorToken.value === '^') {
+    const gluedNext = current(stream)
+    const isGluedToOperator = !operatorLabel
+      && operatorToken.span.end.offset === gluedNext.span.start.offset
+      && (
+        gluedNext.type === 'OPERATOR'
+        || gluedNext.type === 'PARTICLE'
+        || gluedNext.type === 'ANNOTATION'
+        || gluedNext.type === 'APPOSITION'
+        || (operatorToken.value === '$' && !modifiers && gluedNext.type === 'CAPSULE_OPEN')
+      )
+
+    if (isGluedToOperator) {
+      const chainTargets: Parser<TermNode>[] = [
+        appositionNode,
+        annotationNode,
+        particleNode,
+        pathRefNode,
+        referenceNode,
+        ...(operatorToken.value === '$' && !modifiers ? [capsuleNode] : []),
+        operationNode,
+      ]
+      const subjGen = choice<TermNode>(...chainTargets)(stream, depth + 1)
+      let subjStep = subjGen.next()
+      while (!subjStep.done) {
+        yield subjStep.value
+        subjStep = subjGen.next()
+      }
+      if (subjStep.value.success) {
+        subject = subjStep.value.value!
+        consumed += subjStep.value.consumed
+      }
+    }
+
+    if (!subject && operatorToken.value === '^') {
       skipWhitespace(stream)
       if (current(stream).type === 'STRING' || current(stream).type === 'IDENTIFIER' || current(stream).type === 'OPERATOR' || current(stream).type === 'CAPSULE_OPEN') {
         const subjGen = choice<TermNode>(pathRefNode, referenceNode, identifierNode, literalNode, capsuleNode, scopeNode, wildcardNode, spreadNode)(stream, depth + 1)
@@ -470,11 +509,8 @@ export const operationNode: Parser<OperationNode> = named('operation',
           consumed += subjStep.value.consumed
         }
       }
-    } else if (operatorToken.value === '=') {
+    } else if (!subject && operatorToken.value === '=') {
       // Bias anchor: the from-pole of a bias edge (`=@node{…}`, `=~"path"{…}`).
-      // Only operator-led terms qualify — a bare identifier stays the operator
-      // label (`=ref`) and a string stays a config value, so neither is grabbed
-      // as an anchor. Elided anchor = the enclosing node (reflexive bias).
       skipWhitespace(stream)
       if (current(stream).type === 'OPERATOR') {
         const subjGen = choice<TermNode>(pathRefNode, referenceNode)(stream, depth + 1)
@@ -488,7 +524,7 @@ export const operationNode: Parser<OperationNode> = named('operation',
           consumed += subjStep.value.consumed
         }
       }
-    } else if (operatorToken.value === '?') {
+    } else if (!subject && operatorToken.value === '?') {
       skipWhitespace(stream)
       if (current(stream).type === 'CONTAINER_OPEN' && current(stream).value === '(') {
         const scopeGen = scopeNode(stream, depth + 1)
@@ -502,9 +538,8 @@ export const operationNode: Parser<OperationNode> = named('operation',
           consumed += scopeStep.value.consumed
         }
       }
-    } else if (operatorToken.value === '~') {
+    } else if (!subject && operatorToken.value === '~') {
       // Membrane potential: ~<consequence> (not path-shaped PathRef).
-      // Path forms remain pathRefNode (~"…" / ~<./path> / ~<tag>"path").
       skipWhitespace(stream)
       if (current(stream).type === 'CAPSULE_OPEN') {
         const subjGen = capsuleNode(stream, depth + 1)
@@ -518,8 +553,8 @@ export const operationNode: Parser<OperationNode> = named('operation',
           consumed += subjStep.value.consumed
         }
       }
-    } else if (operatorToken.value === '@') {
-      // Perspective lens: @"appendix.spw" or @~"path" as subject payload.
+    } else if (!subject && operatorToken.value === '@') {
+      // Perspective lens: @"appendix.spw" or spaced @ ~"path" as subject payload.
       skipWhitespace(stream)
       if (current(stream).type === 'STRING') {
         const litGen = literalNode(stream, depth + 1)
@@ -533,36 +568,7 @@ export const operationNode: Parser<OperationNode> = named('operation',
           consumed += litStep.value.consumed
         }
       } else if (current(stream).type === 'OPERATOR' && current(stream).value === '~') {
-        const subjGen = pathRefNode(stream, depth + 1)
-        let subjStep = subjGen.next()
-        while (!subjStep.done) {
-          yield subjStep.value
-          subjStep = subjGen.next()
-        }
-        if (subjStep.value.success) {
-          subject = subjStep.value.value!
-          consumed += subjStep.value.consumed
-        }
-      }
-    } else if (operatorToken.value === '$' && !operatorLabel && !modifiers) {
-      // Substrate introspection over a tightly coupled target: $%[metrics], $^["_"], $#dialect, $~#trait
-      if (
-        operatorToken.span.end.offset === current(stream).span.start.offset
-        && (
-          current(stream).type === 'OPERATOR'
-          || current(stream).type === 'ANNOTATION'
-          || current(stream).type === 'APPOSITION'
-          || current(stream).type === 'CAPSULE_OPEN'
-        )
-      ) {
-        const subjGen = choice<TermNode>(
-          appositionNode,
-          annotationNode,
-          pathRefNode,
-          referenceNode,
-          capsuleNode,
-          operationNode,
-        )(stream, depth + 1)
+        const subjGen = choice<TermNode>(pathRefNode)(stream, depth + 1)
         let subjStep = subjGen.next()
         while (!subjStep.done) {
           yield subjStep.value
@@ -708,6 +714,8 @@ export const termNode: Parser<TermNode> = lazy(() => named('term',
   function* termParser(stream, depth) {
     const token = current(stream)
     const nextToken = peek(stream, 1)
+
+    if (startsPerspective(stream)) return yield* perspectiveNode(stream, depth + 1)
 
     // Commit ?match to the match grammar so malformed match syntax
     // cannot silently fall back to generic ? operation parsing.
@@ -960,8 +968,9 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
     let postfixCapsule: CapsuleNode | undefined
     const slotOrder: SlotAttachmentKind[] = []
     const headLine = headTerm?.span.end.line ?? chargeLine!
+    const headOp = headTerm?.type === 'Operation' ? headTerm : undefined
 
-    while (true) {
+    while (!headOp?.observer) {
       const saved = stream.position
       const savedConsumed = consumed
       skipWhitespace(stream)
@@ -971,7 +980,7 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
         break
       }
 
-      if (!postfixFrame && opener.value === '[') {
+      if (!postfixFrame && !headOp?.frame && opener.value === '[') {
         const frameGen = frameNode(stream, depth + 1)
         let frameStep = frameGen.next()
         while (!frameStep.done) {
@@ -987,7 +996,7 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
         continue
       }
 
-      if (!postfixBody && opener.value === '{') {
+      if (!postfixBody && !headOp?.body && opener.value === '{') {
         const bodyGen = bodyNode(stream, depth + 1)
         let bodyStep = bodyGen.next()
         while (!bodyStep.done) {
@@ -1003,7 +1012,7 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
         continue
       }
 
-      if (!postfixScope && opener.value === '(' && opener.type === 'CONTAINER_OPEN') {
+      if (!postfixScope && !headOp?.scope && opener.value === '(' && opener.type === 'CONTAINER_OPEN') {
         const scopeGen = scopeNode(stream, depth + 1)
         let scopeStep = scopeGen.next()
         while (!scopeStep.done) {
@@ -1019,7 +1028,7 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
         continue
       }
 
-      if (!postfixCapsule && opener.type === 'CAPSULE_OPEN') {
+      if (!postfixCapsule && !headOp?.capsule && opener.type === 'CAPSULE_OPEN') {
         const capGen = capsuleNode(stream, depth + 1)
         let capStep = capGen.next()
         while (!capStep.done) {

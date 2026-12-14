@@ -49,6 +49,7 @@ import { emitDetail, emitHeader, emitNext, formatTable, setMetaQuiet } from './v
 import { runSpwMemCli } from './mem'
 import { formatCorpusProductSpw } from '@spwashi/spw-seed'
 import { runSpacingInspection } from './inspect-spacing'
+import { runFormInspection } from './inspect-form'
 import { runSourceInspection } from './inspect-source'
 import { runKinematicsInspection } from './inspect-kinematics'
 import { runParticlesInspection } from './inspect-particles'
@@ -66,6 +67,7 @@ export function printInspectHelp(): void {
       'spw inspect session <file.spw> [--beats 1] [--recompute]',
       'spw inspect memory [--json]',
       'spw inspect static <file.spw>',
+      'spw inspect form <file.spw>|--stdin|--text <source> [--spw|--json]',
       'spw inspect source <file.spw>|--stdin|--text <source> [--through tokens|structure|trace|normalize]',
       'spw inspect spacing <file.spw>|--stdin|--text <source> [--events diagnostics] [--spw|--json]',
       'spw inspect kinematics <file.spw>|--stdin|--text <source> [--spw|--json]  (alias: scene)',
@@ -87,6 +89,7 @@ export function printInspectHelp(): void {
           'session   show prepare/parse/inspect receipts and cache-hit flags',
           'memory    inspect durable runtime dumps through spw mem status',
           'static    summarize parse, brace, and nesting form',
+          'form      read one expression or follow a field through $[form] without evaluation',
           'source    inspect tokens and structure, then choose parser trace or normalized form',
           'spacing   classify exact lexical gaps and tight identifier segments',
           'kinematics measure semantic inertia, velocity, regime, and X/Midjourney readiness',
@@ -138,6 +141,7 @@ export function printInspectHelp(): void {
         lines: [
           'spw inspect compose \'<file>@"appendix.spw"?\'',
           'spw inspect compose \'?{ ask } ~<answer>\'',
+          "spw inspect form --text '.[word]{$[form]{remember{rain}?}}'",
           'spw inspect corpus docs/runtime',
           'spw census docs/runtime -n 8',
           'spw inspect cache docs/theory/spw/cache-field.spw',
@@ -203,6 +207,12 @@ export async function runSpwInspectCli(argv: string[] = process.argv): Promise<v
     case 'compose':
       await runCompose(args)
       break
+    case 'form': {
+      const input = await resolveInspectionInput(args, 'form')
+      if (!input) break
+      await runFormInspection(input, args)
+      break
+    }
     case 'source': {
       const input = await resolveInspectionInput(args, 'source')
       if (!input) break
@@ -269,7 +279,7 @@ export async function runSpwInspectCli(argv: string[] = process.argv): Promise<v
 
 async function resolveInspectionInput(
   args: InspectArgs,
-  mode: 'source' | 'spacing' | 'kinematics' | 'particles',
+  mode: 'source' | 'form' | 'spacing' | 'kinematics' | 'particles',
 ): Promise<{ file: string; source?: string } | null> {
   if (args.stdin) return { file: '<stdin>', source: await readStdin() }
   if (args.text !== undefined) return { file: '<text>', source: args.text }

@@ -168,3 +168,28 @@ describe('form context label mobility', () => {
     })
   })
 })
+
+describe('spw/questionFold', () => {
+  const source = '?{remember{remember{rain}}}'
+  const params = { uri: TEST_URI, version: 1, start: 11, end: 19 }
+
+  it('returns just the expression range from the matching open revision', () => {
+    const deps = makeDeps(source)
+    expect(handleSpwProbe('spw/questionFold', params, deps)).toEqual({
+      status: 'ready', version: 1, start: 11, end: 25,
+    })
+    deps.serverIndex.updateDocument(TEST_URI, source + ' ', 2)
+    expect(handleSpwProbe('spw/questionFold', params, deps)).toEqual({ status: 'stale' })
+  })
+
+  it('declines missing documents, invalid offsets and incomplete inputs', () => {
+    const deps = makeDeps(source)
+    for (const end of [11, 14, 19.5, 100, '19']) {
+      expect(handleSpwProbe('spw/questionFold', { ...params, end }, deps)).toEqual({ status: 'no-match' })
+    }
+    expect(handleSpwProbe('spw/questionFold', { ...params, uri: 'file:///missing.spw' }, deps))
+      .toEqual({ status: 'stale' })
+    expect(handleSpwProbe('spw/questionFold', params, makeDeps(source.slice(0, -1))))
+      .toEqual({ status: 'incomplete' })
+  })
+})

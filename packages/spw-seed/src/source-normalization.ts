@@ -1,3 +1,4 @@
+import { walkAST } from './instrumentation/audit'
 import { sha256Hex } from './canonical/content-hash'
 import { buildProgressiveProduct, type ProgressiveProductRecord } from './ir/progressive'
 import { desugar, normalizeToONF, observeNormalization, type ONFNode } from './normalize'
@@ -22,7 +23,14 @@ export type NormalizationFocus =
       source?: SourceSelection
     }
 
+export type SourceOccurrence = SourceSelection & {
+  /** Empty for written nodes omitted from the normalized argument tree. */
+  onf: Array<{ path: number[]; sigil: ONFNode['sigil'] }>
+}
+
 export interface SourceNormalizationData {
+  /** Only present for a complete, unmodified source when requested. */
+  occurrences?: SourceOccurrence[]
   original: { uri: string; length: number; sha256: string }
   prepared: { length: number; sha256: string; text?: string }
   offsetUnit: 'utf16'
@@ -44,6 +52,8 @@ export type NormalizingSourceProduct = (SourceProduct & { coordinateSpace?: Coor
 export interface NormalizeSourceOptions extends Pick<SourceProductOptions, 'uri' | 'path' | 'dialect' | 'eventPolicy'> {
   /** Zero-based UTF-16 offset in the original source. */
   at?: number
+  /** Collect authored occurrences in source order, including repeated references. */
+  occurrences?: boolean
 }
 
 /**
@@ -65,7 +75,7 @@ export function produceNormalizedSourceProducts(
     products.push(product)
     observe?.(product)
   }
-  const { at, ...parseOptions } = options
+  const { at, occurrences, ...parseOptions } = options
   const read = produceSourceProducts(desugared, { ...parseOptions, through: 'structure' }, product => {
     publish({
       ...product,
@@ -93,21 +103,23 @@ export function produceNormalizedSourceProducts(
   if (!ast) {
     data.reason = 'incomplete-structure'
     if (at !== undefined) data.focus = { offset: at, status: 'unmapped', reason: data.reason }
-  } else if (at === undefined || rewritten || !Number.isSafeInteger(at) || at < 0 || at >= source.length) {
-    data.onf = normalizeToONF(ast)
-    if (at !== undefined) {
+  } else {
+    const valid = at !== undefined && Number.isSafeInteger(at) && at >= 0 && at < source.length
+    if (!rewritten && (occurrences || valid)) {
+      Object.assign(data, normalizeWithSpans(ast, valid ? at : undefined, occurrences))
+    } else {
+      data.onf = normalizeToONF(ast)
+    }
+    if (at !== undefined && !data.focus) {
       data.focus = { offset: at, status: 'unmapped', reason: rewritten ? 'preparation-changed-text' : 'outside-source' }
     }
-  } else {
-    const { onf, focus } = normalizeAt(ast, at)
-    data.onf = onf
-    data.focus = focus
   }
 
   const included = ['original', 'prepared', 'offsetUnit', 'spanMapping', 'rewrites']
   if (data.onf) included.push('onf')
   if (data.reason) included.push('reason')
   if (data.focus) included.push('focus')
+  if (data.occurrences) included.push('occurrences')
   publish({
     ...buildProgressiveProduct({
       product: SOURCE_NORMALIZE_PRODUCT,
@@ -126,30 +138,47 @@ export function produceNormalizedSourceProducts(
   return products
 }
 
-function normalizeAt(ast: ASTNode, offset: number): { onf: ONFNode; focus: NormalizationFocus } {
-  const selected: { input?: ASTNode; width: number; outputs: Set<ONFNode> } = {
-    width: Infinity,
-    outputs: new Set(),
+function normalizeWithSpans(ast: ASTNode, offset?: number, collect = false) {
+  const outputs = new Map<ONFNode, SourceOccurrence[]>()
+  const written = new Map<ASTNode, SourceOccurrence>()
+  if (collect) {
+    walkAST(ast, node => {
+      if (['Identifier', 'Operation', 'Reference', 'PathRef', 'Literal'].includes(node.type)) {
+        written.set(node, { node: node.type, span: node.span, onf: [] })
+      }
+    })
   }
+  let selected: ASTNode | undefined
+  let width = Infinity
+  const focused = new Set<ONFNode>()
   const onf = observeNormalization(ast, (input, output) => {
+    const row = written.get(input)
+    if (row) {
+      const rows = outputs.get(output)
+      if (rows) rows.push(row)
+      else outputs.set(output, [row])
+    }
+    if (offset === undefined) return
     const { start, end } = input.span
     if (offset < start.offset || offset >= end.offset) return
-    const width = end.offset - start.offset
-    // The observer is postorder, so an enclosing wrapper loses equal-span ties.
-    if (width < selected.width) {
-      selected.input = input
-      selected.width = width
-      selected.outputs.clear()
+    // Postorder gives the innermost node priority on equal spans.
+    if (end.offset - start.offset < width) {
+      selected = input
+      width = end.offset - start.offset
+      focused.clear()
     }
-    if (selected.input === input) selected.outputs.add(output)
+    if (selected === input) focused.add(output)
   })
 
-  if (!selected.input) return { onf, focus: { offset, status: 'unmapped', reason: 'no-source-node' } }
-  const source: SourceSelection = { node: selected.input.type, span: selected.input.span }
-  const matches: Array<{ path: number[]; sigil: ONFNode['sigil'] }> = []
+  const matches: SourceOccurrence['onf'] = []
   const path: number[] = []
   function find(node: ONFNode): void {
-    if (selected.outputs.has(node)) matches.push({ path: path.slice(), sigil: node.sigil })
+    const rows = outputs.get(node)
+    if (rows || focused.has(node)) {
+      const match = { path: path.slice(), sigil: node.sigil }
+      if (focused.has(node)) matches.push(match)
+      for (const row of rows ?? []) row.onf.push(match)
+    }
     for (const [index, arg] of node.args.entries()) {
       path.push(index)
       find(arg)
@@ -157,10 +186,16 @@ function normalizeAt(ast: ASTNode, offset: number): { onf: ONFNode; focus: Norma
     }
   }
   find(onf)
-  return {
-    onf,
-    focus: matches.length
-      ? { offset, status: 'mapped', source, onf: matches }
-      : { offset, status: 'unmapped', source, reason: 'no-onf-argument' },
+  const result: Pick<SourceNormalizationData, 'onf' | 'focus' | 'occurrences'> = { onf }
+  if (collect) result.occurrences = [...written.values()].sort((a, b) => a.span.start.offset - b.span.start.offset)
+  if (offset !== undefined) {
+    if (!selected) result.focus = { offset, status: 'unmapped', reason: 'no-source-node' }
+    else {
+      const source = { node: selected.type, span: selected.span }
+      result.focus = matches.length
+        ? { offset, status: 'mapped', source, onf: matches }
+        : { offset, status: 'unmapped', source, reason: 'no-onf-argument' }
+    }
   }
+  return result
 }

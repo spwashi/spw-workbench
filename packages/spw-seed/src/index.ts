@@ -1388,3 +1388,7 @@ export {
   type EmergentSignatureCluster,
   type CorpusParticleEcology,
 } from './canonical/particle-theory'
+
+export { isFormQuoteONF } from './normalize-construction'
+export { previewQuestionFold, applyQuestionFold, type QuestionSelection, type QuestionView, type QuestionFold } from './experimental/question-fold'
+export { inspectForm, quoteFormONF, type FormBinding, type FormInspection, type FormWord, type WordRole } from './experimental/form-inspection'

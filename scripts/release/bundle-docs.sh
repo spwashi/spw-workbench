@@ -13,6 +13,6 @@ OUT_FILE="$OUT_DIR/spw-docs-${VERSION}.tar.gz"
 
 INCLUDE=("docs" "Writerside")
 printf 'Bundling docs into %s\n' "$OUT_FILE"
-tar -czf "$OUT_FILE" "${INCLUDE[@]}"
+COPYFILE_DISABLE=1 tar -czf "$OUT_FILE" "${INCLUDE[@]}"
 
 printf 'Created: %s\n' "$OUT_FILE"

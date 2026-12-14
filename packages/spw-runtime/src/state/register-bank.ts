@@ -22,7 +22,7 @@ import {
   pushProvenance,
   serializeRegisterSnapshot,
 } from './register-meta'
-import { cloneRuntimeValue, isRuntimeRecord, mergeRuntimeValues, nowIso, runtimeMagnitude } from './runtime-value'
+import { cloneRuntimeValue, isRuntimeRecord, isScopeFrame, mergeRuntimeValues, nowIso, runtimeMagnitude } from './runtime-value'
 import { descriptorForKey } from './type-affinities'
 import type {
   Liminality,
@@ -389,16 +389,29 @@ export class RegisterBank {
 
   access(base: RuntimeValue, path: string[]): RuntimeValue {
     let current: RuntimeValue = cloneRuntimeValue(base)
-    for (const segment of path) {
+    for (const [indexInPath, segment] of path.entries()) {
       if (current === undefined || current === null) return undefined
       if (Array.isArray(current)) {
-        const index = Number.parseInt(segment, 10)
-        if (!Number.isFinite(index)) return undefined
+        if (!/^(0|[1-9]\d*)$/.test(segment)) return undefined
+        const index = Number(segment)
         current = current[index]
         continue
       }
-      if (isRuntimeRecord(current)) {
+      if (isScopeFrame(current)) {
+        if (segment !== 'observer' && segment !== 'value' && segment !== 'capturedAt') return undefined
         current = current[segment]
+        continue
+      }
+      if (isRuntimeRecord(current)) {
+        // A scene or simple subject has a surface spelling when selected
+        // directly. Further role steps address its quoted interior.
+        let key = segment
+        if (current.quotation === 'spw.form/1' && indexInPath < path.length - 1) {
+          if (segment === 'scope' || segment === 'scene') key = 'sceneForm'
+          if (segment === 'subject' && typeof current.subject === 'string') key = 'subjectForm'
+        }
+        if (!Object.prototype.hasOwnProperty.call(current, key)) return undefined
+        current = current[key]
         continue
       }
       return undefined

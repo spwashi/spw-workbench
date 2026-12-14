@@ -16,6 +16,6 @@ if [ ! -f "dist/package.json" ]; then
 fi
 
 printf 'Bundling JS dist into %s\n' "$OUT_FILE"
-tar -czf "$OUT_FILE" dist
+COPYFILE_DISABLE=1 tar -czf "$OUT_FILE" dist
 
 printf 'Created: %s\n' "$OUT_FILE"

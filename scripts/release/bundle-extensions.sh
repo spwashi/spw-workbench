@@ -42,7 +42,7 @@ fi
 
 VSCODE_TAR="$OUT_DIR/vscode-spw-${VERSION}.tar.gz"
 if [ -d "extensions/vscode-spw/dist" ]; then
-  tar -czf "$VSCODE_TAR" \
+  COPYFILE_DISABLE=1 tar -czf "$VSCODE_TAR" \
     -C "extensions/vscode-spw" \
     package.json README.md icon.png language-configuration.json syntaxes snippets dist walkthrough
   node scripts/release/smoke-vscode-extension.mjs "$VSCODE_TAR"

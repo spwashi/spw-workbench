@@ -17,6 +17,7 @@ export type InspectMode =
   | 'corpus'
   | 'compose'
   | 'source'
+  | 'form'
   | 'spacing'
   | 'kinematics'
   | 'particles'
@@ -53,6 +54,7 @@ const INSPECT_MODES = new Set<InspectMode>([
   'corpus',
   'compose',
   'source',
+  'form',
   'spacing',
   'kinematics',
   'particles',
@@ -306,12 +308,13 @@ function validateInputMode(parsed: InspectArgs): void {
   const hasInlineInput = parsed.stdin || parsed.text !== undefined
   if (
     hasInlineInput
+    && parsed.mode !== 'form'
     && parsed.mode !== 'source'
     && parsed.mode !== 'spacing'
     && parsed.mode !== 'kinematics'
     && parsed.mode !== 'particles'
   ) {
-    throw new Error('spw inspect: --stdin and --text are available for inspect source, spacing, kinematics, or particles')
+    throw new Error('spw inspect: --stdin and --text are available for inspect source, form, spacing, kinematics, or particles')
   }
   if (parsed.stdin && parsed.text !== undefined) {
     throw new Error('spw inspect: choose one input: --stdin or --text')

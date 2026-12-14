@@ -1,6 +1,8 @@
 import {
+  isFormQuoteONF,
   normalizeToONF,
   projectONFForValue,
+  quoteFormONF,
   $register,
   readCouplingFrame,
   type OperatorKind,
@@ -19,11 +21,68 @@ import type {
 import { resolveRuntimeTracePolicy } from './types'
 import { recordRuntimeTrace } from './trace'
 
+interface InputBinding {
+  expression: ONFNode
+  outer?: InputBinding
+}
+
 interface EvalContext {
+  input?: InputBinding
+  inputs: Map<InputBinding, RuntimeValue>
   registers: RegisterBank
   traces: RuntimeTrace[]
   tracePolicy: RuntimeTracePolicy
   generatedTraces: number
+}
+
+/**
+ * Suspended ONF potentials created by `~` (defer). Stored out-of-band so the
+ * RuntimeValue remains a clean `{ deferred }` JSON record while `!` and `*`
+ * can actualize the suspended computation on demand.
+ */
+const DEFERRED_THUNKS = new WeakMap<object, { node: ONFNode; input?: InputBinding }>()
+
+function withinInput(node: ONFNode, input: InputBinding | undefined, context: EvalContext): RuntimeValue {
+  const prior = context.input
+  context.input = input
+  try {
+    return evaluate(node, context)
+  } finally {
+    context.input = prior
+  }
+}
+
+function isDeferredRecord(value: RuntimeValue): value is { deferred: RuntimeValue } {
+  return isRuntimeRecord(value)
+    && Object.keys(value).length === 1
+    && Object.prototype.hasOwnProperty.call(value, 'deferred')
+}
+
+function previewWithoutEffects(node: ONFNode, context: EvalContext): RuntimeValue {
+  const scratchRegisters = RegisterBank.fromSnapshot(context.registers.snapshot())
+  const scratchContext: EvalContext = {
+    registers: scratchRegisters,
+    input: context.input,
+    // Preview reads may reuse live values, but must never satisfy a live demand.
+    inputs: new Map(context.inputs),
+    traces: [],
+    tracePolicy: 'none',
+    generatedTraces: 0,
+  }
+  return evaluate(node, scratchContext)
+}
+
+function actualizeDeferred(value: RuntimeValue, context: EvalContext): RuntimeValue {
+  if (typeof value === 'object' && value !== null) {
+    const thunk = DEFERRED_THUNKS.get(value)
+    if (thunk) {
+      return withinInput(thunk.node, thunk.input, context)
+    }
+  }
+  if (isDeferredRecord(value)) {
+    return value.deferred
+  }
+  return value
 }
 
 function coerceRuntimeValue(value: unknown): RuntimeValue {
@@ -37,7 +96,9 @@ function coerceRuntimeValue(value: unknown): RuntimeValue {
   if (typeof value === 'object') {
     const normalized: Record<string, RuntimeValue> = {}
     for (const [key, item] of Object.entries(value)) {
-      normalized[key] = coerceRuntimeValue(item)
+      if (item !== undefined) {
+        normalized[key] = coerceRuntimeValue(item)
+      }
     }
     return normalized
   }
@@ -156,8 +217,76 @@ function registerKey(raw: string | undefined, fallback: RegisterId): RegisterId 
   return raw ? $register`${raw}` : fallback
 }
 
+function passesGate(value: RuntimeValue): boolean {
+  return Boolean(value) && value !== 'false'
+}
+
 function evaluate(node: ONFNode, context: EvalContext): RuntimeValue {
-  const args = node.args.map(arg => evaluate(arg, context))
+  if (node.sigil === '_' && node.frames.reg === 'hole' && context.input) {
+    const binding = context.input
+    if (!context.inputs.has(binding)) {
+      context.inputs.set(binding, withinInput(binding.expression, binding.outer, context))
+    }
+    return context.inputs.get(binding)
+  }
+  if (node.frames.reg === 'conn' && node.frames.bindInput && String(node.sigil) === '->') {
+    const binding = { expression: node.args[0]!, outer: context.input }
+    return withinInput(node.args[1]!, binding, context)
+  }
+  if (node.frames.reg === 'conn' && String(node.sigil) === '|') {
+    recordRuntimeTrace(context, 'interpret', 'evaluation', 'evaluate sigil |')
+    for (const branch of node.args) {
+      const value = evaluate(branch, context)
+      if (passesGate(value)) return value
+    }
+    return null
+  }
+
+  // ── Staged operators (quote, defer, conditional) ───────────
+  if (isFormQuoteONF(node)) {
+    recordRuntimeTrace(context, 'interpret', 'evaluation', 'evaluate sigil $ [form]')
+    const target = node.args[0]
+    if (!target) return null
+    const coupling = readCouplingFrame(target.frames)
+    const unwrapped = coupling?.form === 'boundary' && coupling.kind === 'body' && target.args.length === 1
+      ? target.args[0]!
+      : target
+    return coerceRuntimeValue(quoteFormONF(unwrapped))
+  }
+
+  if (node.sigil === '~') {
+    recordRuntimeTrace(context, 'interpret', 'evaluation', 'evaluate sigil ~')
+    const target = node.args[0]
+    if (!target) {
+      const label = frameString(node, 'label') ?? frameString(node) ?? null
+      return { deferred: label }
+    }
+    const preview = previewWithoutEffects(target, context)
+    const box: Record<string, RuntimeValue> = { deferred: preview ?? null }
+    DEFERRED_THUNKS.set(box, { node: target, input: context.input })
+    return box
+  }
+
+  if (node.sigil === '?') {
+    const streamCoupling = readCouplingFrame(node.frames)
+    if (streamCoupling?.form === 'boundary' && streamCoupling.kind === 'stream') {
+      const args = node.args.map(arg => evaluate(arg, context))
+      recordRuntimeTrace(context, 'interpret', 'evaluation', 'evaluate sigil ?')
+      return args
+    }
+    const condition = node.args[0] ? evaluate(node.args[0], context) : null
+    recordRuntimeTrace(context, 'interpret', 'evaluation', 'evaluate sigil ?')
+    if (!passesGate(condition)) return null
+    return node.args[1] ? evaluate(node.args[1], context) : true
+  }
+
+  // An immediately consumed suspension has no observable preview. Skipping
+  // that scratch evaluation keeps repeated !~ pairs from doubling their work.
+  const stage = node.args[0]
+  const direct = (node.sigil === '!' || node.sigil === '*') && node.args.length === 1 &&
+    stage?.sigil === '~' ? stage.args[0] : undefined
+  if (direct) recordRuntimeTrace(context, 'interpret', 'evaluation', 'evaluate sigil ~')
+  const args = direct ? [] : node.args.map(arg => evaluate(arg, context))
 
   recordRuntimeTrace(context, 'interpret', 'evaluation', `evaluate sigil ${node.sigil}`)
 
@@ -245,9 +374,13 @@ function evaluate(node: ONFNode, context: EvalContext): RuntimeValue {
     }
 
     case '%': {
+      const scale = typeof args[1] === 'number' && args[1] > 0 ? args[1] : 1
       if (typeof args[0] === 'string') {
-        const scale = typeof args[1] === 'number' ? args[1] : 1
         return context.registers.measure($register`${args[0]}`, scale)
+      }
+      // `%$` composition: measure a materialized store descriptor by its write activity.
+      if (isRuntimeRecord(args[0]) && typeof args[0].writes === 'number') {
+        return Math.min(1, Math.max(0, args[0].writes / scale))
       }
       const fallbackKey = registerKey(frameString(node), context.registers.getFocusKey())
       return context.registers.measure(fallbackKey)
@@ -263,40 +396,32 @@ function evaluate(node: ONFNode, context: EvalContext): RuntimeValue {
 
     case '.': {
       const base = args[0]
-      const path = frameString(node, 'path')
-      if (!path) return base
-      const segments = path.split('.').filter(Boolean)
+      const raw = frameString(node, 'path')
+      if (!raw) return base
+      // Frame literals retain their authored delimiters in ONF.
+      const path = raw.replace(/^(["'`])([\s\S]*)\1$/, '$2')
+      if (!path) return undefined
+      const segments = path.split('.')
+      if (segments.some(segment => !segment)) return undefined
       return context.registers.access(base, segments)
     }
 
-    case '?': {
-      // Stream borrows `?` in ONF. Its structural coupling tag prevents it from
-      // accidentally taking Wonder's conditional evaluator.
-      const streamCoupling = readCouplingFrame(node.frames)
-      if (streamCoupling?.form === 'boundary' && streamCoupling.kind === 'stream') {
-        return args
-      }
-      // Wonder / probe: conditional
-      const condition = args[0]
-      if (condition) return args[1] ?? true
-      return null
-    }
-
     case '!': {
-      return args[0] ?? null
+      if (direct) return evaluate(direct, context) ?? null
+      if (args.length === 0) return frameString(node, 'label') ?? frameString(node) ?? null
+      return actualizeDeferred(args[0], context) ?? null
     }
 
     case '^': {
       return { integrated: args }
     }
 
-    case '~': {
-      return { deferred: args[0] ?? null }
-    }
-
     case '*': {
-      // Value/collapse: resolve to concrete value, write to active register
-      const collapsed = args[0] ?? null
+      // Value/collapse: actualize any deferred potential, resolve to concrete value, write to active register
+      const raw = direct ? evaluate(direct, context)
+        : args.length ? actualizeDeferred(args[0], context)
+        : frameString(node, 'label') ?? frameString(node)
+      const collapsed = raw ?? null
       const key = registerKey(frameString(node), context.registers.getFocusKey())
       context.registers.set(key, collapsed, {
         ...writeSemantics(node),
@@ -322,14 +447,6 @@ function evaluate(node: ONFNode, context: EvalContext): RuntimeValue {
       return args
     }
 
-    case '|' as any: {
-      // Alternative connector: return first truthy arg
-      for (const arg of args) {
-        if (arg !== null && arg !== undefined && arg !== false) return arg
-      }
-      return null
-    }
-
     case '/' as any: {
       // Projection connector: project left through right
       const base = args[0]
@@ -341,7 +458,7 @@ function evaluate(node: ONFNode, context: EvalContext): RuntimeValue {
     }
 
     case '->' as any: {
-      // Transform connector: pipe left into right
+      // Closed right-hand side. Open acts already received their input in projection.
       return args[args.length - 1] ?? null
     }
 
@@ -368,6 +485,7 @@ export function prepareSeedInterpretation(
 ) {
   const tracePolicy = resolveRuntimeTracePolicy(options)
   const context: EvalContext = {
+    inputs: new Map(),
     registers,
     traces: [],
     tracePolicy,

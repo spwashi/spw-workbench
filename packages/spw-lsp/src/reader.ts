@@ -161,3 +161,5 @@ export function highlightHtml(text: string, options: ReadOptions & { classPrefix
     return out + escapeHtml(lineText.slice(col))
   }).join('\n')
 }
+
+export { previewQuestionFold, applyQuestionFold, type QuestionSelection, type QuestionView, type QuestionFold } from '@spwashi/spw-seed'

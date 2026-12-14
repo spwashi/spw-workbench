@@ -19,6 +19,7 @@
 import path from 'node:path'
 import {
   inspectGeometry,
+  previewQuestionFold,
   parse,
   particleMix,
   deixisTable,
@@ -386,6 +387,19 @@ export function handleSpwProbe(
       return geometryProbe(params, deps)
     case 'spw/particles':
       return particlesProbe(params, deps)
+    case 'spw/questionFold': {
+      const { uri, version, start, end } = params ?? {}
+      if (typeof uri !== 'string' || !Number.isSafeInteger(version)
+        || !Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || start >= end) {
+        return { status: 'no-match' }
+      }
+      const doc = deps.serverIndex.getDocument(uri)
+      if (!doc || doc.version !== version) return { status: 'stale' }
+      if (end > doc.text.length) return { status: 'no-match' }
+      const plan = previewQuestionFold(doc.text, { source: doc.text, start, end })
+      if (plan.status !== 'ready') return { status: plan.status }
+      return { status: 'ready', version, ...plan.before.expression }
+    }
     case 'spw/formContext':
       return formContextProbe(params, deps)
     case 'spw/activity':

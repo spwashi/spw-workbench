@@ -21,6 +21,7 @@ import {
   matchParticle,
   createStringMatcher,
   matchNumber,
+  matchHttpUrl,
   matchIdentifier,
   matchDot,
   matchColon,
@@ -74,6 +75,7 @@ export function* tokenize(
     stringMatcher,
     matchNumber,
     matchPhrase,
+    matchHttpUrl,
     matchIdentifier,
     matchDot,
     matchColon,
@@ -94,6 +96,19 @@ export function* tokenize(
     if (trace) yield tokenEvent(rule, token, depth)
   }
 
+  /** A final # in an open stage is an act. Preserve "# title" and "-> # note". */
+  function hashStage(): boolean {
+    let i = tokens.length - 1
+    while (i >= 0 && tokens[i]?.type === 'OPERATOR') i--
+    while (i >= 0 && tokens[i]?.type === 'WHITESPACE') i--
+    const previous = tokens[i]
+    if (previous?.type !== 'CONNECTOR' || previous.value !== '->' || previous.span.end.line !== state.line) return false
+    let end = state.offset + 1
+    while (input[end] === ' ' || input[end] === '\t') end++
+    return input.startsWith('->', end) || input[end] === '|' || end === input.length ||
+      input[end] === '\n' || input[end] === '\r'
+  }
+
   /** One token by the ordinary rules: a commit ref in plan files, then the matchers in order. */
   function* lexOne(): Generator<ParseEvent, void, void> {
     const commitRef = options.planStream ? readCommitRef(state, options.commitRefForms) : null
@@ -103,6 +118,7 @@ export function* tokenize(
     }
 
     for (const matcher of matchers) {
+      if (matcher === matchHashLineProse && input[state.offset] === '#' && hashStage()) continue
       const gen = matcher(state, depth + 1)
       let result = gen.next()
 

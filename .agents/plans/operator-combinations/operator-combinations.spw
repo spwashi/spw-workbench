@@ -1,0 +1,62 @@
+# Operator Combinations — Formal Laws and Falsifiers
+#
+# Distilled semantic contract for prefix/postfix act chains, brace-slot symmetry,
+# tight perspectives, and staged runtime composition ($[form], ~, !, *, ?).
+
+#>operator_combinations_spec
+#:layer #!semantics
+#:status #!implemented
+
+^["chain_laws"]{
+ nearest_prefix = `In XYoperand and XY[bound], Y binds the operand first and X wraps Y: ~!x => ~(!(x)), %$x => %($(x)), #$[x] => #($([x])).`
+ nearest_postfix = `In operandXY and [bound]XY, X binds the operand first and Y wraps X: x~! => !(~(x)), [x]#$ => $(#([x])).`
+ circumfix = `In X[bound]Y, [bound] binds X as its prefix phrase and Y discharges postfix around it.`
+ whole = `Every written operator mark survives in the AST and ONF; @~x and @.x never absorb ~ or . into a Reference.`
+ prose_boundary = `# opens line prose only before whitespace or end-of-line; # glued to another mark (#$x, #?[x]) chains as an operator.`
+}
+
+^["slot_laws"]{
+ four_bounds = `Mode [], Body {}, Scene (), and Concept <> are addressable by both canonical reader names (mode, body, scene, concept) and AST bound names (frame, body, scope, capsule).`
+ order_invariance = `Prefix acts, postfix acts, nouns, and tight perspectives preserve written slotOrder without dropping metadata.`
+ once_per_kind = `Each bound kind attaches at most once per head on the same line; a second bound of an already-filled kind ends the phrase rather than leaking onto an enclosing Expression.`
+}
+
+^["perspective_laws"]{
+ rule = `observer @ label? slot+`
+ adjacency = `Observer, @, optional act label, and first slot open without whitespace; subsequent distinct slots on the same closing line attach once each.`
+ metadata = `Value projection preserves observer, optional act label, couplingMode, and leading valence into the @ observation frame while recording non-body slots as omitted context.`
+ outside = [`maya@cut`, `maya @cut[rough]`, `maya@cut [rough]`, `user@example.com`, `maya@ref/path`]
+}
+
+^["staged_evaluation"]{
+ form_quote = `$[form]{expr} quotes the unprojected written structure of expr as a RuntimeValue record without evaluating expr (0 register writes).`
+ composable_query = `.[body.word]{$[form]{expr}} (and .[body.name]{...}) composes ordinary . property access with $[form] quotation in both interpretSeed and inspectForm.`
+ potential_action = `~ suspends side-effecting operands without writing registers; ! actualizes a deferred potential (!~{=rain{1}} writes once and returns 1, while ~!{=rain{1}} writes 0 times).`
+ collapse_commit = `*~{=rain{1}} actualizes and commits to the focus register immediately (writes >= 1); ~*{=rain{1}} defers the commit (writes == 0).`
+ conditional_gate = `? evaluates its condition first and evaluates its branch only when the condition holds (?(false){=rain{1}} writes 0 times).`
+}
+
+^["falsifiers"]{
+ absorbed_mark = `Any pair in act-chains-today.spw reporting class A (absorbed mark) falsifies whole-chain preservation.`
+ slot_shadowing = `maya@cut[rough]{rain} [extra] selecting [extra] for .[mode] or .[frame] falsifies once-per-kind containment.`
+ eager_quote = `$[form]{=rain{1}} incrementing register writes in interpretSeed or runSpw falsifies first-class quotation.`
+ commutative_defer = `~!{=rain{1}} and !~{=rain{1}} producing identical register write counts falsifies staged non-commutativity.`
+}
+
+^["quoted_roles"]{
+ status = `implemented`
+ scene = `.[scene]{$[form]{maya@cut(?remember{rain}){sun}}} selects (?remember{rain}).`
+ descent = `.[scene.body.word]{$[form]{maya@cut(?remember{rain}){sun}}} selects rain without dispatch.`
+ structure = `args retains raw ONF. A subject chain contributes one quoted role record per act.`
+ falsifier = `Choosing rain as the unique word of (rain; sun), dropping the question mark or writing the enclosed assignment violates the rule.`
+}
+
+^["operator_flow"]{
+ status = `implemented`
+ substitution = `For open marks X and Y, a -> XY projects to X(Y(a)). a -> Y -> X gives the same order. Fused tokens retain their own reading.`
+ demand = `A free _ in the evaluated right side refers to the nearest incoming expression. Reuse the first demanded value even when null.`
+ gate = `a -> ?{b} supplies a as the condition. In a | b, test a by the same rule and visit b only on failure.`
+ quote = `A -> $[form] retains A unprojected. An infix connector has a left and a right. Read the written order before substitution.`
+ counterexample = `rain -> !{sun} has a filled operand. Its result stays sun.`
+ falsifier = `Two focus writes for =x{1} -> !{_ .. _}, any for =x{1} -> ?(false){_}, or any for =x{1} -> $[form] disprove the rule.`
+}

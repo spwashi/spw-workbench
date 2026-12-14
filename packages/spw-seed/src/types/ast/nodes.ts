@@ -159,6 +159,8 @@ export interface ProseChunkNode extends ASTNode {
 
 export interface OperationNode extends ASTNode {
   type: 'Operation'
+  /** Explicit observer in a tight perspective, independent of the optional act label. */
+  observer?: IdentifierNode
   position?: 'prefix' | 'postfix'
   /** Intrinsic (`?_temperature`, `@_label`) vs referential (`?temperature`, `!save`) label coupling. */
   coupling?: 'intrinsic' | 'referential'
@@ -239,6 +241,8 @@ export interface ModifierChainNode extends ASTNode {
 
 export interface ScopeNode extends ASTNode {
   type: 'Scope'
+  /** Complete written scene, including parentheses, when the token stream is lossless. */
+  raw?: string
   name?: Token<'IDENTIFIER' | 'STRING'>
   openLabel?: Token<'IDENTIFIER'>
   closeLabel?: Token<'IDENTIFIER'>

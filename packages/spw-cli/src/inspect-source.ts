@@ -305,7 +305,7 @@ export async function runSourceInspection(options: RunSourceInspectionOptions): 
   )
 }
 
-async function loadSourceInput(
+export async function loadSourceInput(
   file: string | undefined,
   source: string | undefined,
 ): Promise<{ source: string; file: string }> {

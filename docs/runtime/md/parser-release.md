@@ -75,6 +75,67 @@ Every script exports a frozen `SPW_PARSER_BUILD` stamp: `package`, `version`, `c
 
 `manifest.json` names the cut (`name`, `kind`, `day`, and `pre` or `patch` as a number), the workbench package, version and 40-hex revision, the `spw-seed` version as `grammar`, the default file (`parser.js`), and one entry per file (maps and the alias included) with `bytes`, `sha256` and an SRI `integrity` (`sha384-…`).
 
+## Inspecting a form before evaluation
+
+In the December workbench candidate, evaluating `$[form]{=rain{1}}` returns a quotation without writing. Evaluating `?{=rain{1}}` can still write while testing the condition. Use a parse card to display arbitrary source without dispatching it, including on older builds.
+
+```js
+import { createHotSession, produceNormalizedSourceProducts } from './workbench.min.js'
+
+const session = createHotSession({ channel: 'trial' })
+const card = session.inspect('?{=rain{1}}', { parseEventPolicy: 'none' })
+if (card.parse.completeness.complete) console.log(card.parse.ast)
+
+const source = '?{remember{remember{rain}}}'
+const products = produceNormalizedSourceProducts(source, { at: 11, eventPolicy: 'none' })
+console.log(products.at(-1).data.focus)
+```
+
+Inspection can populate a cache and report existing substrate activity. Only show a value or runtime trace from an explicitly selected evaluation. The normalization example requires a build exporting `produceNormalizedSourceProducts` (added after 2026.11.13).
+
+The focused identifier occupies UTF-16 offsets [11,19). To ask about the whole memory, select the enclosing Expression [11,25). Wrapping it in `?{…}` moves that expression to [13,27). Reparse the entire candidate. Keep both selections with their exact document versions and discard a preview if its source changes. When preparation rewrites the text, respect `spanMapping: "unmapped"`. Prepared offsets cannot safely edit authored text.
+
+## Previewing a question around a noun (experimental)
+
+In builds exporting `previewQuestionFold`, the reader and workbench can wrap one identifier-led expression without evaluating it. Pass the selected word or the whole expression with the exact source it came from. All offsets are half-open UTF-16 ranges.
+
+```js
+import { previewQuestionFold, applyQuestionFold } from './reader.min.js'
+
+const source = '?{remember{remember{rain}}}'
+const plan = previewQuestionFold(source, { source, start: 11, end: 19 })
+if (plan.status === 'ready') {
+  const next = applyQuestionFold(source, plan)
+  // next.source is ?{remember{?{remember{rain}}}}
+  // next.selection is [13,21). The new question at 11 sits inside the question at 0.
+  const restored = applyQuestionFold(next.source, plan, 'undo')
+  console.log(restored.selection) // { start: 11, end: 19 }
+}
+```
+
+A host should pass the live document text at each apply or undo. For a textarea, read offsets and source from the same control because its value normalizes CRLF to LF. A mismatch returns `null`. Keep the plan with the document it belongs to. The guard compares text and cannot detect an intervening edit that restored identical text.
+
+For text search, `previewQuestionFold(source, 'remember')` returns `ambiguous` with two choices. Show the ranges and pass the chosen entry back as the second argument. A stale choice, incomplete parse, dialect rewrite, missing match or invalid candidate yields no edit.
+
+## Inspecting written forms (experimental)
+
+The workbench bundle exports `inspectForm`. It reads one expression, optionally removes one `$[form]` quotation and answers a structural question without running the program.
+
+```js
+const source = '.[body.name]{$[form]{maya@cut[rough]{?remember{rain}}}}'
+const result = workbench.inspectForm(source)
+if (result.status === 'read' && result.selection?.span) {
+  const { start, end } = result.selection.span
+  console.log(source.slice(start.offset, end.offset)) // remember
+}
+```
+
+Offsets count UTF-16 code units with an exclusive end. A missing role yields `missing`. Multiple roots yield `ambiguous` with their ranges. Check for `invalid-selector`, `incomplete` and `unmapped` before offering an edit. Dialect preparation can change coordinates. Use `frames.label` or `args.0.frames.value` for fields of the normalized form. Only own properties and numeric array indices participate.
+
+For a whole document, pass `{ occurrences: true }` to `produceNormalizedSourceProducts` and read `data.occurrences` on the normalization product. A row with an empty `onf` array has no argument path. The index is absent when original coordinates cannot be established.
+
+The December candidate supports `maya@cut[rough]{?remember{rain}} -> $[form] -> .[body.word]` in both inspection and evaluation. Both select `remember`. The quotation protects all preceding stages. Use inspection for arbitrary source on older builds. See [the paired readings](../../learn/perspective-and-form.md).
+
 ## Immutability
 
 - Published files never change. If a rebuild's bytes differ from what a name already holds, the build is refused. For a release day, the refusal says to cut a patch.

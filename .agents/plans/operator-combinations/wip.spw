@@ -1,0 +1,85 @@
+# wip — operator-combinations
+# Branch: feature/operator-combinations
+# Started: 2026-12-13
+
+#>plan_operator_combinations
+#:plan #!execution_truth
+#:layer #!semantics
+
+!["card"]{
+ phase: #review
+ gist: "Compose open operator chains, quoted connectors, lazy choices and shared inputs across seed and runtime."
+ touches: [~"packages/spw-seed/src/grammar/expressions.ts", ~"packages/spw-seed/src/normalize.ts", ~"packages/spw-runtime/src/interpreter/interpreter.ts", ~"docs/theory/spw/act-chains-today.spw"]
+ entry: ~"./PLAN.md"
+ next: "Human commit-gate review on feature/operator-combinations before cutting 2026.12.13"
+}
+
+^["edges"]{
+ shares: [~"../brace-slot-reading/wip.spw", ~"../syntax-hardware-alignment/wip.spw", ~"../parser-releases/wip.spw"]
+ feeds: [~"../living-language-kinematics/wip.spw", ~"../editor-inspection-instruments/wip.spw"]
+}
+
+^["roots"]{
+ @plan: ~".agents/plans/operator-combinations/PLAN.md"
+ @artifact: ~".agents/plans/operator-combinations/operator-combinations.spw"
+ @act_chains: ~"docs/theory/spw/act-chains.spw"
+ @act_table: ~"docs/theory/spw/act-chains-today.spw"
+ @fixity: ~"docs/theory/spw/fixity-brace-phrases.spw"
+ @line_names: ~"packages/spw-seed/src/line/names.ts"
+}
+
+^["intent"]{
+ ~#goal: "Make Spw operators compose by uniform grammatical and runtime laws: nearest-first chaining on both sides of an operand, author-ordered brace slots without duplicate leaks, canonical linguistic role names across readers, and genuine quotation/deferral in evaluation."
+ ~#taste: "Expressiveness and internal linguistic consistency — replace one-off operator exceptions with orthogonal composition rules."
+}
+
+^["development"]{
+ lane: #execution_truth
+ ladder: #language
+ develops: [#taste, #linguistics, #operator_algebra]
+ review_surfaces: [@plan, @artifact, @act_chains, @act_table]
+ snippet_routes: [#example, #query, #probe]
+}
+
+^["concept_index"]{
+ primary: [#operator_chains, #fixity_duality, #brace_slots, #form_quotation, #staged_deferral]
+ surfaces: [#seed, #runtime, #cli, #lsp, #vscode]
+ tensions: [#eager_vs_staged, #prefix_vs_postfix, #reader_vocabulary]
+ transfers: [#language, #runtime, #editor]
+}
+
+^["stream"]{
+ >>[2026-12-13 15:26] observe — Measured act-chains-today against main@320515e0: postfix/after_frame/around_frame bind 140-144 of 144 pairs (J), while prefix and pair_on_frame still split 111-113 pairs (S), swallow 11-12 # pairs as prose (P), and absorb a mark on @~ and @. (A) because only $ had a prefix-chain rule.
+ >>[2026-12-13 15:28] observe — Reviewed codex/december-release-review preview: found duplicate same-line slots on perspectives leaking onto ExpressionNode and shadowing roles, value projection dropping label/couplingMode/valence, prefix operations rejecting {body}[frame] order, inspectForm inventing role names apart from line/names.ts, and $[form]{=rain{1}} mutating registers in interpretSeed.
+ >>[2026-12-13 15:30] decide — Unify all four layers in feature/operator-combinations: symmetric prefix/postfix act chains, 24-order brace slots with strict duplicate stopping, canonical linguistic roles (word/mark/fixity + mode/body/scene/concept), and staged runtime evaluation for $[form], ~, !, *, and ?.
+ >>[2026-12-13 15:45] verify — TypeScript build, 1,453 seed tests, 185 runtime tests, 428 LSP tests, 76 VS Code tests, CLI suites, act-chains-today check (0 absorbed marks across all 144 pairs), and 1,393/1,393 corpus .spw lint all passed.
+ >>[2026-12-13 18:37] verify — All 144 spaced pairs and 140 unfused glued pairs project in order. The operator-flow example produced three focus writes and one observation in both workbench builds.
+}
+
+^["open"]{
+}
+
+^["commits"]{
+ ~[plan_surfaces]: ".[plans] — establish operator-combinations plan and semantic laws"
+ ~[december_core]: "&[seed] — preserve bare HTTP(S) URLs and defer recursive frame parsers"
+ ~[dot_and_occurrences]: "&[seed,runtime] — unify explicit dot-property paths and occurrence mapping"
+ ~[question_fold]: "&[seed,lsp,vscode] — preview and apply reversible question folds with native undo"
+ ~[operator_grammar]: "&[seed] — unify prefix/postfix operator chains, 24-order slots, and tight perspectives"
+ ~[staged_runtime_and_form]: "&[seed,runtime,cli] — compose $[form] quotation, ~/!/*/? staging, and canonical role inspection"
+ ~[act_table_and_docs]: ".[theory,docs] — record measured act-chain table, perspective guide, and release notes"
+}
+
+^["cache"]{
+ ~#status: "review"
+ ~#base_ref: "main@320515e052fc192de199bf52e36b6445270470ed"
+ ~#rebased_at: "2026-12-13"
+ ~#hygiene_split: "none"
+ ~#files_hot: "packages/spw-seed/src/grammar/expressions.ts, packages/spw-seed/src/normalize.ts, packages/spw-runtime/src/interpreter/interpreter.ts"
+ ~#next_commit: "plan_surfaces"
+ ~#open_count: "0"
+ ~#last_stream: "2026-12-13 18:37"
+ ~#taste_debt: ""
+}
+
+^["done"]{
+}

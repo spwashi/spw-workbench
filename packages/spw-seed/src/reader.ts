@@ -85,3 +85,5 @@ export type { SettingsLine, SettingsProblem, SettingsTerm, SettingsVocabulary, S
 export type { ModalEvent, Texture } from './experimental/sound/modal-sound'
 export type { Token } from './types'
 export type { ASTNode } from './types/ast'
+
+export { previewQuestionFold, applyQuestionFold, type QuestionSelection, type QuestionView, type QuestionFold } from './experimental/question-fold'

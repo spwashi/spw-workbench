@@ -50,6 +50,7 @@ function buildReferencePath(tokens: Token[]): { raw: string; parts: string[]; sp
   const parts = hasSlash
     ? raw.split('/').filter(Boolean)
     : raw.split('.').filter(Boolean)
+  if (parts.length === 0) return null
   const span = { start: tokens[0].span.start, end: tokens[tokens.length - 1].span.end }
   return { raw, parts, span }
 }
@@ -209,6 +210,16 @@ export const referenceNode: Parser<ReferenceNode> = named('reference',
     while (true) {
       const token = current(stream)
       if (!isReferencePathToken(token)) break
+
+      // A leading `.` starts a reference path only when opening `./...`;
+      // otherwise `@.name` / `@.[x]` is `@` chained over `.`.
+      if (pathTokens.length === 0 && (token.type === 'OPERATOR' || token.type === 'DOT') && token.value === '.') {
+        const next = peek(stream, 1)
+        const opensRelativePath = next?.type === 'CONNECTOR'
+          && next.value === '/'
+          && isContiguous(token, next)
+        if (!opensRelativePath) break
+      }
 
       if (token.type === 'CONNECTOR' && token.value === '..') {
         const prevWasSlash = pathTokens[pathTokens.length - 1]?.type === 'CONNECTOR'

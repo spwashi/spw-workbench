@@ -52,6 +52,36 @@ describe('HotRuntimeSession', () => {
     expect(a.result.success).toBe(true)
   })
 
+  it('inspects forms without evaluating, while $[form] quotes cleanly even under evaluate', () => {
+    const session = createHotSession({ channel: 'trial' })
+    session.evaluate('=seed{0}')
+    const snapshot = () => JSON.stringify(session.registers.snapshot())
+    const before = snapshot()
+    const writes = () => {
+      const bank = session.registers.snapshot()
+      return bank.entries[bank.focusKey]!.meta.writes
+    }
+    const initialWrites = writes()
+    expect(initialWrites).toBe(1)
+
+    for (const source of ['$[form]{=rain{1}}', '?{=rain{1}}']) {
+      const card = session.inspect(source, { parseEventPolicy: 'none' })
+      expect(card.parse.completeness.complete).toBe(true)
+      expect(card.parse.ast).toBeDefined()
+      expect(card).not.toHaveProperty('runtime')
+      expect(card).not.toHaveProperty('traces')
+      expect(snapshot()).toBe(before)
+    }
+
+    // First-class quotation: evaluating $[form]{...} quotes without side effects.
+    expect(session.evaluate('$[form]{=rain{1}}').result.success).toBe(true)
+    expect(writes()).toBe(initialWrites)
+
+    // Unquoted probe still evaluates its body once.
+    expect(session.evaluate('?{=rain{1}}').result.success).toBe(true)
+    expect(writes()).toBe(initialWrites + 1)
+  })
+
   it('inspect returns stack, phrases, and path receipt', () => {
     const session = createHotSession({ channel: 'experimental' })
     const src = `

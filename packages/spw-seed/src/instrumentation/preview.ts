@@ -48,6 +48,7 @@ function describeOperation(op: OperationNode): string {
     const slots = renderOrderedSlots(op, false)
     return `${mod}${subject}${slots}${op.operator.value}${label}${inline}`.trim()
   }
+  if (op.observer) return `${mod}${op.observer.token.value}@${label}${renderOrderedSlots(op)}`.trim()
   const slots = renderOrderedSlots(op, true)
   return `${mod}${op.operator.value}${label}${subject}${slots}${inline}`.trim()
 }

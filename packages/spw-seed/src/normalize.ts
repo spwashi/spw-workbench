@@ -1,6 +1,6 @@
 import { parse, type ParseOutput } from './parser'
-import type { ExpressionNode, SeedNode } from './types'
-import { preserveExpressionConstruction } from './normalize-construction'
+import type { ExpressionNode, OperationNode, SeedNode, TermNode } from './types'
+import { normalizePerspective, preserveExpressionConstruction } from './normalize-construction'
 import type { ONFNode } from './types/ast/onf'
 import { withCoupling } from './types/coupling'
 
@@ -62,7 +62,7 @@ function frameScalar(node: any): unknown {
   }
 }
 
-function extractFrameBindings(frame: any): Record<string, unknown> {
+function extractFrameBindings(frame: any, property = false): Record<string, unknown> {
   if (!frame?.content || !Array.isArray(frame.content)) {
     return {}
   }
@@ -83,6 +83,8 @@ function extractFrameBindings(frame: any): Record<string, unknown> {
         continue
       }
       if (!positionalAssigned && paramValue !== undefined) {
+        // Only an unnamed argument supplies shorthand. An explicit path wins in either order.
+        if (property) bindings.path ??= paramValue
         bindings.value = paramValue
         positionalAssigned = true
       }
@@ -91,6 +93,7 @@ function extractFrameBindings(frame: any): Record<string, unknown> {
 
     const scalar = frameScalar(item)
     if (!positionalAssigned && scalar !== undefined) {
+      if (property) bindings.path ??= scalar
       bindings.value = scalar
       positionalAssigned = true
     }
@@ -140,6 +143,27 @@ export function observeNormalization(
   return visit(node)
 }
 
+/** Only an open prefix chain accepts an incoming operand. Inspect the AST
+ * before lowering, while references, labels and explicit subjects are distinct. */
+function pipeInput(term: TermNode, target: ONFNode): ONFNode['frames']['pipe'] {
+  let depth = 0
+  while (term.type === 'Operation') {
+    if (term.position === 'postfix' || term.operatorLabel || term.observer ||
+        term.scope || term.capsule || term.linePayload || term.operator.value === '<>') return
+    if (term.body) {
+      return term.operator.value === '?' && !term.subject ? { depth, role: 'condition' } : undefined
+    }
+    if (!term.subject) {
+      const quote = term.operator.value === '$' && target.frames.value === 'form'
+      return { depth, role: quote ? 'form' : 'operand' }
+    }
+    if (term.subject.type !== 'Operation' || target.args.length !== 1) return
+    term = term.subject
+    target = target.args[0]!
+    depth++
+  }
+}
+
 function normalizeNode(node: ASTNode, lower: (node: ASTNode) => ONFNode): ONFNode {
   switch (node.type) {
     case 'Seed':
@@ -163,12 +187,16 @@ function normalizeNode(node: ASTNode, lower: (node: ASTNode) => ONFNode): ONFNod
         let current = lower(expr.terms[0]!)
         for (let i = 0; i < expr.connectors.length; i++) {
           const connector = expr.connectors[i]!.value
-          const right = lower(expr.terms[i + 1]!)
+          const next = expr.terms[i + 1]
+          // A trailing separator can end a path or an unfinished chain.
+          // Preserve the missing side without treating it as an authored _.
+          const right: ONFNode = next ? lower(next) : { sigil: '_', args: [], frames: { reg: 'empty' } }
+          const pipe = next && connector === '->' ? pipeInput(next, right) : undefined
           const reg = connector === '/' ? 'proj' : 'conn'
           current = {
             sigil: connector as any,
             args: [current, right],
-            frames: { reg }
+            frames: pipe ? { reg, pipe } : { reg }
           }
         }
         normalized = preserveExpressionConstruction(expr, current, lower)
@@ -177,7 +205,8 @@ function normalizeNode(node: ASTNode, lower: (node: ASTNode) => ONFNode): ONFNod
     }
 
     case 'Operation': {
-      const op = node as any
+      const op = node as OperationNode
+      if (op.observer) return normalizePerspective(op, lower)
       const sigil = op.operator.value
       const args: ONFNode[] = []
       if (op.subject) args.push(lower(op.subject))
@@ -217,7 +246,7 @@ function normalizeNode(node: ASTNode, lower: (node: ASTNode) => ONFNode): ONFNod
 
       let frames: Record<string, unknown> = {
         reg,
-        ...extractFrameBindings(op.frame),
+        ...extractFrameBindings(op.frame, sigil === '.'),
       }
 
       // Digraph <> is an operator coupling. Zero operands means arity 0, not an empty Bound.
@@ -236,12 +265,14 @@ function normalizeNode(node: ASTNode, lower: (node: ASTNode) => ONFNode): ONFNod
         }
       }
 
-      // Preserve the paired-boundary side of a prefix Act·Frame product.
+      const actPlacement = op.position === 'postfix' ? 'postfix' : 'prefix'
+
+      // Preserve the paired-boundary side of an Act·Frame product.
       if (op.frame && !op.body) {
         frames.bound = withCoupling({}, 'frame', {
           args: frameArgs,
           argCount: frameArgs.length,
-          actPlacement: 'prefix',
+          actPlacement,
           product: hasFrameOnly && (sigil === '#' || sigil === '&' || sigil === '?') ? 'select' : undefined,
         }).coupling
       }
@@ -256,7 +287,7 @@ function normalizeNode(node: ASTNode, lower: (node: ASTNode) => ONFNode): ONFNod
         frames.bound = withCoupling({}, 'body', {
           args: bodyArgs,
           argCount: bodyArgs.length,
-          actPlacement: 'prefix',
+          actPlacement,
           product: hasBodyOnly && sigil === '.' ? 'facet' : undefined,
         }).coupling
       }
@@ -273,7 +304,7 @@ function normalizeNode(node: ASTNode, lower: (node: ASTNode) => ONFNode): ONFNod
         frames.bound = withCoupling({}, 'body', {
           args: bodyArgs,
           argCount: bodyArgs.length,
-          actPlacement: 'prefix',
+          actPlacement,
           product: 'bias',
         }).coupling
       }
@@ -540,7 +571,7 @@ function normalizeNode(node: ASTNode, lower: (node: ASTNode) => ONFNode): ONFNod
         sigil: '_',
         args: scopeArgs,
         frames: withCoupling(
-          { ...(scopeName ? { name: scopeName } : {}) },
+          { ...(scopeName ? { name: scopeName } : {}), ...(scope.raw ? { raw: scope.raw } : {}) },
           'scope',
           { args: scopeArgs, argCount: scopeArgs.length },
         ),

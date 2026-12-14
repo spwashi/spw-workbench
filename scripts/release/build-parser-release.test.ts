@@ -248,6 +248,52 @@ describe('bundle:parser --allow-dirty into a temp directory', () => {
     }
   })
 
+  it('workbench maps both written references in one normalization', async () => {
+    for (const form of ['min', 'debug']) {
+      const api = await importBundle<typeof import('../../packages/spw-seed/src/index')>(
+        path.join(releaseDir, `workbench.${form}.js`),
+      )
+      const query = '.[body.name]{$[form]{maya@cut[soft]{?remember{rain}}}}'
+      const answer = api.inspectForm(query)
+      assert.ok(answer.status === 'read')
+      assert.equal(answer.selection?.value, 'remember')
+      assert.equal(answer.selection?.span?.start.offset, query.indexOf('remember'))
+      const result = api.produceNormalizedSourceProducts('proof{ @signals, @signals }', { occurrences: true }).at(-1)
+      assert.ok(result?.product === api.SOURCE_NORMALIZE_PRODUCT)
+      assert.deepEqual(result.data.occurrences?.filter(row => row.node === 'Reference')
+        .map(row => [row.span.start.offset, row.onf[0]?.path]), [[7, [1, 0]], [17, [1, 1]]])
+    }
+  })
+
+  it('reader and workbench keep the selected occurrence through a question fold and undo', async () => {
+    const line = '?{remember{remember{rain}}}'
+    for (const variant of ['reader', 'workbench']) {
+      for (const form of ['min', 'debug']) {
+        const { previewQuestionFold, applyQuestionFold } = await importBundle<typeof import('../../packages/spw-lsp/src/reader')>(
+          path.join(releaseDir, `${variant}.${form}.js`),
+        )
+        for (const prefix of ['', line + '\n', '"🫙"\r\n' + line + '\r\n']) {
+          const source = prefix + line
+          const found = previewQuestionFold(source, 'remember{rain}')
+          assert.equal(found.status, prefix ? 'ambiguous' : 'ready')
+          const plan = found.status === 'ambiguous'
+            ? previewQuestionFold(source, found.choices[1]!)
+            : found
+          assert.ok(plan.status === 'ready')
+          const start = prefix.length + 11
+          assert.deepEqual(plan.before.selection, { start, end: start + 14 })
+          const next = applyQuestionFold(source, plan)
+          assert.ok(next)
+          assert.equal(next.source, prefix + '?{remember{?{remember{rain}}}}')
+          assert.equal(next.question, start)
+          assert.deepEqual(next.selection, { start: start + 2, end: start + 16 })
+          assert.deepEqual(applyQuestionFold(next.source, plan, 'undo'), plan.before)
+          assert.equal(applyQuestionFold(next.source + ' ', plan, 'undo'), null)
+        }
+      }
+    }
+  })
+
   it('reader exposes bias edges from the bundled parser', async () => {
     for (const form of ['min', 'debug']) {
       const reader = await importBundle<typeof import('../../packages/spw-lsp/src/reader')>(
@@ -445,7 +491,8 @@ describe('bundle:parser --allow-dirty into a temp directory', () => {
   it('workbench runs a program, hashes as node:crypto does, and reads a file', async () => {
     for (const form of ['min', 'debug']) {
       const workbench = await importBundle<{
-        runSpw: (source: string) => { success: boolean }
+        runSpw: (source: string) => { success: boolean; runtime?: { value: unknown } }
+        inspectForm: (source: string) => { selection?: { value?: unknown } }
         createHotSession: unknown
         sha256Hex: (text: string) => string
         parse: (text: string) => { success: boolean }
@@ -455,6 +502,13 @@ describe('bundle:parser --allow-dirty into a temp directory', () => {
         formHover: (text: string, caret: { line: number; character: number }) => string | null
       }>(path.join(releaseDir, `workbench.${form}.js`))
       assert.equal(workbench.runSpw('!["hello"]').success, true)
+      const query = '.[scene.body.word]{$[form]{maya@cut(?remember{rain}){sun}}}'
+      assert.equal(workbench.inspectForm(query).selection?.value, 'rain')
+      assert.equal(workbench.runSpw(query).runtime?.value, 'rain')
+      const pipeline = '=rain{1} -> ~ -> ! -> $[form] -> .[left.right.mark]'
+      assert.equal(workbench.inspectForm(pipeline).selection?.value, '~')
+      assert.equal(workbench.runSpw(pipeline).runtime?.value, '~')
+      assert.deepEqual(workbench.runSpw('rain -> ?{!{_ .. _}} | sun').runtime?.value, ['rain', 'rain'])
       assert.equal(typeof workbench.createHotSession, 'function')
       const text = '#>door été ^["door"]{ hinge: "oak" }'
       assert.equal(workbench.sha256Hex(text), createHash('sha256').update(text).digest('hex'))

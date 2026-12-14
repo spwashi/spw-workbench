@@ -26,6 +26,7 @@ import {
   current,
   skipWhitespace,
   choice,
+  lazy,
   sepByOptionalKept,
   type KeptSeparation,
   named,
@@ -73,9 +74,10 @@ const frameContent: Parser<KeptSeparation<FrameItem, FrameSeparator>> = named('f
       parameterNode,
       referenceNode,
       literalNode,
-      operationNode,
+      // expressions imports containers. In a bundled server these bindings can still be initializing.
+      lazy(() => operationNode),
     ),
-    choice<Token<'COMMA'> | Token<'CONNECTOR'>>(comma, scheduleSeparator)
+    choice<Token<'COMMA'> | Token<'CONNECTOR'>>(comma, lazy(() => scheduleSeparator))
   )
 )
 
@@ -215,6 +217,7 @@ export const bodyNode: Parser<BodyNode> = named('body',
  */
 export const scopeNode: Parser<ScopeNode> = named('scope',
   function* scopeParser(stream, depth) {
+    const startToken = stream.position
     const startPos = getPosition(stream)
 
     // Opening paren
@@ -295,8 +298,12 @@ export const scopeNode: Parser<ScopeNode> = named('scope',
     consumed += closeStep.value.consumed
     const endPos = getPosition(stream)
 
+    // Keep the spelling for quotation. A filtered token stream may have
+    // omitted trivia, so never present a shortened reconstruction as source.
+    const raw = stream.tokens.slice(startToken, stream.position).map(token => token.value).join('')
     const node: ScopeNode = {
       type: 'Scope',
+      ...(raw.length === endPos.offset - startPos.offset ? { raw } : {}),
       span: { start: startPos, end: endPos },
       name: nameToken,
       sequence: seq,

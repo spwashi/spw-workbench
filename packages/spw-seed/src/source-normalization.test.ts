@@ -86,3 +86,34 @@ describe('source normalization', () => {
     })
   })
 })
+
+describe('opt-in source occurrences', () => {
+  function mapped(source: string, at?: number) {
+    const product = produceNormalizedSourceProducts(source, { occurrences: true, at, eventPolicy: 'none' }).at(-1)
+    if (product?.product !== SOURCE_NORMALIZE_PRODUCT) throw new Error('Expected a normalize product')
+    return product.data
+  }
+
+  it('reports repeated references separately without changing focus or ONF', () => {
+    const text = 'proof{ @signals, @signals }'
+    const result = mapped(text, 17)
+    const refs = result.occurrences!.filter(row => row.node === 'Reference')
+    expect(refs.map(row => [row.span.start.offset, row.span.end.offset, row.onf])).toEqual([
+      [7, 15, [{ path: [1, 0], sigil: '@' }]],
+      [17, 25, [{ path: [1, 1], sigil: '@' }]],
+    ])
+    const plain = normalized(text, 17).data
+    expect(plain).not.toHaveProperty('occurrences')
+    expect(result.onf).toEqual(plain.onf)
+    expect(result.focus).toEqual(plain.focus)
+  })
+
+  it('keeps exact ranges and omits invented paths for metadata', () => {
+    const text = 'pantry{~jar{rice}, ~jar{flour}}'
+    const ops = mapped(text).occurrences!.filter(row => row.node === 'Operation')
+    expect(ops.map(row => [row.span.start.offset, row.span.end.offset])).toEqual([[7, 17], [19, 30]])
+    expect(mapped('!["hello"]').occurrences).toContainEqual(expect.objectContaining({ node: 'Literal', onf: [] }))
+    expect(mapped('pantry{bowl{}}').occurrences).toBeUndefined()
+    expect(mapped('outer{open').occurrences).toBeUndefined()
+  })
+})

@@ -8,6 +8,31 @@ import type { Token, ParseEvent } from '../../types'
 import type { LexerState } from '../state'
 import { getPosition, advance, peek, peekString, isAtEnd, tokenEvent, errorEvent } from '../state'
 
+/** Bare HTTP(S) is one literal. Quote URLs containing Spw delimiters. */
+export function* matchHttpUrl(
+  state: LexerState,
+  depth: number
+): Generator<ParseEvent, Token | null, void> {
+  if (peek(state) !== 'h' && peek(state) !== 'H') return null
+  const scheme = /^https?:\/\//i.exec(peekString(state, 8))
+  if (!scheme) return null
+
+  const start = getPosition(state)
+  let end = start.offset + scheme[0].length
+  // Leave an empty authority (including "https:// note") to the ordinary rules.
+  if (!/[\p{L}\p{N}]/u.test(state.input[end] ?? '')) return null
+  while (end < state.input.length && !/[\s,;()[\]{}<>"'`]/.test(state.input[end]!)) end++
+  advance(state, end - start.offset)
+  const token: Token<'STRING'> = {
+    type: 'STRING',
+    kind: 'url',
+    value: state.input.slice(start.offset, end),
+    span: { start, end: getPosition(state) },
+  }
+  if (state.trace !== false) yield tokenEvent('url', token, depth)
+  return token
+}
+
 /**
  * Match string literals: "..." or '...'
  */

@@ -18,6 +18,7 @@ Progressive paths for humans and agents. Prefer **small runnable commands** over
 | Kind | Entry |
 |------|--------|
 | Quest steps (every host reads them) | [quest.spw](quest.spw) |
+| Operator combinations | [Follow an input through a chain](perspective-and-form.md#follow-an-input-through-a-chain) |
 | Language few-shots | [lang/few-shot](../lang/md/few-shot.spw.md) |
 | Install / mount | [runtime/quick-start](../runtime/md/quick-start.md) |
 | CLI sense loop | [runtime/sense-loop](../runtime/md/sense-loop.md) |

@@ -4,6 +4,19 @@ This is the consumer-facing record of material workbench changes. `Unreleased` e
 
 Version-local release records remain under `lib/spw-v*/CHANGELOG.md`. Commit `#[episode]{ ... }` blocks are the detailed engineering history behind these summaries.
 
+## Unreleased
+
+- **Evaluation change** — `->` supplies the operand of an open prefix chain. `=x{1} -> ~` can now suspend a write. An explicit `_` in a transform reads the incoming result on demand and repeated reads share it. The first successful alternative in `a | b` now skips the other branch, including its writes. Both `?` and `|` reject the Spw literal `false`. See [the six-line example](docs/examples/spw/operator-flow.spw).
+- `expr -> $[form] -> .[role]` quotes the preceding expression before evaluation. Inspect connector operands with `left` and `right`, or read a live observation through `.[observer]` and `.[value]`.
+
+- Quoted scenes and simple subjects support nested selectors. `.[scene.body.word]{$[form]{maya@cut(?remember{rain}){sun}}}` reads `rain`. In quoted records, `args` now contains structural ONF nodes. Follow linguistic roles through `subject`, `scene` and `body`. This avoids duplicating the entire quotation at every operator.
+
+- **Symmetric operator combinations & staged evaluation** — Glued prefix operator runs (`~!x`, `!~x`, `~*x`, `*~x`, `%$x`, `$%x`, `#$[x]`, `@~x`, `@.x`, `~.x`) now chain right-to-left (nearest mark binds the operand first) across all 12 single-character marks, matching postfix chains (`x~!`, `[x]~$`) and eliminating mark absorption (`0` `A` cells in `docs/theory/spw/act-chains-today.spw`). Runtime evaluation now stages `$[form]{…}` (first-class quotation with zero register writes), `~` (suspended potential actualized by `!` and committed by `*`), `?` (lazy conditional branch evaluation), and `%$` (store write-activity measurement).
+- **Behavior change: tight perspectives** — Tight slotted forms such as `maya@cut[rough]{=rain{1}}` and `maya@[rough]{=rain{1}}` now observe through `maya` while preserving `valence`, `label`, and `couplingMode` in register metadata. Only the body executes; `mode` (`[]`), `scene` (`()`), and `concept` (`<>`) remain context, and duplicate same-line slots stop cleanly rather than leaking onto enclosing expressions.
+- **Canonical form quotation & inspection** — `.[body.word]{$[form]{maya@cut[rough]{?remember{rain}}}}` and `.[body.word]{$[form]{maya@{remember{rain}?}[rough]}}` select `remember` without evaluation in both `spw inspect form` (with UTF-16 spans) and runtime evaluation (`interpretSeed` / `runSpw`), accepting both canonical reader slot names (`word`, `mark`, `fixity`, `mode`, `body`, `scene`, `concept`, `observer`) and structural AST aliases (`name`, `operator`, `frame`, `body`, `scope`, `capsule`). See [the language guide](docs/learn/perspective-and-form.md).
+- **VS Code & reader question fold** — VS Code adds **Spw: Wrap Selection in a Question** with native undo and selection-direction preservation, backed by experimental `previewQuestionFold` and `applyQuestionFold` in `@spwashi/spw-seed` and `reader.min.js`. Recursive container parser references are now deferred safely in bundled builds.
+- **Bare HTTP(S) URLs & dot-property parity** — Bare HTTP(S) URLs such as `link = https://spw.quest` lex as a single `STRING` token (`kind: 'url'`) while keeping trailing `// note` comments intact. `.[descriptor.accessMode]{$}`, `.[path: descriptor.accessMode]{$}`, and `.[path: "descriptor.accessMode"]{$}` resolve consistently over own record properties, while bare `a.b.c` stays symbolic.
+
 ## 2026-11-13 — parser release 2026.11.13
 
 What a host gets by moving its pin from `9ef3d223`, or by importing the dated release's `reader.min.js`. Everything marked experimental may change its contract id, and none of the sound or speech has been heard by a listener yet.
