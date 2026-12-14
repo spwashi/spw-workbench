@@ -163,3 +163,7 @@ export function highlightHtml(text: string, options: ReadOptions & { classPrefix
 }
 
 export { previewQuestionFold, applyQuestionFold, type QuestionSelection, type QuestionView, type QuestionFold } from '@spwashi/spw-seed'
+export {
+  formatSpw, inspectForm, produceNormalizedSourceProducts, SOURCE_NORMALIZE_PRODUCT,
+  type FormBinding, type FormInspection, type SourceOccurrence,
+} from '@spwashi/spw-seed'

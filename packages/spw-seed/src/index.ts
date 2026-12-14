@@ -1392,3 +1392,5 @@ export {
 export { isFormQuoteONF } from './normalize-construction'
 export { previewQuestionFold, applyQuestionFold, type QuestionSelection, type QuestionView, type QuestionFold } from './experimental/question-fold'
 export { inspectForm, quoteFormONF, type FormBinding, type FormInspection, type FormWord, type WordRole } from './experimental/form-inspection'
+export { formatSpw } from './experimental/format-spw'
+export type { SourceOccurrence } from './source-normalization'

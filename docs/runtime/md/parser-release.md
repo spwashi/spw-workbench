@@ -95,6 +95,21 @@ Inspection can populate a cache and report existing substrate activity. Only sho
 
 The focused identifier occupies UTF-16 offsets [11,19). To ask about the whole memory, select the enclosing Expression [11,25). Wrapping it in `?{…}` moves that expression to [13,27). Reparse the entire candidate. Keep both selections with their exact document versions and discard a preview if its source changes. When preparation rewrites the text, respect `spanMapping: "unmapped"`. Prepared offsets cannot safely edit authored text.
 
+## Formatting and inspecting a written form
+
+In builds exporting `formatSpw`, both reader and workbench preserve attachment and mark placement. The formatter checks token values and the parse tree after adjusting horizontal space. It returns the original text on an incomplete read, dialect preprocessing or a failed comparison. Hosts can pass their own proposed layout as the second argument.
+
+```js
+import { formatSpw, inspectForm, produceNormalizedSourceProducts } from './reader.min.js'
+
+formatSpw('maya@cut[ rough ]{rain}') // maya@cut[rough]{rain}
+formatSpw('remember{rain}?', 'remember{rain} ?') // remember{rain}?
+const answer = inspectForm('.[body.name]{$[form]{maya@cut[soft]{?remember{rain}}}}')
+const products = produceNormalizedSourceProducts('proof{ @signals, @signals }', { occurrences: true })
+```
+
+Recompute occurrence spans on the returned text before moving a selection. A repeated word alone cannot identify which occurrence the author selected.
+
 ## Previewing a question around a noun (experimental)
 
 In builds exporting `previewQuestionFold`, the reader and workbench can wrap one identifier-led expression without evaluating it. Pass the selected word or the whole expression with the exact source it came from. All offsets are half-open UTF-16 ranges.

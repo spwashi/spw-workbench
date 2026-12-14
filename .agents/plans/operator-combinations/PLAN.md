@@ -125,3 +125,7 @@ The open-chain matrix exposed a hash between transform arrows being consumed as 
 Recover the reader and workbench bundle checks, native selection test and archive smoke coverage from the earlier December worktree. Update the parser guide for first-class quotation. Verify the staged candidate through the review hook's polling script, parser release tests, native extension checks, and local browser and distribution builds. Keep the dated public release for a clean human-authorized revision.
 
 The source release script predates the monorepo move and omitted packages and the shared TypeScript configuration. Include tracked workspace sources, omit generated dependencies and check the archive against the staged candidate. Rehearse the dated parser separately from the versioned source, docs, JavaScript and extension archives.
+
+## Consumer adoption follow-up
+
+Keep the reviewed index separate. Expose structural form reading, authored occurrences, and a verified whitespace formatter in the browser reader. Ensure formatting preserves all meaningful tokens and AST roles, including postfix marks and tight perspectives. Add a portable candidate comparison command for consumers. Rehearse a fresh isolated preview without changing release pins.

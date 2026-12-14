@@ -87,3 +87,6 @@ export type { Token } from './types'
 export type { ASTNode } from './types/ast'
 
 export { previewQuestionFold, applyQuestionFold, type QuestionSelection, type QuestionView, type QuestionFold } from './experimental/question-fold'
+export { formatSpw } from './experimental/format-spw'
+export { inspectForm, type FormBinding, type FormInspection } from './experimental/form-inspection'
+export { produceNormalizedSourceProducts, SOURCE_NORMALIZE_PRODUCT, type SourceOccurrence } from './source-normalization'

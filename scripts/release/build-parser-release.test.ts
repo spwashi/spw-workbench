@@ -248,11 +248,13 @@ describe('bundle:parser --allow-dirty into a temp directory', () => {
     }
   })
 
-  it('workbench maps both written references in one normalization', async () => {
+  for (const variant of ['reader', 'workbench']) it(variant + ' preserves placement and maps both written references', async () => {
     for (const form of ['min', 'debug']) {
       const api = await importBundle<typeof import('../../packages/spw-seed/src/index')>(
-        path.join(releaseDir, `workbench.${form}.js`),
+        path.join(releaseDir, `${variant}.${form}.js`),
       )
+      assert.equal(api.formatSpw('maya@cut[ rough ]{rain}'), 'maya@cut[rough]{rain}')
+      assert.equal(api.formatSpw('remember{rain}?', 'remember{rain} ?'), 'remember{rain}?')
       const query = '.[body.name]{$[form]{maya@cut[soft]{?remember{rain}}}}'
       const answer = api.inspectForm(query)
       assert.ok(answer.status === 'read')
