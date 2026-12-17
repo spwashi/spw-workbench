@@ -17,6 +17,29 @@ export interface ParseStop {
   unclosed?: { position: Position; value: string }
 }
 
+/**
+ * A bracket left open at the end of a surface, read as a hole: the reader
+ * supplies the owed close so what came before stays structure, and reports
+ * the spot the close would fill. In `spwashi[29` the hole is the `[` headed
+ * by `spwashi`, holding `29`, owing `]`.
+ */
+export interface OpenHole {
+  /** The open as written, and where it stands. */
+  open: { value: string; position: Position }
+  /** The close the reader supplied at the end of the surface. */
+  close: string
+  /** Where the close is owed: the end of the surface. */
+  at: Position
+  /** The name written tight before the open (`spwashi` in `spwashi[`, `^door` in `^door{`), or null. */
+  head: string | null
+  /** What stands inside the open so far, read from its tokens with single spaces at gaps; '' when nothing does. */
+  body: string
+  /** The source the hole spans, from just after its open to the end of the surface. */
+  inside: { start: Position; end: Position }
+  /** Nesting, 0 for the outermost open bracket. The innermost hole is the last and deepest. */
+  depth: number
+}
+
 export interface TokenStream {
   tokens: Token[]
   position: number
@@ -34,8 +57,10 @@ export interface TokenStream {
   furthest: number
   /** True while the cursor reads the body of a capsule-led block, `~<rationale>{…}`, where prose may stand. */
   proseGround: boolean
-  /** Set when a structured read falls back to prose. */
+  /** Set when a structured read falls back to prose, or ends with brackets still open. */
   stop?: ParseStop
+  /** Set when the read ended with brackets open and was read as structure with their closes supplied. */
+  holes?: OpenHole[]
   /**
    * When false, combinators build no rule-trace events. Errors and warnings
    * still yield. The parse sets this from its event policy so a parser stays
@@ -112,13 +137,18 @@ const CLOSERS: Record<string, string> = {
   '))': '((',
 }
 
-function innermostUnclosed(tokens: readonly Token[]): Token | undefined {
+/** The brackets still owed a close after every token is read, outermost first. */
+export function openBrackets(tokens: readonly Token[]): Token[] {
   const open: Token[] = []
   for (const token of tokens) {
     if (OPEN_TYPES.has(token.type)) open.push(token)
     else if (CLOSE_TYPES.has(token.type) && open.at(-1)?.value === CLOSERS[token.value]) open.pop()
   }
-  return open.at(-1)
+  return open
+}
+
+function innermostUnclosed(tokens: readonly Token[]): Token | undefined {
+  return openBrackets(tokens).at(-1)
 }
 
 /** Read where structured parsing stopped, from the furthest any branch reached. */

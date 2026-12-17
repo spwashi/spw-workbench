@@ -71,7 +71,7 @@ describe('parse completeness receipts', () => {
   })
 
   it('keeps a successful prose fallback incomplete on parse and structure products', () => {
-    const source = '{{'
+    const source = '}}'
     const parsed = parse(source)
     const progressive = produceSourceProducts(source, { through: 'structure' })
     const structure = progressive.products.find(
@@ -92,5 +92,17 @@ describe('parse completeness receipts', () => {
       expectedRootKind: 'Seed',
       proseFallback: true,
     })
+  })
+
+  it('keeps a hole read incomplete: structure, not prose, with the holes on the receipt', () => {
+    const parsed = parse('{{')
+    expect(parsed.success).toBe(true)
+    expect(parsed.completeness).toMatchObject({
+      complete: false,
+      actualRootKind: 'Seed',
+      proseFallback: false,
+      holes: [{ open: { value: '{' }, close: '}', depth: 0 }, { open: { value: '{' }, close: '}', depth: 1 }],
+    })
+    expect(parse('{{}}').completeness.holes).toBeUndefined()
   })
 })

@@ -112,9 +112,11 @@ describe('parse columns', () => {
 
   it('carries the parse receipt, so a fallback cannot pass as structure', () => {
     expect(columnsOf(CAULDRON).receipt).toMatchObject({ success: true, complete: true, proseFallback: false, unknownKinds: 0 })
-    const fallback = columnsOf('a { b')
+    const fallback = columnsOf('a } b')
     expect(fallback.receipt).toMatchObject({ complete: false, proseFallback: true })
-    expect(fallback.nodes).toBe(fingerprintSource('a { b').total)
+    expect(fallback.nodes).toBe(fingerprintSource('a } b').total)
+    // An open bracket reads as structure with a hole, and still is not whole.
+    expect(columnsOf('a { b').receipt).toMatchObject({ complete: false, proseFallback: false })
   })
 })
 

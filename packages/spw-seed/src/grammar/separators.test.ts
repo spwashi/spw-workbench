@@ -210,7 +210,7 @@ describe('sigil arms in frames', () => {
 
 describe('prose degradation is reported', () => {
   it('warns with a position when structured parsing gives up', () => {
-    const result = parse('ordinary prose line.\n& [unclosed')
+    const result = parse('ordinary prose line.\n& ]stray')
     const degraded = result.warnings.filter(
       w => (w.data as { code?: string }).code === 'prose-degradation',
     )

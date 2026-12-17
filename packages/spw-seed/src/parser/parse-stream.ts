@@ -87,6 +87,7 @@ export function* parseStream(
     remainingToken: current(stream),
     proseFallback: result.value?.expression.type === 'Prose',
     stop: stream.stop,
+    holes: stream.holes,
   })
   const duration = performance.now() - startTime
 

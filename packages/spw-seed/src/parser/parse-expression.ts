@@ -4,12 +4,13 @@ import type {
   ParserOptions,
   SeedExpressionNode,
   SequenceNode,
+  Token,
 } from '../types'
 import type { ParseOutput } from './output'
 import { DEFAULT_OPTIONS, retainsParseEvent } from '../types'
 import { classifyTokenGaps, resolveLexProfile, tokenize } from '../lexer'
-import { createTokenStream, current, describeStop, readStop, skipWhitespace } from '../combinators'
-import { sequenceNode } from '../grammar'
+import { type ParseStop, type TokenStream, createTokenStream, current, describeStop, readStop, skipWhitespace } from '../combinators'
+import { describeHoles, openHoleWarning, readOpenHoles, sequenceNode, type OpenHoleRead } from '../grammar'
 import { proseNode } from '../grammar/prose'
 import { buildParseCompletenessReceipt } from './completeness'
 import { filterStreamTokens, prepareDialectInput, trailingTokensDiagnostic } from './pipeline-helpers'
@@ -19,6 +20,14 @@ function standaloneNode(sequence: SequenceNode): ExpressionNode | SequenceNode {
     return sequence.expressions[0]!
   }
   return sequence
+}
+
+/** A hole read of the whole expression from its start, when brackets are still open at its end. */
+function readExpressionHoles(stream: TokenStream, stall: Token): (OpenHoleRead & { stop: ParseStop }) | undefined {
+  const stop = readStop(stream, stall)
+  if (!stop.unclosed) return undefined
+  const opened = readOpenHoles(stream, stop, 0, 0)
+  return opened ? { ...opened, stop } : undefined
 }
 
 /**
@@ -81,7 +90,23 @@ export function parseExpression(
   let proseFallback = false
   let error = structured.error
 
-  if (hasStructuredPrefix && !success) {
+  // Brackets still open at the end: read the structure with their closes
+  // supplied and report each open spot as a hole. The expression is still not
+  // whole, so success stays false; the tree and the holes say what is there.
+  const opened = success ? undefined : readExpressionHoles(stream, structuredStall)
+  if (opened) {
+    ast = standaloneNode(opened.result.value!)
+    stream.stop = opened.stop
+    stream.holes = opened.holes
+    const owed = opened.holes.map(hole => hole.close).reverse()
+    error = {
+      message: describeHoles(opened.holes, 'Structured expression parse'),
+      expected: [owed.join('')],
+      found: 'EOF',
+      recoverable: true,
+    }
+    observeEvent(openHoleWarning(opened.holes, opened.stop, 'parseExpression', 'Structured expression parse', 0))
+  } else if (hasStructuredPrefix && !success) {
     const diag = trailingTokensDiagnostic(stream, structuredStall, 'parseExpression')
     error = diag.error
     observeEvent(diag.event)
@@ -132,6 +157,7 @@ export function parseExpression(
     remainingToken: current(stream),
     proseFallback,
     stop: stream.stop,
+    holes: stream.holes,
   })
   const duration = performance.now() - startTime
 

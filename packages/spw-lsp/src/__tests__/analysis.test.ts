@@ -77,6 +77,20 @@ describe('diagnostics — lexer errors reach the editor', () => {
     expect(degraded).toHaveLength(1)
     expect(degraded[0]!.severity).toBe(2)
   })
+
+  it('warns at an open bracket the parser read as a hole, not as prose', async () => {
+    const text = 'note {\n  spwashi[29'
+    const parseResult = parse(text, { eventPolicy: 'diagnostics' })
+    expect(parseResult.completeness?.holes).toHaveLength(2)
+    const deps = makeDeps({ text })
+    ;(deps.serverIndex as any).getDocument = () => ({ text, filePath: '/workspace/test.spw', selectorHits: [], parseResult })
+    await publishDiagnostics('file:///test.spw', deps)
+    const spw = deps.diagnostics.filter(d => d.source === 'spw')
+    expect(spw.some(d => d.message.startsWith('surface degraded to prose'))).toBe(false)
+    const hole = spw.find(d => d.message.includes('read as a hole'))!
+    expect(hole).toMatchObject({ severity: 2, range: { start: { line: 1, character: 9 }, end: { line: 1, character: 10 } } })
+    expect(hole.message).toBe('spwashi[ is still open at the end of the surface; read as a hole owed ]}')
+  })
 })
 
 // ── Brace physics: unmatched braces ──────────────────────────

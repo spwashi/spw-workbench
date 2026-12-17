@@ -6,7 +6,7 @@ const withoutStamp = (events: Array<{ timestamp: number }>) =>
 
 describe('rule trace is built only when the parse keeps it', () => {
   it('keeps warnings when no rule trace is collected', () => {
-    const source = 'ordinary prose line.\n& [unclosed'
+    const source = 'ordinary prose line.\n& ]stray'
     const none = parse(source, { eventPolicy: 'none' })
     const diagnostics = parse(source, { eventPolicy: 'diagnostics' })
     const trace = parse(source, { eventPolicy: 'trace' })

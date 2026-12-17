@@ -6,6 +6,7 @@ Version-local release records remain under `lib/spw-v*/CHANGELOG.md`. Commit `#[
 
 ## Unreleased
 
+- **Behavior change: open brackets read as holes** — A surface that ends with brackets still open no longer degrades to prose when supplying the owed closes lets it read. `spwashi[29` now reads as the frame `spwashi[29]`, and `completeness.holes` names each open spot, outermost first: the open and where it stands, the close owed at the end, the name written before it (`spwashi`), what stands inside so far (`29`), its source span and its depth. `complete` stays false, the warning code is `open-hole` in place of `prose-degradation`, and `parseExpression` keeps `success: false` with the tree and the holes. Surfaces whose closes would not read, and stray closes, degrade to prose as before. The editor warns at the innermost open, and topography reports `open_hole` and leaves the supplied containers out of paired counts.
 - **Evaluation change** — `->` supplies the operand of an open prefix chain. `=x{1} -> ~` can now suspend a write. An explicit `_` in a transform reads the incoming result on demand and repeated reads share it. The first successful alternative in `a | b` now skips the other branch, including its writes. Both `?` and `|` reject the Spw literal `false`. See [the six-line example](docs/examples/spw/operator-flow.spw).
 - `expr -> $[form] -> .[role]` quotes the preceding expression before evaluation. Inspect connector operands with `left` and `right`, or read a live observation through `.[observer]` and `.[value]`.
 

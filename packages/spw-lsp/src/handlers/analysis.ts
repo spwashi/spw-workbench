@@ -98,6 +98,23 @@ export async function publishDiagnostics(uri: string, deps: HandlerDeps): Promis
             })
         }
 
+        // An open bracket at the end reads as a hole: the structure stands, and
+        // the writer sees where the close is owed.
+        const holes = pr.completeness?.holes
+        if (pr.success && holes?.length) {
+            const inner = holes[holes.length - 1]!
+            const line = Math.max(0, inner.open.position.line - 1)
+            const character = Math.max(0, inner.open.position.column - 1)
+            const named = inner.head ? `${inner.head}${inner.open.value}` : inner.open.value
+            const owed = holes.map(hole => hole.close).reverse().join('')
+            diagnostics.push({
+                range: { start: { line, character }, end: { line, character: character + inner.open.value.length } },
+                severity: 2,
+                source: 'spw',
+                message: `${named} is still open at the end of the surface; read as a hole owed ${owed}`,
+            })
+        }
+
         // 1a. Particle silence hazards (duplicate anchors, unbound trailing runs, digit-led particles)
         const particleField = analyzeParticleField(doc.text, { uri: doc.filePath, parsed: pr })
         for (const hazard of particleField.hazards) {

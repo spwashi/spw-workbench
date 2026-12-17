@@ -15,13 +15,14 @@ describe('Spw structural-projection verifier', () => {
   })
 
   it('refuses to certify two equally recovered inputs', () => {
+    // An open brace reads as structure with a hole, which is recovered, not complete.
     const result = compareSourceProjections('{', '{')
     expect(result.equivalent).toBe(false)
     expect(result.diffs).toContain(
-      'source A is not a complete structured parse (health=recovered; reasons=prose_fallback)',
+      'source A is not a complete structured parse (health=recovered; reasons=open_hole)',
     )
     expect(result.diffs).toContain(
-      'source B is not a complete structured parse (health=recovered; reasons=prose_fallback)',
+      'source B is not a complete structured parse (health=recovered; reasons=open_hole)',
     )
   })
 })

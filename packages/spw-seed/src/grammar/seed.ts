@@ -17,6 +17,7 @@ import {
 import { annotationNode, appositionNode } from './references'
 import { sequenceNode } from './expressions'
 import { proseNode } from './prose'
+import { openHoleWarning, readOpenHoles } from './open-holes'
 
 /**
  * Seed: annotation* sequence
@@ -76,12 +77,24 @@ export const seedNode: Parser<SeedNode> = named('seed',
 
       // sequenceNode can succeed with consumed=0; treat that as failure so we fall back to prose.
       if (!reachedEOF || !(exprResult.success && exprResult.consumed > 0)) {
+        const stop = readStop(stream, stall)
+        stream.stop = stop
+        // Brackets still open at the end: read the structure with their closes
+        // supplied and report each open spot as a hole, rather than lose the
+        // structure before it to prose.
+        const opened = readOpenHoles(stream, stop, depth + 1, savedPos)
+        if (opened) {
+          stream.holes = opened.holes
+          exprResult = opened.result
+          yield openHoleWarning(opened.holes, stop, 'seed', 'Structured parse', depth)
+        }
+      }
+      if (!stream.holes && (!reachedEOF || !(exprResult.success && exprResult.consumed > 0))) {
         // The fallback itself is correct — a documentation language must not
         // hard-fail on a malformed expression. Silence is the defect: without a
         // signal an author sees a degraded parse and cannot learn why. Report
         // where structured parsing stopped, then degrade as before.
-        const stop = readStop(stream, stall)
-        stream.stop = stop
+        const stop = stream.stop!
         yield {
           type: 'warning',
           rule: 'seed',
