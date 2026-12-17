@@ -26,6 +26,8 @@ const execFileAsync = promisify(execFile)
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const builder = path.join(rootDir, 'scripts/release/build-parser-release.ts')
 const RELEASE = '2026.10.13'
+/** A second cut of the same day, for a host that carries two releases at once. */
+const SECOND = '2026.10.13-pre.1'
 const VARIANTS = ['full', 'lite', 'reader', 'workbench'] as const
 const FORMS = ['min', 'debug'] as const
 
@@ -77,6 +79,11 @@ describe('bundle:parser types', () => {
     await execFileAsync(process.execPath, ['--import', 'tsx', builder, '--release', RELEASE, '--allow-dirty', '--out', outRoot], {
       cwd: rootDir,
     })
+    await execFileAsync(
+      process.execPath,
+      ['--import', 'tsx', builder, '--pre', '--target', RELEASE, '--allow-dirty', '--out', outRoot],
+      { cwd: rootDir },
+    )
     manifest = JSON.parse(await fs.readFile(path.join(releaseDir, 'manifest.json'), 'utf8')) as ParserReleaseManifest
   })
 
@@ -165,13 +172,34 @@ describe('bundle:parser types', () => {
     }
   })
 
-  it("names every module for its variant and resolves the reader's seed through its slice", async () => {
+  it("names every module for its release and variant and resolves the reader's seed through its slice", async () => {
     const reader = await fs.readFile(path.join(releaseDir, 'reader.types.d.ts'), 'utf8')
     const names = [...reader.matchAll(/^declare module "([^"]+)"/gm)].map((match) => match[1])
+    const scheme = `${RELEASE_MODULE_SCHEME}${RELEASE}/reader/`
     assert.ok(names.length > 0)
-    assert.ok(names.every((name) => name.startsWith(`${RELEASE_MODULE_SCHEME}reader/`)), 'a reader module outside its scheme')
-    assert.ok(names.includes(`${RELEASE_MODULE_SCHEME}reader/spw-seed/src/reader`))
+    assert.ok(names.every((name) => name.startsWith(scheme)), 'a reader module outside its scheme')
+    assert.ok(names.includes(`${scheme}spw-seed/src/reader`))
     assert.doesNotMatch(reader, /from "@spwashi\//)
+  })
+
+  it('lets one host carry the same variants from two cuts, each typed by its own cut', async () => {
+    const hostPath = path.join(outRoot, 'two-cuts.ts')
+    await fs.writeFile(
+      hostPath,
+      [
+        `import { scan as scanA, SPW_PARSER_BUILD as a } from './${RELEASE}/lite.min.js'`,
+        `import { scan as scanB, SPW_PARSER_BUILD as b } from './${SECOND}/lite.min.js'`,
+        `import { parse as parseA } from './${RELEASE}/reader.min.js'`,
+        `import { parse as parseB } from './${SECOND}/reader.min.js'`,
+        `const first: '${RELEASE}' = a.release`,
+        `const second: '${SECOND}' = b.release`,
+        'export const both = [scanA, scanB, parseA, parseB, first, second]',
+        '',
+      ].join('\n'),
+    )
+    const program = ts.createProgram([hostPath], HOST_OPTIONS)
+    const diagnostics = ts.getPreEmitDiagnostics(program)
+    assert.equal(diagnostics.length, 0, diagnosticsText(diagnostics))
   })
 })
 
@@ -185,18 +213,20 @@ describe('buildVariantTypes', () => {
 
   it("follows a variant's alias, wraps each module once, and drops declare inside the ambient block", () => {
     const types = buildVariantTypes(declarations, {
+      release: '2026.10.13',
       variant: 'reader',
       entryModule: "export * from './packages/spw-lsp/src/entry.ts';",
       alias: { '@spwashi/spw-seed': './packages/spw-seed/src/slice.ts' },
     })
     assert.deepEqual(types.modules, ['spw-lsp/src/entry.d.ts', 'spw-seed/src/shape.d.ts', 'spw-seed/src/slice.d.ts'])
-    assert.equal(types.facadeExports, `export * from '${RELEASE_MODULE_SCHEME}reader/spw-lsp/src/entry';`)
-    assert.match(types.ambient, /declare module "spw-release:reader\/spw-lsp\/src\/entry" \{\n {2}import type \{ Shape \} from "spw-release:reader\/spw-seed\/src\/slice";\n {2}export function read\(\): Shape;/)
+    assert.equal(types.facadeExports, `export * from '${RELEASE_MODULE_SCHEME}2026.10.13/reader/spw-lsp/src/entry';`)
+    assert.match(types.ambient, /declare module "spw-release:2026\.10\.13\/reader\/spw-lsp\/src\/entry" \{\n {2}import type \{ Shape \} from "spw-release:2026\.10\.13\/reader\/spw-seed\/src\/slice";\n {2}export function read\(\): Shape;/)
     assert.doesNotMatch(types.ambient, /export declare/)
   })
 
   it('without an alias, resolves a workspace name through the package index', () => {
     const types = buildVariantTypes(declarations, {
+      release: '2026.10.13',
       variant: 'workbench',
       entryModule: "export * from './packages/spw-lsp/src/entry.ts';",
     })
@@ -207,11 +237,11 @@ describe('buildVariantTypes', () => {
   it('refuses a declaration that needs node types or a missing module', () => {
     const withNode = new Map([['spw-x/src/a.d.ts', '/// <reference types="node" />\nexport declare const a: Buffer;\n']])
     assert.throws(
-      () => buildVariantTypes(withNode, { variant: 'full', entryModule: "export * from './packages/spw-x/src/a.ts';" }),
+      () => buildVariantTypes(withNode, { release: '2026.10.13', variant: 'full', entryModule: "export * from './packages/spw-x/src/a.ts';" }),
       /types="node"/,
     )
     assert.throws(
-      () => buildVariantTypes(declarations, { variant: 'full', entryModule: "export * from './packages/spw-x/src/gone.ts';" }),
+      () => buildVariantTypes(declarations, { release: '2026.10.13', variant: 'full', entryModule: "export * from './packages/spw-x/src/gone.ts';" }),
       /no declaration emitted/,
     )
   })

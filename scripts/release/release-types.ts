@@ -6,13 +6,14 @@
  * gets two files a consumer vendors beside its script:
  *
  *   <variant>.types.d.ts            every module the variant's entry reaches, each
- *                                   as an ambient `declare module "spw-release:<variant>/…"`
+ *                                   as an ambient `declare module "spw-release:<release>/<variant>/…"`
  *   <variant>.<form>.d.ts           the facade TypeScript finds beside <variant>.<form>.js:
  *                                   the entry's own exports and the SPW_PARSER_BUILD stamp
  *
  * Files stay flat, beside the scripts, because a release folder is served as a
- * flat list of files. Module names carry the variant, so a host that vendors two
- * variants of one cut declares no module twice. A variant's workspace aliases
+ * flat list of files. Module names carry the release and the variant, so a host
+ * that vendors two variants of one cut, or one variant of two cuts, declares no
+ * module twice. A variant's workspace aliases
  * (the reader's seed slice) resolve its types the way they resolve its bundle.
  *
  * @see scripts/release/build-parser-release.ts — the cut these files join
@@ -89,6 +90,8 @@ export function declarationPathFor(source: string): string {
 }
 
 export interface VariantTypesInput {
+  /** The cut's name (YYYY.MM.DD, -pre.N or -patch.N); two cuts of one variant must not share module names. */
+  release: string
   variant: string
   /** Entry sources the variant bundles, as written in its entry module (./packages/…/x.ts). */
   entryModule: string
@@ -112,7 +115,7 @@ export interface VariantTypes {
 export function buildVariantTypes(declarations: ReadonlyMap<string, string>, input: VariantTypesInput): VariantTypes {
   const aliases = variantAliases(input.alias)
   const moduleName = (declarationPath: string): string =>
-    `${RELEASE_MODULE_SCHEME}${input.variant}/${declarationPath.replace(/\.d\.ts$/, '')}`
+    `${RELEASE_MODULE_SCHEME}${input.release}/${input.variant}/${declarationPath.replace(/\.d\.ts$/, '')}`
 
   const resolve = (fromPath: string, specifier: string): string | null => {
     if (specifier.startsWith('.')) {
