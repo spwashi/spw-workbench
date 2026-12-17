@@ -121,6 +121,12 @@ export interface BindingNode extends ASTNode {
   type: 'Binding'
   key: TermNode
   value: ExpressionNode
+  /**
+   * The value is not written yet (`role:` before `]`, `,` or the end). `value`
+   * is then an empty expression placed where the value goes, and the parse
+   * receipt lists the key among its `keyHoles`.
+   */
+  hole?: true
 }
 
 /**
@@ -325,6 +331,8 @@ export interface ParameterNode extends ASTNode {
   type: 'Parameter'
   name?: Token<'IDENTIFIER' | 'STRING'>
   value: LiteralNode | ReferenceNode | PathRefNode | ExpressionNode
+  /** The named value is not written yet (`role:` before `]` or `,`); `value` is then empty. */
+  hole?: true
 }
 
 /**

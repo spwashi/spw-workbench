@@ -158,6 +158,7 @@ export type {
   ParseCompletenessReceipt,
   ParseStop,
   OpenHole,
+  KeyHole,
   ParseExpectedRootKind,
   LogFormatter,
   TraceNode,

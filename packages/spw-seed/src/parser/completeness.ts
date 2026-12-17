@@ -1,6 +1,7 @@
 import type { ASTNode, Token } from '../types'
 import type { OpenHole, ParseStop } from '../combinators'
 import type { ParseCompletenessReceipt, ParseExpectedRootKind } from './output'
+import { gatherKeyHoles } from './key-holes'
 
 export interface ParseCompletenessInput {
   source: string
@@ -32,13 +33,16 @@ export function buildParseCompletenessReceipt(
     : sourceEnd
   const proseFallback = input.proseFallback === true
   const holes = input.holes?.length ? input.holes : undefined
+  const gathered = gatherKeyHoles(input.actualRoot, input.source)
+  const keyHoles = gathered.length ? gathered : undefined
 
   return {
     complete:
       remainingStart.offset >= input.source.length
       && satisfiesRoot(input.actualRoot, input.expectedRootKind)
       && !proseFallback
-      && !holes,
+      && !holes
+      && !keyHoles,
     consumed: {
       start: sourceStart,
       end: remainingStart,
@@ -55,5 +59,6 @@ export function buildParseCompletenessReceipt(
     proseFallback,
     ...(input.stop ? { stop: input.stop } : {}),
     ...(holes ? { holes } : {}),
+    ...(keyHoles ? { keyHoles } : {}),
   }
 }

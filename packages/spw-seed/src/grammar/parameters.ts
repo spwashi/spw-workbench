@@ -7,13 +7,14 @@
 import type { Token, ParameterNode, LiteralNode, ReferenceNode, ExpressionNode } from '../types'
 import {
   type Parser,
+  type TokenStream,
   getPosition,
   current,
   skipWhitespace,
   named,
 } from '../combinators'
 import { identifier, stringLit, colon } from './tokens'
-import { expressionNode } from './expressions'
+import { endsKeyValue, expressionNode } from './expressions'
 
 /**
  * Parameter: (name:)? value
@@ -59,6 +60,26 @@ export const parameterNode: Parser<ParameterNode> = named('parameter',
       }
     }
 
+    // A name whose value is not written yet (`role:` before `]` or `,`) reads
+    // as a parameter owed its value: an empty expression placed where it goes.
+    if (nameToken) {
+      skipWhitespace(stream)
+      if (endsKeyValue(current(stream))) {
+        const at = nameEnd(stream)
+        return {
+          success: true,
+          value: {
+            type: 'Parameter',
+            span: { start: startPos, end: at },
+            name: nameToken,
+            value: { type: 'Expression', span: { start: at, end: at }, terms: [], connectors: [] },
+            hole: true,
+          },
+          consumed,
+        }
+      }
+    }
+
     // Value: expression (most general), with a small simplification pass
     const valueGen = expressionNode(stream, depth + 1)
     let valueStep = valueGen.next()
@@ -93,3 +114,12 @@ export const parameterNode: Parser<ParameterNode> = named('parameter',
     return { success: true, value: node, consumed }
   }
 )
+
+/** The end of the colon after a parameter's name: an owed value is placed there. */
+function nameEnd(stream: TokenStream) {
+  for (let i = stream.position - 1; i >= 0; i--) {
+    const token = stream.tokens[i]!
+    if (token.type === 'COLON') return token.span.end
+  }
+  return getPosition(stream)
+}
