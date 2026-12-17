@@ -409,7 +409,12 @@ async function planFiles(provenance: Provenance, cut: CutName): Promise<PlannedF
   const declarations = emitWorkspaceDeclarations(rootDir, entrySources())
 
   for (const spec of VARIANTS) {
-    const types = buildVariantTypes(declarations, { variant: spec.variant, entryModule: spec.exports, alias: spec.alias })
+    const types = buildVariantTypes(declarations, {
+      release: cut.name,
+      variant: spec.variant,
+      entryModule: spec.exports,
+      alias: spec.alias,
+    })
     for (const form of FORMS) {
       const stamp = stampFor(provenance, spec, form, cut)
       const { code, map } = await bundleVariant(spec, form, stamp)
