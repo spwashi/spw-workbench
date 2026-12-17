@@ -35,6 +35,9 @@ export type { SlotReading, SlotSpan, LinePart, LineCompound, LineChange, SlotKey
 // A line said in names, and a click for every brace: for a page that gives a line an accessible name or a sound.
 // Both are experimental (spw.spoken/1, spw.pair-sound/1) and may change.
 export { SPOKEN_NAMES, SPOKEN_NAMES_SITE, SPOKEN_SCHEMA, spokenLine, unsaid } from './experimental/spoken'
+// One read of an expression as a reactant: mark roles, charge, edge hands, verdict and holes (experimental, spw.reactant/1).
+export { REACTANT_SCHEMA, readReactant } from './experimental/reactant'
+export type { Reactant, ReactantAtom, ReactantCounts, ReactantKind, ReactantRole, ReactantVerdict } from './experimental/reactant'
 export { ACT_MARKS, PIVOTS_SCHEMA, PIVOT_NAMES, pivotReadCounts, pivotsOf, readFragments, splitMarks } from './experimental/pivots'
 export type { Bond as PivotBond, Fragment as PivotFragment, Pivot, PivotKind, PivotNames, PivotOptions, PivotReadBack } from './experimental/pivots'
 export type { SpokenClause, SpokenLine, SpokenNames, SpokenOptions, SpokenRole } from './experimental/spoken'

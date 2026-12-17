@@ -1025,6 +1025,8 @@ export {
   SPOKEN_SCHEMA,
   spokenLine,
   unsaid,
+  REACTANT_SCHEMA,
+  readReactant,
   OVERTONES,
   PAIR_SOUND,
   PAIR_SOUND_SCHEMA,
@@ -1320,6 +1322,7 @@ export { DEFAULT_REVISION_ID_FORMS, REVISION_ID_FORMS, revisionIdForm, type Revi
 export type { CommitLine } from './experimental'
 export { SPW_FRAME_LINE, multiCharacterMarks, spwWordPattern } from './lexer/word-pattern'
 export type { Pivot, PivotBond, PivotFragment, PivotKind, PivotNames, PivotOptions, PivotReadBack } from './experimental'
+export type { Reactant, ReactantAtom, ReactantCounts, ReactantKind, ReactantRole, ReactantVerdict } from './experimental'
 export type {
   AddressSegment,
   CompiledPart,
