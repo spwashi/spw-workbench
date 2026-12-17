@@ -60,10 +60,40 @@ describe('postfix marks glued to a name', () => {
     expect(op.operator.value).toBe('=')
   })
 
-  it('keeps a mark that opens a slot as that slot\'s operation', () => {
+  it('reads a mark between a name and its bracket as one thing, the bracket its slot', () => {
     const exprs = sequence('foo=[x]').expressions
-    expect(head(exprs[0])?.type).toBe('Identifier')
-    expect((head(exprs[1]) as OperationNode).operator.value).toBe('=')
+    expect(exprs).toHaveLength(1)
+    const op = head(exprs[0]) as OperationNode
+    expect(op).toMatchObject({ type: 'Operation', position: 'postfix', afterMark: ['frame'], slotOrder: ['frame'] })
+    expect(op.operator.value).toBe('=')
+    expect(op.subject?.type).toBe('Identifier')
+    expect(op.frame?.content).toHaveLength(1)
+    for (const [source, mark, slot] of [['x%[count]', '%', 'frame'], ['x#[a, b]', '#', 'frame'], ['x.{role}', '.', 'body'], ['x*(a)', '*', 'scope']] as const) {
+      const one = sequence(source).expressions
+      expect(one).toHaveLength(1)
+      expect(head(one[0])).toMatchObject({ position: 'postfix', afterMark: [slot] })
+      expect((head(one[0]) as OperationNode).operator.value).toBe(mark)
+    }
+  })
+
+  it('reads the mark after a name\'s own bracket with its next bracket as one thing', () => {
+    const exprs = sequence('spwashi[29, role: developer].{role}').expressions
+    expect(exprs).toHaveLength(1)
+    const op = head(exprs[0]) as OperationNode
+    expect(op.operator.value).toBe('.')
+    expect(op.slotOrder).toEqual(['frame', 'body'])
+    expect(op.afterMark).toEqual(['body'])
+  })
+
+  it('leaves a bracket to its own root where the mark cannot take it', () => {
+    // Two marks: the last acts on the bracket as its value.
+    expect(sequence('may_change=#[a, b]').expressions).toHaveLength(2)
+    // A join mark goes to the right.
+    expect(sequence('x^[role]').expressions).toHaveLength(2)
+    // The head already holds a bracket of that kind.
+    expect(sequence('x[a]%[b]').expressions).toHaveLength(2)
+    // Spaced, the bracket is not written against the mark.
+    expect(sequence('x% [a]').expressions).toHaveLength(2)
   })
 
   it('leaves a prefix mark in front of its name', () => {
