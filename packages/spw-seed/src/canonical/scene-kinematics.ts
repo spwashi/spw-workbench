@@ -606,7 +606,7 @@ export function measureSceneKinematics(
   }
   const proseFallback = Boolean(parsed.ast?.expression.type === 'Prose')
   const modelBrief: ModelBriefReadiness = {
-    parseClean: parsed.errors.length === 0 && !proseFallback,
+    parseClean: parsed.errors.length === 0 && !proseFallback && !parsed.completeness.holes?.length,
     cardLawHolds: true,
     errors: parsed.errors.length,
     warnings: parsed.warnings.length,

@@ -14,7 +14,7 @@ import type {
   ASTNodeType,
   Span,
 } from '../types'
-import type { ParseStop } from '../combinators'
+import type { OpenHole, ParseStop } from '../combinators'
 
 export type ParseExpectedRootKind = 'Seed' | 'Expression'
 
@@ -29,8 +29,14 @@ export interface ParseCompletenessReceipt {
   expectedRootKind: ParseExpectedRootKind
   actualRootKind?: ASTNodeType
   proseFallback: boolean
-  /** Present on a prose fallback: where the structured read stopped, and why it could not go on. */
+  /** Present on a prose fallback or an open hole: where the structured read stopped, and why it could not go on. */
   stop?: ParseStop
+  /**
+   * Present when the surface ended with brackets still open and was read as
+   * structure with their closes supplied: one hole per open bracket, outermost
+   * first. `complete` is false while any hole stands.
+   */
+  holes?: OpenHole[]
 }
 
 /**

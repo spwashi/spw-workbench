@@ -18,6 +18,7 @@ export type Parser<T = ASTNode> = (
 export {
   type TokenStream,
   type ParseStop,
+  type OpenHole,
   createTokenStream,
   current,
   peek,
@@ -29,6 +30,7 @@ export {
   getPosition,
   readStop,
   describeStop,
+  openBrackets,
 } from './stream'
 
 // Re-export primitives

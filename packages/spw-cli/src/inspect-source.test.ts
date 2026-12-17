@@ -29,7 +29,8 @@ describe('source intermediate inspection', () => {
       expect(process.exitCode).toBe(SpwExit.source)
       const envelopes = log.mock.calls.map(call => JSON.parse(String(call[0])))
       const products = format === 'json' ? envelopes[0].data.products : envelopes.map(envelope => envelope.data)
-      expect(products[1].completeness).toMatchObject({ complete: false, proseFallback: true })
+      // An open brace at the end reads as structure with a hole, and strict structure still refuses it.
+      expect(products[1].completeness).toMatchObject({ complete: false, proseFallback: false, holes: [{ head: 'outer', close: '}' }] })
       expect(products[2]).toMatchObject({ status: 'partial', data: { reason: 'incomplete-structure' } })
     } finally {
       process.exitCode = previous

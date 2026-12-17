@@ -1,5 +1,5 @@
 import type { ASTNode, Token } from '../types'
-import type { ParseStop } from '../combinators'
+import type { OpenHole, ParseStop } from '../combinators'
 import type { ParseCompletenessReceipt, ParseExpectedRootKind } from './output'
 
 export interface ParseCompletenessInput {
@@ -10,6 +10,7 @@ export interface ParseCompletenessInput {
   remainingToken?: Token
   proseFallback?: boolean
   stop?: ParseStop
+  holes?: OpenHole[]
 }
 
 function satisfiesRoot(actualRoot: ASTNode | undefined, expectedRootKind: ParseExpectedRootKind): boolean {
@@ -30,12 +31,14 @@ export function buildParseCompletenessReceipt(
     ? input.remainingToken.span.start
     : sourceEnd
   const proseFallback = input.proseFallback === true
+  const holes = input.holes?.length ? input.holes : undefined
 
   return {
     complete:
       remainingStart.offset >= input.source.length
       && satisfiesRoot(input.actualRoot, input.expectedRootKind)
-      && !proseFallback,
+      && !proseFallback
+      && !holes,
     consumed: {
       start: sourceStart,
       end: remainingStart,
@@ -51,5 +54,6 @@ export function buildParseCompletenessReceipt(
     actualRootKind: input.actualRoot?.type,
     proseFallback,
     ...(input.stop ? { stop: input.stop } : {}),
+    ...(holes ? { holes } : {}),
   }
 }

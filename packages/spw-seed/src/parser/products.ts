@@ -278,6 +278,7 @@ function runSourcePipeline(
     remainingToken: current(stream),
     proseFallback: result.value?.expression.type === 'Prose',
     stop: stream.stop,
+    holes: stream.holes,
   })
   const output: ParseOutput<SeedNode> = {
     success,

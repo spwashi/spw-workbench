@@ -18,6 +18,8 @@ import { outlineFromSource } from './handlers/outline'
 import type { LspDocumentSymbol } from './types'
 
 export { parse, parseExpression } from '@spwashi/spw-seed'
+// A surface ending with brackets open reads as structure; completeness.holes names each open spot to enter.
+export type { OpenHole, ParseCompletenessReceipt, ParseStop } from '@spwashi/spw-seed'
 export { readBias, type BiasEdge, type BiasSign, type BiasTarget } from '@spwashi/spw-seed'
 // Slot reading and slot hashing, for pages that lay a line out or rewrite one slot of it
 export { readLine, readAt, writeLine, writeAt, joinParts, slotHash, SLOT_KEYS, SLOT_NAMES, BONDS } from '@spwashi/spw-seed'

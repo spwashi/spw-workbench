@@ -24,7 +24,9 @@ describe('operational topography scanner', () => {
   })
 
   it('reports prose fallback and recoverable lexer errors', () => {
-    expect(scan('{').parseEvidence.reasons).toContain('prose_fallback')
+    expect(scan('}').parseEvidence.reasons).toContain('prose_fallback')
+    // An open bracket at the end reads as structure with a hole: recovered, not prose.
+    expect(scan('{').parseEvidence.reasons).toEqual(['open_hole'])
     expect(scan('[x').parseHealth).toBe('recovered')
     expect(scan('§').parseEvidence.reasons).toEqual(['recoverable_errors', 'prose_fallback'])
   })

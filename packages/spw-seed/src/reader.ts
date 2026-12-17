@@ -12,6 +12,8 @@ export { DEFAULT_REVISION_ID_FORMS, REVISION_ID_FORMS, revisionIdForm, type Revi
 export { parse, parseExpression } from './parser'
 // The editor's index and selectors name these types; the reader build's types resolve them here.
 export type { ParseOutput } from './parser'
+// A surface that ends with brackets open reads as structure with holes; a host enters a hole at its open.
+export type { OpenHole, ParseCompletenessReceipt, ParseStop } from './parser'
 export { significantTokens } from './types/token'
 export { deixisTable, type ParticleMix } from './canonical/particles'
 export { readBias, type BiasEdge, type BiasSign, type BiasTarget } from './canonical/read-bias'

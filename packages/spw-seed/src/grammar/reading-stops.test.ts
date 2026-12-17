@@ -131,24 +131,29 @@ describe('a fallback says where the read stopped', () => {
     expect(data.message).toContain('line 4')
   })
 
-  it('names the bracket still owed at the end of a surface', () => {
+  it('names the bracket still owed at the end of a surface, and reads it as a hole', () => {
     const source = '^kept{ a: 1 }\n^open{ a: 1\n^next{ b: 2 }\n'
-    const { completeness } = prose(source)
+    const { completeness, warnings } = prose(source)
+    expect(completeness.proseFallback).toBe(false)
+    expect(completeness.complete).toBe(false)
     expect(completeness.stop!.found).toBe('EOF')
     expect(completeness.stop!.unclosed).toMatchObject({ value: '{', position: { line: 2 } })
-    expect((stopWarning(source).data as { message: string }).message).toContain('still open')
+    expect(completeness.holes).toMatchObject([{ open: { value: '{', position: { line: 2 } }, close: '}', head: '^open' }])
+    const hole = warnings.find(w => (w.data as { code?: string }).code === 'open-hole')!
+    expect((hole.data as { message: string }).message).toContain('still open')
   })
 
   it.each([
-    ['<open_capsule', '<'],
-    ['<< open_stream ; a', '<<'],
-    ['(( open_nrange', '(('],
-  ] as const)('names an unclosed extended bound %j at EOF', (source, opener) => {
-    const { completeness } = prose(source)
-    expect(completeness.proseFallback).toBe(true)
+    ['<open_capsule', '<', '>'],
+    ['<< open_stream ; a', '<<', '>>'],
+    ['(( open_nrange', '((', '))'],
+  ] as const)('reads an unclosed extended bound %j at EOF as a hole', (source, opener, close) => {
+    const { completeness, warnings } = prose(source)
+    expect(completeness.proseFallback).toBe(false)
     expect(completeness.stop!.found).toBe('EOF')
     expect(completeness.stop!.unclosed).toMatchObject({ value: opener, position: { line: 1, column: 1 } })
-    expect((stopWarning(source).data as { message: string }).message).toContain('still open')
+    expect(completeness.holes).toMatchObject([{ open: { value: opener, position: { line: 1, column: 1 } }, close }])
+    expect(warnings.map(w => (w.data as { code?: string }).code)).toContain('open-hole')
   })
 
   it('puts the stop on the receipt, and only on a fallback (signed and unit numbers now parse cleanly)', () => {

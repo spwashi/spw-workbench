@@ -104,7 +104,7 @@ function emptyContainers(): PairedContainerCounts {
   return { scope: 0, frame: 0, body: 0, capsule: 0, stream: 0, nrange: 0 }
 }
 
-function pairedKind(node: ASTNode): keyof PairedContainerCounts | null {
+function containerKind(node: ASTNode): keyof PairedContainerCounts | null {
   switch (node.type) {
     case 'Scope':
       return 'scope'
@@ -191,6 +191,8 @@ export function snapshotTopography(source: string): TopographySnapshot {
   const invalid = reasons.length > 0
   if (!invalid && errors.length > 0) reasons.push('recoverable_errors')
   if (!invalid && proseFallback) reasons.push('prose_fallback')
+  // Structure read with a bracket's close supplied stands, but is not whole.
+  if (!invalid && output.completeness.holes?.length) reasons.push('open_hole')
 
   const parseHealth: ParseHealth = invalid
     ? 'invalid'
@@ -202,6 +204,12 @@ export function snapshotTopography(source: string): TopographySnapshot {
   let explicitCoupleOperations: number | null = ast ? 0 : null
   let maxPairedContainerDepth: number | null = ast ? 0 : null
   const braceProjection = extractBraceProjection(ast ?? null)
+
+  // A container read from a hole closes only because the reader supplied its
+  // close; the source never paired it, so it is not paired topography.
+  const holeOpens = new Set(output.completeness.holes?.map(hole => hole.open.position.offset))
+  const pairedKind = (node: ASTNode): keyof PairedContainerCounts | null =>
+    holeOpens.has(node.span?.start.offset ?? -1) ? null : containerKind(node)
 
   if (ast && recognizedPairedContainers) {
     walkAST(ast, (node, path) => {
