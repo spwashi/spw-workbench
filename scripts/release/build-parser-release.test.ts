@@ -117,18 +117,31 @@ describe('bundle:parser --allow-dirty into a temp directory', () => {
       manifest.files.map((file) => file.path),
       [
         'full.min.js',
+        'full.min.d.ts',
         'full.debug.js',
+        'full.debug.d.ts',
         'full.debug.js.map',
+        'full.types.d.ts',
         'lite.min.js',
+        'lite.min.d.ts',
         'lite.debug.js',
+        'lite.debug.d.ts',
         'lite.debug.js.map',
+        'lite.types.d.ts',
         'reader.min.js',
+        'reader.min.d.ts',
         'reader.debug.js',
+        'reader.debug.d.ts',
         'reader.debug.js.map',
+        'reader.types.d.ts',
         'workbench.min.js',
+        'workbench.min.d.ts',
         'workbench.debug.js',
+        'workbench.debug.d.ts',
         'workbench.debug.js.map',
+        'workbench.types.d.ts',
         'parser.js',
+        'parser.d.ts',
       ],
     )
   })
@@ -174,7 +187,7 @@ describe('bundle:parser --allow-dirty into a temp directory', () => {
       const { SPW_PARSER_BUILD: stamp } = await importBundle<{ SPW_PARSER_BUILD: ParserBuildStamp }>(
         path.join(releaseDir, file.path),
       )
-      const expected = 'alias' in file ? { variant: 'full', form: 'min' } : { variant: file.variant, form: file.form }
+      const expected = 'alias' in file ? { variant: 'full', form: 'min' } : { variant: file.variant, form: 'form' in file ? file.form : undefined }
       assert.ok(Object.isFrozen(stamp), `${file.path} stamp frozen`)
       assert.equal(stamp.commit, manifest.workbench.revision.slice(0, 12), `${file.path} commit`)
       assert.ok(manifest.workbench.revision.startsWith(stamp.commit))

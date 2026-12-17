@@ -10,8 +10,10 @@
 export { lex } from './lexer/lex'
 export { DEFAULT_REVISION_ID_FORMS, REVISION_ID_FORMS, revisionIdForm, type RevisionIdForm } from './lexer/commit-ref'
 export { parse, parseExpression } from './parser'
+// The editor's index and selectors name these types; the reader build's types resolve them here.
+export type { ParseOutput } from './parser'
 export { significantTokens } from './types/token'
-export { deixisTable } from './canonical/particles'
+export { deixisTable, type ParticleMix } from './canonical/particles'
 export { readBias, type BiasEdge, type BiasSign, type BiasTarget } from './canonical/read-bias'
 export { slotHash } from './canonical/slot-hash'
 export type { SlotHash, SlotHashOptions } from './canonical/slot-hash'

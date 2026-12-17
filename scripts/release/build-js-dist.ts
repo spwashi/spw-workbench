@@ -1,8 +1,8 @@
 import { build } from 'esbuild'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
-import ts from 'typescript'
 import { fileURLToPath } from 'node:url'
+import { declarationPathFor, emitWorkspaceDeclarations, WORKSPACE_DECLARATION_SOURCES } from './release-types'
 
 type RootPackageManifest = {
   name: string
@@ -32,17 +32,10 @@ type DistLibraryEntrypoint = DistEntrypoint & {
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const distDir = path.join(rootDir, 'dist')
-const declarationAliasTargets = {
-  '@spwashi/spw-seed': 'types/spw-seed/src/index.d.ts',
-  '@spwashi/spw-seed/parser': 'types/spw-seed/src/parser.d.ts',
-  '@spwashi/spw-seed/lite': 'types/spw-seed/src/lite.d.ts',
-  '@spwashi/spw-seed/reader': 'types/spw-seed/src/reader.d.ts',
-  '@spwashi/spw-runtime': 'types/spw-runtime/src/index.d.ts',
-  '@spwashi/spw-runtime/pipeline': 'types/spw-runtime/src/pipeline.d.ts',
-  '@spwashi/spw-runtime/substrate': 'types/spw-runtime/src/substrate.d.ts',
-  '@spwashi/spw-runtime/resonance': 'types/spw-runtime/src/resonance.d.ts',
-  '@spwashi/spw-runtime/node': 'types/spw-runtime/src/node.d.ts',
-} as const
+// Workspace names point at the declarations emitted beside them; the table is shared with the parser release.
+const declarationAliasTargets: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(WORKSPACE_DECLARATION_SOURCES).map(([name, source]) => [name, `types/${declarationPathFor(source)}`]),
+)
 
 const cliEntrypoints: DistEntrypoint[] = [
   { entry: 'scripts/spw.ts', outfile: 'bin/spw.js', executable: true },
@@ -196,44 +189,12 @@ async function normalizeExecutable(filePath: string): Promise<void> {
 }
 
 async function emitDeclarations(entrypoints: DistLibraryEntrypoint[]): Promise<void> {
-  // tsconfig.json is solution-style (files: [], references only) and carries
-  // no compilerOptions — the typecheck config extends the base with the
-  // workspace paths map the declaration program needs to resolve @spwashi/*.
-  const configPath = path.join(rootDir, 'tsconfig.typecheck.json')
-  const configFile = ts.readConfigFile(configPath, ts.sys.readFile)
-
-  if (configFile.error) {
-    throw new Error(formatTypeScriptDiagnostics([configFile.error]))
-  }
-
-  const parsed = ts.parseJsonConfigFileContent(configFile.config, ts.sys, rootDir)
   const declarationRoot = path.join(distDir, 'types')
-  const program = ts.createProgram({
-    rootNames: entrypoints.map(({ entry }) => path.join(rootDir, entry)),
-    options: {
-      ...parsed.options,
-      declaration: true,
-      emitDeclarationOnly: true,
-      declarationMap: false,
-      noEmit: false,
-      rootDir: path.join(rootDir, 'packages'),
-      outDir: declarationRoot,
-      // Pin ambient types to this repo. Without this, tsc walks ancestor
-      // node_modules and drags in unrelated ambients (bun-types broke the
-      // build from two directories up).
-      types: ['node'],
-      typeRoots: [path.join(rootDir, 'node_modules/@types')],
-    },
-  })
-
-  const preEmitDiagnostics = ts.getPreEmitDiagnostics(program)
-  if (preEmitDiagnostics.length > 0) {
-    throw new Error(formatTypeScriptDiagnostics(preEmitDiagnostics))
-  }
-
-  const result = program.emit()
-  if (result.emitSkipped) {
-    throw new Error(formatTypeScriptDiagnostics(result.diagnostics))
+  const declarations = emitWorkspaceDeclarations(rootDir, entrypoints.map(({ entry }) => entry))
+  for (const [relativePath, text] of declarations) {
+    const target = path.join(declarationRoot, relativePath)
+    await fs.mkdir(path.dirname(target), { recursive: true })
+    await fs.writeFile(target, text)
   }
 }
 
@@ -290,14 +251,6 @@ function normalizeDeclarationImport(relativePath: string): string {
   const normalized = relativePath.split(path.sep).join('/')
   const withoutExtension = normalized.endsWith('.d.ts') ? normalized.slice(0, -'.d.ts'.length) : normalized
   return withoutExtension.startsWith('.') ? withoutExtension : `./${withoutExtension}`
-}
-
-function formatTypeScriptDiagnostics(diagnostics: readonly ts.Diagnostic[]): string {
-  return ts.formatDiagnosticsWithColorAndContext(diagnostics, {
-    getCurrentDirectory: () => rootDir,
-    getCanonicalFileName: (fileName) => fileName,
-    getNewLine: () => '\n',
-  })
 }
 
 async function writeDistPackage(rootPackage: RootPackageManifest, entrypoints: DistLibraryEntrypoint[]): Promise<void> {

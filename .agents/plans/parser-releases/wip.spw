@@ -54,7 +54,6 @@
  ?[import_integrity]: "Integrity covers script and modulepreload tags but not import statements; should the release page recommend an import map, and which browsers honor its integrity section?"
  ?[recut_in_place]: "2026.10.13 was published from 76e17bd and cut again under the same name from 0eb1d1c0 the same day, at the owner's word, because nobody had fetched it. Is a re-cut allowed before the first fetch, or should it have been 2026.10.13-patch.1, and should the builder refuse it either way?"
  ?[lite_carries_roles]: "Does the reader's extra 12 KB earn its place on pages that only parse, or should lite carry roles and outline? Answer before reader_is_browser_build makes the reader the default browser build."
- ?[types_how]: "Types are generated from the variant's own entry and tested, never hand-written (decided 2026-11-06); what remains is the form: a types/ folder beside each variant from tsc --emitDeclarationOnly, or one bundled .d.ts per variant, without a new dependency."
  ?[reader_includes_pivots]: "Should reader.min.js export spw.pivots/1 (with interstitial separator turns and fragment spans) alongside readLine, writeLine and slotHash so factshift.center and spw.quest share one pivot engine from dated releases?"
 }
 
@@ -87,6 +86,7 @@
 
 ^["done"]{
  # Local history: written incrementally, finalized at merge.
+ ~#resolved(types_how): "One bundled ambient file per variant (<variant>.types.d.ts, modules named spw-release:<variant>/…) and a facade beside each script (<variant>.<form>.d.ts), emitted by the TypeScript compiler the repo already has; flat files because spw.quest serves no subfolders"
 }
 
 ^["stream"]{
@@ -117,4 +117,5 @@
  >>[2026-11-09 18:28] note — A second mounted consumer reads Spw at runtime in the browser and asks for a small entry for reading: its vendored bundle is 634 KB and a 5.6 KB rules file costs it 300 to 430 ms cold; here 9.6 KB of rules parsed in 454 ms on a cold process (2026-11-09). The guide host imports only parse, and its dated build has no readLine. Both bear on which entries a release cuts.
  >>[2026-11-12 09:19] observe — release_readings has its unit: reading-drift's snapshot (schema spw.readings/1, uncommitted on main 2026-11-12) holds one 8-hex reading per line and a 16-hex text hash per surface, so a manifest can carry the readings of a fixed specimen set and two releases compare by diff. Read 2026-11-12: spw.quest's parser index lists one release, 2026.10.13, so the two-release view its plan holds (the same specimen read by the previous release and the current one) waits on a second cut; a readings diff between two cuts is the data that view would draw.
  >>[2026-11-17 13:32] observe — Status update (2026-11-17): spw.quest now carries two dated cuts (2026.10.13 and 2026.11.13), unblocking release_readings comparisons and spw.quest slice H once diffs ship; meanwhile factshift.center remains pinned on older prerelease/March source bundles waiting on typed_variants (.d.ts) and spw.pivots/1 export parity in reader.min.js (~[reader_is_browser_build], ?[reader_includes_pivots]). Note also runtime-maintenance .[rule_trace_when_kept](bcf0da18) is now ready for next cut.
+ >>[2026-12-17 07:55] implement — On feature/typed-variants: every cut writes <variant>.<form>.d.ts beside each script and one <variant>.types.d.ts per variant, generated from the entry the bundle is built from, with parser.d.ts as the alias of full.min.d.ts and each listed in the manifest (kind types or declarations). A strict browser host with no node types compiles against all four variants, and each facade's value exports equal its bundle's (full 3, lite 6, reader 104, workbench 833). The reader slice now exports the ParseOutput and ParticleMix types its editor modules name. Resolves ?[types_how]; ~[typed_variants] lands when this merges.
 }
