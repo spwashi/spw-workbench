@@ -43,6 +43,9 @@ release/parser/<name>/
   reader.debug.js(.map)
   workbench.min.js      seed's whole API, the runtime (runSpw, hot sessions), the reader, formAt and formHover + SPW_PARSER_BUILD
   workbench.debug.js(.map)
+  <variant>.<form>.d.ts the types TypeScript finds beside each script (full.min.d.ts, reader.debug.d.ts, …)
+  <variant>.types.d.ts  every module those types reach, one file per variant
+  parser.d.ts           byte-identical to full.min.d.ts
   manifest.json         schema spw.parser-release/2
 ```
 
@@ -73,7 +76,16 @@ The reader build points `@spwashi/spw-seed` at `packages/spw-seed/src/reader.ts`
 
 Every script exports a frozen `SPW_PARSER_BUILD` stamp: `package`, `version`, `commit` (12 hex), `source`, `release` (the folder name), `variant`, `form`, and `prerelease: true`, `patch: true` or `dirty: true` when they apply. `parser.js` is the same bytes as `full.min.js`, so its stamp says `full`/`min`.
 
-`manifest.json` names the cut (`name`, `kind`, `day`, and `pre` or `patch` as a number), the workbench package, version and 40-hex revision, the `spw-seed` version as `grammar`, the default file (`parser.js`), and one entry per file (maps and the alias included) with `bytes`, `sha256` and an SRI `integrity` (`sha384-…`).
+## Types
+
+Every script ships types generated from the entry it bundles, never written by hand (scripts/release/release-types.ts). One declaration program covers all four entries; each variant then gets two files:
+
+- `<variant>.<form>.d.ts`, the facade TypeScript resolves for `./<variant>.<form>.js`: the entry's own exports and a `SPW_PARSER_BUILD` whose type is the script's stamp as literals, so `SPW_PARSER_BUILD.variant` is `'reader'` and not `string`.
+- `<variant>.types.d.ts`, every module the entry reaches as an ambient `declare module "spw-release:<variant>/…"`, referenced by the facade. The names carry the variant, so a host that vendors two variants of one cut declares no module twice.
+
+A variant's workspace aliases resolve its types the way they resolve its bundle: the reader's types read seed through `packages/spw-seed/src/reader.ts`. A host vendors the script, its facade and its `.types.d.ts` side by side and compiles with `moduleResolution: "bundler"`; no node types are needed. `test:parser-release` compiles a strict host with no node types and library checks on against every variant, and holds each facade to exactly the values its script exports. The types are larger than the scripts (about 600 to 730 KB per variant, 165 to 200 KB gzipped) because they keep every comment; nothing of them reaches a page.
+
+`manifest.json` names the cut (`name`, `kind`, `day`, and `pre` or `patch` as a number), the workbench package, version and 40-hex revision, the `spw-seed` version as `grammar`, the default file (`parser.js`), and one entry per file (maps, types and the aliases included; a facade has `kind: "types"` with its variant and form, a variant's modules `kind: "declarations"`) with `bytes`, `sha256` and an SRI `integrity` (`sha384-…`).
 
 ## Inspecting a form before evaluation
 
