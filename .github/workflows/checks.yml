@@ -1,0 +1,42 @@
+# The checks a parser release is cut on, run on every push to main and every
+# pull request, so a cut from main is known to typecheck and pass before it is
+# cut. test:analyzers is left out until its seven known failures are fixed.
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: typecheck
+        run: npm run build
+      - name: typecheck project references
+        run: npm run typecheck:refs
+      - name: lint
+        run: npm run lint
+      - name: seed, runtime, cli, harness and dom tests
+        run: npm run test:run
+      - name: language server tests
+        run: npm run test:lsp
+      - name: vscode extension tests
+        run: npm run test:vscode
+      - name: parser release contract
+        run: npm run test:parser-release

@@ -71,7 +71,7 @@
  .[workbench_variant](b082d500): "#[release] — the parser release gains a workbench build: seed's whole API, the runtime, and the reader, for any page"
  ~[reader_is_browser_build]: "#[release] — the reader is the browser build; full.min stays an alias for one release, then goes (consumer rank 14)"
  ~[release_readings]: "#[release] — the manifest carries the readings of a fixed specimen set, so two releases compare by diff; built by reading-drift release_readings, and the view spw.quest's two-release specimen comparison waits on"
- ~[typed_variants]: "#[release] — each variant ships types generated from its own entry by the same cut, listed in the manifest with bytes and sha256; a release test typechecks a small consumer against them, so the types cannot drift from the bundle (after ?[types_how] for the form)"
+ .[typed_variants](49975b84): "#[release] — each variant ships types generated from its own entry by the same cut, listed in the manifest with bytes and sha256; a release test typechecks a small consumer against them, so the types cannot drift from the bundle (after ?[types_how] for the form)"
 }
 
 ^["cache"]{
@@ -81,7 +81,7 @@
  ~#files_hot: "scripts/release/build-parser-release.ts, package.json"
  ~#next_commit: "reader_is_browser_build"
  ~#open_count: "8"
- ~#last_stream: "2026-11-17 13:32"
+ ~#last_stream: "2026-12-17 22:46"
 }
 
 ^["done"]{
@@ -119,4 +119,6 @@
  >>[2026-11-17 13:32] observe — Status update (2026-11-17): spw.quest now carries two dated cuts (2026.10.13 and 2026.11.13), unblocking release_readings comparisons and spw.quest slice H once diffs ship; meanwhile factshift.center remains pinned on older prerelease/March source bundles waiting on typed_variants (.d.ts) and spw.pivots/1 export parity in reader.min.js (~[reader_is_browser_build], ?[reader_includes_pivots]). Note also runtime-maintenance .[rule_trace_when_kept](bcf0da18) is now ready for next cut.
  >>[2026-12-17 07:55] implement — On feature/typed-variants: every cut writes <variant>.<form>.d.ts beside each script and one <variant>.types.d.ts per variant, generated from the entry the bundle is built from, with parser.d.ts as the alias of full.min.d.ts and each listed in the manifest (kind types or declarations). A strict browser host with no node types compiles against all four variants, and each facade's value exports equal its bundle's (full 3, lite 6, reader 104, workbench 833). The reader slice now exports the ParseOutput and ParticleMix types its editor modules name. Resolves ?[types_how]; ~[typed_variants] lands when this merges.
  >>[2026-12-17 08:20] revise — Review on the typed-variants PR found that two cuts of one variant collide in one host (TS6200 on every lite and reader name with library checks on). Module names now carry the release as well as the variant, so a host can carry 2026.10.13 and 2026.10.13-pre.1 side by side to compare them; test:parser-release compiles that host.
+ >>[2026-12-17 22:46] observe — 2026.12.13 was cut at 0ecd2af8 and is published: the site repository's /parser/index.json lists it first, and Factshift and spwashi.com vendor its reader with their submodules pinned at that revision. No workbench stream or changelog recorded it; the changelog now has its section, and Unreleased lists only what landed after it.
+ >>[2026-12-17 22:46] implement — Before the next cut: typed_variants is landed (49975b84, release-named modules in c5c721f4). reader.min.js now re-exports readReactant, keyAffinity, KeyHole and the schema ids its slice already had; reader.test.ts fails when packages/spw-lsp/src/reader.ts leaves out a value of seed's reader slice other than the lexer's plumbing. A checks workflow runs build, typecheck:refs, lint, test:run, test:lsp, test:vscode and test:parser-release on every push to main and every pull request.
 }

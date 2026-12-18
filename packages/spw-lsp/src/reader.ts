@@ -20,6 +20,11 @@ import type { LspDocumentSymbol } from './types'
 export { parse, parseExpression } from '@spwashi/spw-seed'
 // A surface ending with brackets open reads as structure; completeness.holes names each open spot to enter.
 export type { OpenHole, ParseCompletenessReceipt, ParseStop } from '@spwashi/spw-seed'
+// A key with its colon and no value reads as owed its value; completeness.keyHoles lists each one.
+export type { KeyHole } from '@spwashi/spw-seed'
+// One read of an expression as a reactant: mark roles, charge, edge hands, verdict and holes, and which open key a value goes to. Experimental (spw.reactant/1).
+export { readReactant, keyAffinity, REACTANT_SCHEMA } from '@spwashi/spw-seed'
+export type { KeyAffinity, Reactant, ReactantAtom, ReactantCounts, ReactantKind, ReactantRole, ReactantVerdict } from '@spwashi/spw-seed'
 export { readBias, type BiasEdge, type BiasSign, type BiasTarget } from '@spwashi/spw-seed'
 // Slot reading and slot hashing, for pages that lay a line out or rewrite one slot of it
 export { readLine, readAt, writeLine, writeAt, joinParts, slotHash, SLOT_KEYS, SLOT_NAMES, BONDS } from '@spwashi/spw-seed'
@@ -27,16 +32,16 @@ export type { SlotReading, SlotSpan, LineChange, SlotHash, SlotKey, BondName } f
 // A line said in names (an accessible name, a text face) and a click for every brace. Experimental.
 export { spokenLine, unsaid, SPOKEN_NAMES, SPOKEN_NAMES_SITE, SPOKEN_SCHEMA } from '@spwashi/spw-seed'
 export { pivotsOf, readFragments, pivotReadCounts, splitMarks, ACT_MARKS, PIVOT_NAMES, PIVOTS_SCHEMA } from '@spwashi/spw-seed'
-export { scanPairLabels, pairLabelsAround, pairSound, renderClick, renderPairSound, renderPhrase, wavBytes, labelTimbre, PAIR_SOUND } from '@spwashi/spw-seed'
+export { scanPairLabels, pairLabelsAround, pairSound, renderClick, renderPairSound, renderPhrase, wavBytes, labelTimbre, PAIR_SOUND, PAIR_SOUND_SCHEMA, PAIR_LABELS_SCHEMA } from '@spwashi/spw-seed'
 export type { SpokenLine, SpokenClause, SpokenNames, SpokenOptions, PairLabelScan, PairClick, PairSound } from '@spwashi/spw-seed'
 // The brace sound tuned in one line of Spw, and the pairs a caret leaves and enters. Experimental.
-export { readEarcons, writeEarcons, pairMoves, EARCON_WORDS } from '@spwashi/spw-seed'
+export { readEarcons, writeEarcons, pairMoves, EARCON_WORDS, EARCONS_SCHEMA } from '@spwashi/spw-seed'
 // Rests from the source's spacing (=rests[gaps]): each click waits as long as the vacuum before it. Experimental.
 export { withRests, restsBetween, REST_SCALE } from '@spwashi/spw-seed'
 // The modal voice's tables and events, for a host that renders with its own audio graph instead of samples.
 export { TEXTURES, labelPhrase, modalEvents, MODAL_LEVEL_DB } from '@spwashi/spw-seed'
 // The wayfind voice's tables and events (=voice[wayfind]): kind on material, edge on contour, depth on medium. Experimental.
-export { WAYFIND_TEXTURES, WAYFIND_LADDER, wayfindEvents, wayfindLabelPhrase, mediumCutoff, spanEchoLag } from '@spwashi/spw-seed'
+export { WAYFIND_TEXTURES, WAYFIND_LADDER, wayfindEvents, wayfindLabelPhrase, mediumCutoff, spanEchoLag, renderWayfindClick } from '@spwashi/spw-seed'
 // The address a caret stands at, a line's clauses and clicks in one order, and the crossings of a caret walk. Experimental.
 export { addressAt, pairIdentifier, resolvePairName, saidWithClicks, caretWalkCues, ADDRESS_SCHEMA, SAID_WITH_CLICKS_SCHEMA } from '@spwashi/spw-seed'
 // The named containers of two regions related by name and nesting, as text and as clicks. Experimental.
@@ -72,7 +77,7 @@ export { readSettingsLine, writeSettingsLine, readSettingsTerms, SETTINGS_LINE_S
 export { readNumberForm, isNumberForm, settingNumber, NUMBER_FORM_SCHEMA } from '@spwashi/spw-seed'
 export type { NumberForm } from '@spwashi/spw-seed'
 // Quantities, derivations, and a settings line as CSS custom properties. Experimental.
-export { readQuantity, readDerivation, UNITS, writeCssProperties, cssDeclarations } from '@spwashi/spw-seed'
+export { readQuantity, readDerivation, UNITS, writeCssProperties, cssDeclarations, QUANTITY_SCHEMA, CSS_PROPERTIES_SCHEMA } from '@spwashi/spw-seed'
 export type { Quantity, Dimension, Derivation } from '@spwashi/spw-seed'
 export type { SettingsLine, SettingsVocabulary, SettingWord } from '@spwashi/spw-seed'
 export type { ModalEvent, Texture } from '@spwashi/spw-seed'
