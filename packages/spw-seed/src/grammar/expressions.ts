@@ -418,6 +418,8 @@ export const operationNode: Parser<OperationNode> = named('operation',
 
     // Fallback: allow identifier chain as modifier (e.g. ^name["x"])
     skipWhitespace(stream)
+    const beforeModName = stream.position
+    const consumedBeforeModName = consumed
     if (
       !modifiers
       && current(stream).type === 'IDENTIFIER'
@@ -472,11 +474,24 @@ export const operationNode: Parser<OperationNode> = named('operation',
           }
         }
 
+        // The name only charges the mark when a bracket follows it
+        // (`^name["x"]`). Otherwise it is a term of its own, read the same on
+        // either side of the mark: `k = v` is three roots, like `k = 1`.
+        const after = current(stream)
         const endPos = getPosition(stream)
-        modifiers = {
-          type: 'ModifierChain',
-          span: { start: startPos, end: endPos },
-          modifiers: modifierTokens,
+        const lastMod = modifierTokens[modifierTokens.length - 1]!
+        if (
+          after.type === 'CONTAINER_OPEN'
+          && after.span.start.offset === lastMod.span.end.offset
+        ) {
+          modifiers = {
+            type: 'ModifierChain',
+            span: { start: startPos, end: endPos },
+            modifiers: modifierTokens,
+          }
+        } else {
+          stream.position = beforeModName
+          consumed = consumedBeforeModName
         }
       }
     }
