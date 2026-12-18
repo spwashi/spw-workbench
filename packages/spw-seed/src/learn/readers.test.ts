@@ -29,8 +29,9 @@ function facetFromOperatorsSpw(facetName: string): Record<string, string> {
     const mark = terms[i]
     const eq = terms[i + 1]
     if (mark?.type !== 'Literal' || eq?.type !== 'Operation' || eq.operator.value !== '=') continue
-    // `= potential` reads its name as a modifier, `=potential` as a label.
-    const name = eq.modifiers?.modifiers[0]?.value ?? eq.operatorLabel?.value
+    // `= potential` reads its name as the next term, `=potential` as a label.
+    const next = terms[i + 2]
+    const name = eq.operatorLabel?.value ?? (next?.type === 'Identifier' ? next.token.value : undefined)
     if (name) out[literalText(mark.token.value)] = name
   }
   return out

@@ -51,13 +51,19 @@ describe('postfix marks glued to a name', () => {
     expect((head(exprs[1]) as OperationNode).operator.value).toBe('~')
   })
 
-  it('keeps a spaced mark on the following word', () => {
+  it('reads the words on both sides of a spaced mark the same way', () => {
     const exprs = sequence('key = value').expressions
-    expect(exprs).toHaveLength(2)
+    expect(exprs).toHaveLength(3)
     expect(head(exprs[0])?.type).toBe('Identifier')
     const op = head(exprs[1]) as OperationNode
     expect(op.position).not.toBe('postfix')
     expect(op.operator.value).toBe('=')
+    expect(op.modifiers).toBeUndefined()
+    expect(head(exprs[2])?.type).toBe('Identifier')
+    expect(sequence('a ! b').expressions).toHaveLength(3)
+    // A name glued to a bracket still charges the mark, as does a valence word.
+    expect((head(sequence('^ name["x"]').expressions[0]) as OperationNode).modifiers?.modifiers[0]?.value).toBe('name')
+    expect((head(sequence('k = boon').expressions[1]) as OperationNode).modifiers?.modifiers[0]?.value).toBe('boon')
   })
 
   it('reads a mark between a name and its bracket as one thing, the bracket its slot', () => {
