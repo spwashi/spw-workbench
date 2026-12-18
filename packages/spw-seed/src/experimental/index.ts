@@ -61,7 +61,7 @@ export {
 
 export type { SpokenClause, SpokenLine, SpokenNames, SpokenOptions, SpokenRole } from './spoken'
 export { SPOKEN_NAMES, SPOKEN_NAMES_SITE, SPOKEN_SCHEMA, spokenLine, unsaid } from './spoken'
-export type { KeyAffinity, Reactant, ReactantAtom, ReactantCounts, ReactantKind, ReactantRole, ReactantVerdict } from './reactant'
+export type { KeyAffinity, Reactant, ReactantAtom, ReactantCounts, ReactantKind, ReactantPocket, ReactantRole, ReactantSlots, ReactantVerdict } from './reactant'
 export { REACTANT_SCHEMA, keyAffinity, readReactant } from './reactant'
 export type { Bond as PivotBond, Fragment as PivotFragment, Pivot, PivotKind, PivotNames, PivotOptions, PivotReadBack } from './pivots'
 export { ACT_MARKS, PIVOTS_SCHEMA, PIVOT_NAMES, pivotReadCounts, pivotsOf, readFragments, splitMarks } from './pivots'

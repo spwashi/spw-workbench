@@ -19,16 +19,43 @@
 
 import { parse } from '../parser'
 import type { KeyHole, OpenHole, ParseOutput } from '../parser'
-import type { Position, Token, TokenType } from '../types'
+import type { Position, SlotAttachmentKind, Token, TokenType } from '../types'
 import { glyphsOfClass } from './glyphs/classes'
 
 export const REACTANT_SCHEMA = 'spw.reactant/1'
 
-/** What a written atom is: a word, a bound, a particle, a mark, or a key's colon. */
-export type ReactantKind = 'matter' | 'open' | 'close' | 'particle' | 'mark' | 'key'
+/** What a written atom is: a word, a bound, a particle, a mark, a key's colon, or the hole `_`. */
+export type ReactantKind = 'matter' | 'open' | 'close' | 'particle' | 'mark' | 'key' | 'hole'
 
 /** Where an atom stands: a mark joins two parts, acts before or after one, or stands alone. */
-export type ReactantRole = 'matter' | 'open' | 'close' | 'particle' | 'key' | 'join' | 'prefix' | 'postfix' | 'lone'
+export type ReactantRole = 'matter' | 'open' | 'close' | 'particle' | 'key' | 'hole' | 'join' | 'prefix' | 'postfix' | 'lone'
+
+/**
+ * The brackets a mark holds, by the side they are written on: `x%[count]`
+ * holds its frame after the `%`, `x[count]%` before it.
+ */
+export interface ReactantSlots {
+  before: SlotAttachmentKind[]
+  after: SlotAttachmentKind[]
+}
+
+/**
+ * A place in the expression that is owed something, where it goes: a key owed
+ * its value (`role:`, also inside a closed frame), a bracket owed its close
+ * (`spwashi[29`), or a written hole `_` a reader supplies. Filling a key or a
+ * hole fills a pocket; supplying a close neutralizes charge.
+ */
+export interface ReactantPocket {
+  kind: 'key' | 'close' | 'hole'
+  /** Where the value or close goes. */
+  at: Position
+  /** The key owed its value, for a key pocket. */
+  key?: string
+  /** The close owed, for a close pocket. */
+  close?: string
+  /** How many containers stand around the pocket: 0 at the top of the surface. */
+  depth: number
+}
 
 export interface ReactantAtom {
   value: string
@@ -41,6 +68,8 @@ export interface ReactantAtom {
    * `neighbours` where it did not and the atoms beside it decide.
    */
   from?: 'tree' | 'neighbours'
+  /** For a mark the parse places with brackets, which side each is written on. */
+  slots?: ReactantSlots
 }
 
 export interface ReactantCounts {
@@ -50,6 +79,8 @@ export interface ReactantCounts {
   opens: number
   closes: number
   particles: number
+  /** Written holes `_`. */
+  holes: number
 }
 
 /**
@@ -76,6 +107,13 @@ export interface Reactant {
   /** The closes still owed, innermost first (`]` for `spwashi[29`). */
   owed: string
   /**
+   * Every place owed something, in source order: key holes wherever they
+   * sit, open brackets, and written holes `_`. Hands are only the free
+   * valence at the edges; a pocket inside a closed frame
+   * (`spwashi[29, role:]`) is a site all the same.
+   */
+  pockets: ReactantPocket[]
+  /**
    * The keys this expression's own mode names: the bare words in the frame
    * written on it (`role` in `developer[role]`). A value with modes goes only
    * to a key one of them names.
@@ -88,7 +126,7 @@ export interface Reactant {
 /** Where a value goes in an expression holding keys open, and what chose it. */
 export interface KeyAffinity {
   hole: KeyHole
-  /** `mode`: the value's mode names the key; `named`: the holder names it with `~#`; `edge`: the open key nearest the end. */
+  /** `mode`: the value's mode names the key; `named`: the holder names it with `~#`; `edge`: the only open key. */
   by: 'mode' | 'named' | 'edge'
 }
 
@@ -109,6 +147,7 @@ function kindOf(token: Token): ReactantKind {
   if (CLOSES.has(token.type)) return 'close'
   if (PARTICLES.has(token.type)) return 'particle'
   if (token.type === 'COLON') return 'key'
+  if (token.type === 'HOLE') return 'hole'
   if (MARKS.has(token.type)) return 'mark'
   return 'matter'
 }
@@ -127,22 +166,34 @@ const OPERANDS = ['subject', 'operatorLabel', 'modifiers', 'frame', 'body', 'sco
  * root); an expression's connectors and the separators of a sequence or a
  * frame join.
  */
-function treeRoles(node: unknown, roles: Map<number, ReactantRole>): Map<number, ReactantRole> {
+type Placed = { role: ReactantRole, slots?: ReactantSlots }
+const SLOT_KINDS: SlotAttachmentKind[] = ['frame', 'body', 'scope', 'capsule']
+
+/** The brackets an operation holds, by the side of its mark they are written on. */
+function slotsOf(op: Loose): ReactantSlots | undefined {
+  const held = ((op.slotOrder as SlotAttachmentKind[] | undefined) ?? SLOT_KINDS).filter((kind) => op[kind] !== undefined)
+  if (!held.length) return undefined
+  if (op.position !== 'postfix') return { before: [], after: held }
+  const after = (op.afterMark as SlotAttachmentKind[] | undefined) ?? []
+  return { before: held.filter((kind) => !after.includes(kind)), after: held.filter((kind) => after.includes(kind)) }
+}
+
+function treeRoles(node: unknown, roles: Map<number, Placed>): Map<number, Placed> {
   if (Array.isArray(node)) {
     for (const each of node) treeRoles(each, roles)
     return roles
   }
   if (!node || typeof node !== 'object') return roles
   const loose = node as Loose
-  const at = (token: unknown, role: ReactantRole) => {
+  const at = (token: unknown, role: ReactantRole, slots?: ReactantSlots) => {
     const offset = (token as Token | undefined)?.span?.start.offset
-    if (offset !== undefined && !roles.has(offset)) roles.set(offset, role)
+    if (offset !== undefined && !roles.has(offset)) roles.set(offset, slots ? { role, slots } : { role })
   }
   if (loose.type === 'Operation') {
     const role: ReactantRole = loose.position === 'postfix'
       ? 'postfix'
       : OPERANDS.some((slot) => loose[slot] !== undefined) ? 'prefix' : 'lone'
-    at(loose.operator, role)
+    at(loose.operator, role, slotsOf(loose))
   }
   if (loose.type === 'Expression') for (const connector of (loose.connectors ?? []) as unknown[]) at(connector, 'join')
   if (Array.isArray(loose.separators)) {
@@ -156,13 +207,14 @@ function treeRoles(node: unknown, roles: Map<number, ReactantRole>): Map<number,
   return roles
 }
 
-function rolesOf(atoms: ReactantAtom[], tree: Map<number, ReactantRole>): void {
+function rolesOf(atoms: ReactantAtom[], tree: Map<number, Placed>): void {
   atoms.forEach((atom, index) => {
     if (atom.kind !== 'mark') return
     const placed = tree.get(atom.position.offset)
     if (placed) {
-      atom.role = placed
+      atom.role = placed.role
       atom.from = 'tree'
+      if (placed.slots) atom.slots = placed.slots
       return
     }
     atom.from = 'neighbours'
@@ -202,6 +254,7 @@ export function readReactant(source: string): Reactant | null {
     opens: count('open'),
     closes: count('close'),
     particles: count('particle'),
+    holes: count('hole'),
   }
   const charge = counts.opens - counts.closes
   const first = atoms[0]!
@@ -220,6 +273,7 @@ export function readReactant(source: string): Reactant | null {
   else if (receipt.complete) verdict = (root.expressions?.length ?? 0) === 1 ? 'read' : 'ambiguous'
 
   const own = ownFrame(root)
+  const pockets = pocketsOf(tokens, holes, keyHoles)
   return {
     schema: REACTANT_SCHEMA,
     source: text,
@@ -231,12 +285,29 @@ export function readReactant(source: string): Reactant | null {
     holes,
     keyHoles,
     owed: holes.map((hole) => hole.close).reverse().join(''),
+    pockets,
     modes: own.modes,
     named: own.named,
   }
 }
 
 type Loose = { type?: string, [field: string]: unknown }
+
+/** Key holes, open brackets and written holes, in source order. */
+function pocketsOf(tokens: readonly Token[], holes: OpenHole[], keyHoles: KeyHole[]): ReactantPocket[] {
+  const pockets: ReactantPocket[] = [
+    ...keyHoles.map((hole): ReactantPocket => ({ kind: 'key', at: hole.at, key: hole.key, depth: hole.depth })),
+    ...holes.map((hole): ReactantPocket => ({ kind: 'close', at: hole.at, close: hole.close, depth: hole.depth })),
+  ]
+  let depth = 0
+  for (const token of tokens) {
+    if (OPENS.has(token.type)) depth++
+    else if (CLOSES.has(token.type)) depth = Math.max(0, depth - 1)
+    else if (token.type === 'HOLE') pockets.push({ kind: 'hole', at: token.span.start, depth })
+  }
+  // Closes are owed at the end, innermost first, so the deepest comes first there.
+  return pockets.sort((a, b) => a.at.offset - b.at.offset || b.depth - a.depth)
+}
 
 /** The bare words and `~#` names in the frame written on a single expression's head. */
 function ownFrame(root: Loose | undefined): { modes: string[], named: string[] } {
@@ -266,8 +337,8 @@ function ownFrame(root: Loose | undefined): { modes: string[], named: string[] }
  * The key a value goes to in an expression holding keys open, or null where
  * it has no place there. A value whose mode names keys (`developer[role]`)
  * goes only to one of them, so `developer[team]` does not fill `role:`. A
- * bare value goes to the key the holder names with `~#` if one is open, and
- * otherwise to the open key nearest the end.
+ * bare value goes to the key the holder names with `~#` if one is open, else
+ * to the only open key; with several unaimed keys open it has no place yet.
  */
 export function keyAffinity(value: Reactant, holder: Reactant): KeyAffinity | null {
   const open = holder.keyHoles
@@ -278,5 +349,7 @@ export function keyAffinity(value: Reactant, holder: Reactant): KeyAffinity | nu
   }
   const named = open.find((each) => holder.named.includes(each.key))
   if (named) return { hole: named, by: 'named' }
-  return { hole: open[open.length - 1]!, by: 'edge' }
+  // Several unaimed keys are a mixture: a bare value has no claim on any of
+  // them until the holder aims one with `~#` or the value names its mode.
+  return open.length === 1 ? { hole: open[0]!, by: 'edge' } : null
 }
