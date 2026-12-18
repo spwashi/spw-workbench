@@ -37,7 +37,7 @@ export type { SlotReading, SlotSpan, LinePart, LineCompound, LineChange, SlotKey
 export { SPOKEN_NAMES, SPOKEN_NAMES_SITE, SPOKEN_SCHEMA, spokenLine, unsaid } from './experimental/spoken'
 // One read of an expression as a reactant: mark roles, charge, edge hands, verdict and holes (experimental, spw.reactant/1).
 export { REACTANT_SCHEMA, keyAffinity, readReactant } from './experimental/reactant'
-export type { KeyAffinity, Reactant, ReactantAtom, ReactantCounts, ReactantKind, ReactantRole, ReactantVerdict } from './experimental/reactant'
+export type { KeyAffinity, Reactant, ReactantAtom, ReactantCounts, ReactantKind, ReactantPocket, ReactantRole, ReactantSlots, ReactantVerdict } from './experimental/reactant'
 export { ACT_MARKS, PIVOTS_SCHEMA, PIVOT_NAMES, pivotReadCounts, pivotsOf, readFragments, splitMarks } from './experimental/pivots'
 export type { Bond as PivotBond, Fragment as PivotFragment, Pivot, PivotKind, PivotNames, PivotOptions, PivotReadBack } from './experimental/pivots'
 export type { SpokenClause, SpokenLine, SpokenNames, SpokenOptions, SpokenRole } from './experimental/spoken'

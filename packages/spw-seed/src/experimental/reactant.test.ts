@@ -18,7 +18,7 @@ describe('readReactant', () => {
   it('reads a whole single expression as read, with no hands', () => {
     const word = readReactant('spwashi[29]')!
     expect(word).toMatchObject({ schema: REACTANT_SCHEMA, verdict: 'read', charge: 0, hands: { left: false, right: false }, owed: '' })
-    expect(word.counts).toEqual({ words: 2, marks: 0, opens: 1, closes: 1, particles: 0 })
+    expect(word.counts).toEqual({ words: 2, marks: 0, opens: 1, closes: 1, particles: 0, holes: 0 })
   })
 
   it('reads an open bracket as charge +1, a right hand, and the close owed', () => {
@@ -108,6 +108,46 @@ describe('readReactant', () => {
   })
 })
 
+describe('pockets', () => {
+  const pockets = (source: string) => readReactant(source)!.pockets.map((pocket) => `${pocket.kind}:${pocket.key ?? pocket.close ?? '_'}@${pocket.at.offset}`)
+
+  it('lists a key hole inside a closed frame as a pocket though no hand reaches it', () => {
+    const closed = readReactant('spwashi[29, role:]')!
+    expect(closed).toMatchObject({ verdict: 'open', charge: 0, hands: { left: false, right: false } })
+    expect(closed.pockets).toEqual([{ kind: 'key', key: 'role', at: closed.keyHoles[0]!.at, depth: 1 }])
+  })
+
+  it('lists a key owed its value and a bracket owed its close as two pockets', () => {
+    expect(pockets('spwashi[29, role:')).toEqual(['key:role@17', 'close:]@17'])
+    expect(pockets('a{b[c')).toEqual(['close:]@5', 'close:}@5'])
+  })
+
+  it('reads a written hole _ as a hole and a pocket, not a word', () => {
+    const template = readReactant('x[_, b]')!
+    expect(template.atoms[2]).toMatchObject({ value: '_', kind: 'hole', role: 'hole' })
+    expect(template.counts).toMatchObject({ words: 2, holes: 1 })
+    expect(template.verdict).toBe('read')
+    expect(pockets('x[_, b]')).toEqual(['hole:_@2'])
+    // A key whose value is _ is not a key hole: the hole is the pocket.
+    expect(pockets('role: _')).toEqual(['hole:_@6'])
+  })
+
+  it('lists no pocket for a closed empty frame, which is finished', () => {
+    expect(readReactant('x[]')).toMatchObject({ verdict: 'read', charge: 0, pockets: [] })
+  })
+})
+
+describe('bracket sides', () => {
+  const slots = (source: string, mark: string) => readReactant(source)!.atoms.find((atom) => atom.value === mark)?.slots
+
+  it('says which side of a mark its bracket is written on', () => {
+    expect(slots('x%[count]', '%')).toEqual({ before: [], after: ['frame'] })
+    expect(slots('x[count]%', '%')).toEqual({ before: ['frame'], after: [] })
+    expect(slots('%[a]', '%')).toEqual({ before: [], after: ['frame'] })
+    expect(slots('x%', '%')).toBeUndefined()
+  })
+})
+
 describe('keyAffinity', () => {
   const into = (value: string, holder: string) => {
     const found = keyAffinity(readReactant(value)!, readReactant(holder)!)
@@ -136,9 +176,16 @@ describe('keyAffinity', () => {
     expect(into('developer', '<foo:>[~#foo]')).toBe('foo by named')
   })
 
-  it('sends a bare value to the open key nearest the end', () => {
+  it('sends a bare value to the only open key', () => {
     expect(into('developer', 'spwashi[29, role:')).toBe('role by edge')
-    expect(into('x', '{ a: , b: }')).toBe('b by edge')
+    expect(into('developer', 'spwashi[29, role:]')).toBe('role by edge')
+  })
+
+  it('gives a bare value no place among several unaimed keys until the holder aims one', () => {
+    expect(into('x', '{ a: , b: }')).toBeNull()
+    expect(into('sam', 'spwashi[29, role:, team:]')).toBeNull()
+    expect(into('sam', 'spwashi[29, role:, team:, ~#role]')).toBe('role by named')
+    expect(into('developer[role]', 'spwashi[29, role:, team:]')).toBe('role by mode')
   })
 
   it('reads the frame on an operation’s head as its own', () => {
