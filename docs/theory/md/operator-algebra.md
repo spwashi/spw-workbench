@@ -16,6 +16,8 @@ This document formalizes Spw operators through a **register-based normal form**.
 - **Normal form reduction** for canonical operator composition
 - **Jacobians as derived** from register algebra (showing how register states compose geometrically)
 
+**Naming note**: this document's family words (inject, tap, wave, couple, probe, branch, bias, emit) are its own. `docs/theory/spw/operators.spw` uses some of the same words for other sigils (its `runtime_aliases` call `@` tap, `^` branch and `&` bias), and the runtime in `packages/spw-runtime/src/interpreter/interpreter.ts` follows neither table exactly (`^` returns an integrated wrapper, `*` collapses and writes the focus register, `@` observes). `operators.spw` lists the clash under `alias_clash`; until one table is chosen, read each word with its source. Everything below is a research model, not a description of current runtime behavior.
+
 ---
 
 ## 2. Semantic Manifold & Dimension Coupling
@@ -60,7 +62,8 @@ Intuition: Related things propagate influence; distant things don't.
 Clarity is primarily affected by probing/measurement actions.
 Without probes, clarity remains semi-latent (σ < 0.5).
 
-Mathematical: Δc = Δc_probe_only  (only probes directly modify clarity)
+Mathematical: probes are the main direct source of Δc. Tap (§7.2) also
+raises c directly, and inject reaches c only through coupling (§4).
 
 Intuition: Certainty comes from questions answered, not just processing.
 ```
@@ -221,17 +224,21 @@ The set of reachable states after a probe forms a sublattice:
 s_a and s_b remain synchronized: s_a(t) ≈ s_b(t) for all t
 ```
 
-**Register Update**:
+**Register Update** (simultaneous, so neither side reads the other's new value):
 ```
-β[a] ← β[b]  (binding 'a' mirrors binding 'b')
-β[b] ← β[a]  (binding 'b' mirrors binding 'a')
+(β[a], β[b]) ← (link(b), link(a))
 ```
 
-**Group Action**:
-```
-Couple defines an involution: σ_couple ∘ σ_couple = id
+Written as two sequential assignments (`β[a] ← β[b]; β[b] ← β[a]`) the update is
+not symmetric: the second step reads the value the first just wrote.
 
-Applying couple twice returns to uncoupled state (reversibility).
+**Idempotence, not involution**:
+```
+couple(a, b) ∘ couple(a, b) = couple(a, b)
+
+Coupling an already coupled pair changes nothing. Undoing a couple needs an
+act of its own; applying couple twice does not return to the uncoupled state,
+which would contradict the coupling invariant in §7.4.
 ```
 
 **Intuition**: Couples create symmetric dependencies—both elements co-determine each other.
@@ -271,7 +278,8 @@ Example: i_k = i_0 + (i_eq - i_0) * (1 - 0.9^k)
 **Bias** uses **order theory** (partial orders):
 
 ```
-Constraints form a partial order: c1 ≤ c2 if c1 is stricter
+Constraints form a partial order: c1 ≤ c2 when c2 is at least as strict
+(a bias is a floor, so a higher floor is stricter, and two biases join by max)
 
 Applying bias=[x: 10] then bias=[x: 5] results in x = 10 (monotonic strengthening)
 ```
@@ -354,7 +362,11 @@ Two operators commute if their register updates don't interact:
                                  probe outcome depends on post-inject state
 ```
 
-**Formal**: A and B commute iff their register sets are disjoint (or their updates preserve order-independence).
+**Formal**: A and B commute when every register they share is only added to by both
+(as with two injects), or when they share no register once coupling (§4) is applied.
+Disjointness is sufficient, not necessary, and because coupling links `i`, `p` and `c`
+it rarely holds for semantic registers. Assignments, `max`, clamps (§4.3) and reads
+(probe) generally do not commute, and clamping near 0 or 1 can break even two additions.
 
 ---
 
@@ -434,17 +446,20 @@ Body executes n times:
 
 **Damping Recurrence**:
 ```
-For iteration k, apply damping factor α_k ∈ (0.8, 1.0]:
+For iteration k, apply gain α_k ∈ [0.8, 1.1] to the body's effect:
 
-i_k = i_{k-1} + (1 - α_k) * Δi_effect
-p_k = p_{k-1} + (1 - α_k) * Δp_effect
-c_k = c_{k-1} + (1 - α_k) * Δc_effect
+i_k = clamp(i_{k-1} + α_k^k * Δi_effect)
+p_k = clamp(p_{k-1} + α_k^k * Δp_effect)
+c_k = clamp(c_{k-1} + α_k^k * Δc_effect)
+
+α < 1 damps later iterations, α = 1 repeats the effect unchanged, α > 1
+amplifies it; clamping (§4.3) keeps every coordinate in [0, 1].
 
 Valence determines α_k:
   bone:   α_k = 0.95 (gentle damping)
-  boon:   α_k = 1.0  (no damping, amplify)
+  boon:   α_k = 1.0  (no damping)
   bane:   α_k = 0.8  (strong damping)
-  bonk:   α_k = 1.1  (amplification!)
+  bonk:   α_k = 1.1  (amplification)
   honk:   α_k = 0.98 (very gentle)
 ```
 
@@ -747,7 +762,9 @@ script = ~[1000]{!["data"]} .. @out
 
 With top=".":
   The wave is considered "constant pattern"
-  It can be factored out: ~[1000]{} ≡ id
+  On the semantic state (i, p, c) it can be factored out: ~[1000]{} ≡ id
+  Its counters (#~, ρ, σ) still move (§7.3), so this is identity only
+  up to those counters, which sequence mode chooses not to read.
   Result: just !["data"] .. @out
 ```
 
@@ -791,17 +808,16 @@ In metadata mode:
 (A ∘ B) ∘ C ≡ A ∘ (B ∘ C)
 ```
 
-**Proof**: Both reduce to the same sequence of register updates:
+**Proof**: Each operator is a map from register state to register state, and
+`A ∘ B` applies one map after the other. Composition of maps is associative
+whatever the maps do, so grouping never changes the result:
 
 ```
-Left side:  registers_C ← registers_C + ΔC
-            registers_B ← registers_B + ΔB
-            registers_A ← registers_A + ΔA
-
-Right side: same sequence, same result
-
-Commutativity of addition on registers guarantees associativity.
+((A ∘ B) ∘ C)(r) = A(B(C(r))) = (A ∘ (B ∘ C))(r)
 ```
+
+This holds for assignments, `max` and clamps as much as for additions. It does
+not rely on addition being commutative, which would not cover those updates.
 
 ### 10.2 Identity Element
 
@@ -823,16 +839,12 @@ A ∘ {} = A
 
 **Theorem**: Any composition of Spw operators produces an effect that is reachable by a (possibly longer) sequence of the original eight operators.
 
-**Proof**: Register updates compose by addition:
+**Proof**: By construction. `A ∘ B` is itself a sequence of operators, so any
+composition is reachable by a sequence of the original eight.
 
-```
-(A ∘ B) produces register updates ΔA + ΔB
-
-This is a vector in the register space, which can be decomposed
-back into a sequence of the eight operators.
-
-No new "derived" operators emerge.
-```
+The stronger claim, that any register vector can be decomposed back into
+operators, does not hold: probe assigns `ρ ← 1` and bias joins by `max`, so
+updates do not all compose by addition, and not every vector is reached.
 
 ### 10.4 Commutativity (Selective)
 
@@ -956,6 +968,17 @@ function compile_to_normal_form(expr: Expr): RegisterUpdate[] {
 **Status**: Phase 1 Hybrid Model complete (registers-based with Jacobians derived).
 
 **Next**: Create LENS-ALGEBRA.md integrating register algebra with lens group structure.
+
+---
+
+## Appendix A: Earlier Jacobian Draft (superseded)
+
+The sections below are an earlier draft kept for reference. Their numbering
+restarts at 4.1, and some of their claims differ from the sections above
+(for example the coupling matrix and the valence offsets). Where the two
+disagree, the sections above are current. The **Code Reference** lines point
+to files from an earlier layout that no longer exist; the current evaluator is
+`packages/spw-runtime/src/interpreter/interpreter.ts`.
 
 ### 4.1 `!` (Inject) — Content Introduction
 

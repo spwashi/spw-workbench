@@ -138,6 +138,16 @@
  vibration = reflect
  }[reg=facet]
 
+ // docs/theory/md/operator-algebra.md uses the same family words for other
+ // sigils. Until one table is chosen, read each word with its source.
+ alias_clash: #[
+ .{ word = tap,    here = `@ (perspective)`, algebra = `^` },
+ .{ word = branch, here = `^ (ascension)`,   algebra = `*` },
+ .{ word = bias,   here = `& (subject)`,     algebra = `=` },
+ .{ word = emit,   here = `definition`,      algebra = `@` },
+ ][reg=set]
+ alias_status: `open; CLAUDE.md and the ONF bias product (normalize.ts) side with the algebra on = as bias`
+
  // ── Proposed Per-Sigil Strategies ──────────────────────────
  // Research hypotheses from onf.spw; not the current runtime behavior table.
 
@@ -157,6 +167,7 @@
  ][reg=set]
 
  strategy_status: proposed
+ equals_today: `The parser reads = as a mark, not a two-sided binding: a = 1 is three roots, a=[1,2] is one postfix = holding its frame, and =+body lowers to the ONF bias product. Key–value binding is written with :, which is also the only form that reports an owed value (a key hole).`
  strategy_falsifier: `A strategy is not promoted until parser form, ONF, runtime trace, and counterexample tests agree.`
 
  // ── Legacy Candidate Heuristics (Grok probes v0.5–0.8) ───
@@ -166,7 +177,7 @@
  heuristics: #[
  .{ id = proj_chain, rule = `x / y / z → /(x,#[y,z])[proj]`, type = auto },
  .{ id = tag_select, rule = `x #tag → /(x,#tag)[proj tag]`, type = auto },
- .{ id = facet_bias, rule = `key = val in .{} → .(key,val)`, type = auto },
+ .{ id = facet_bias, rule = `key = val in .{} → .(key,val)`, type = auto, blocked_by = `parser never pairs the two sides of =` },
  .{ id = cascade_merge, rule = `&(l1[p=10],l2[p=20]) → % picks l2`, type = gated },
  .{ id = lazy_force, rule = `data~! → !(~(data))`, type = auto },
  .{ id = unify_backtrack,rule = `?(x,.{k=_[V]})[b=on]`, type = gated },
