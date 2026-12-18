@@ -1171,12 +1171,16 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
         // the mark's (`!foo[a]%[b]` reads as before).
         // A head that is itself a bracket (`{hinge}.{frame}`) holds its own
         // kind the same way.
+        // A bracket an earlier mark took as its own slot is not held: each
+        // mark in a chain takes its own (`a.{b}.{c}`, `x%[a]%[b]`).
         const op = headTerm.type === 'Operation' ? headTerm : undefined
         const bare = headTerm.type
+        const ownSlot = (kind: 'frame' | 'body' | 'scope') =>
+          Boolean(op?.[kind]) && !(op?.afterMark ?? []).includes(kind)
         const headSlots = new Set<string>([
-          ...(postfixFrame || op?.frame || bare === 'Frame' ? ['['] : []),
-          ...(postfixBody || op?.body || bare === 'Body' ? ['{'] : []),
-          ...(postfixScope || op?.scope || bare === 'Scope' ? ['('] : []),
+          ...(postfixFrame || ownSlot('frame') || bare === 'Frame' ? ['['] : []),
+          ...(postfixBody || ownSlot('body') || bare === 'Body' ? ['{'] : []),
+          ...(postfixScope || ownSlot('scope') || bare === 'Scope' ? ['('] : []),
         ])
         const postfixCount = countPostfixMarks(stream, headTerm, headStartIndex, headSlots)
         for (let i = 0; i < postfixCount; i++) {

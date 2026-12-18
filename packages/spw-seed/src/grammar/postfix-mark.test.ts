@@ -109,13 +109,22 @@ describe('postfix marks glued to a name', () => {
     expect(head(one)).toMatchObject({ position: 'postfix', afterMark: ['frame'] })
   })
 
-  it('pins how a second mark meets a bracket of a kind the first mark took', () => {
-    // The head `x%[a]` holds a frame, so a later `[b]` is not the next mark's,
-    // the same rule that keeps `x[a]%[b]` as two roots.
+  it('lets each mark in a chain take its own bracket', () => {
+    // A bracket the first mark took is its own, so the next mark takes the
+    // next bracket, nearest the head first.
+    const walk = sequence('a.{b}.{c}').expressions
+    expect(walk).toHaveLength(1)
+    const outer = head(walk[0]) as any
+    expect(outer).toMatchObject({ position: 'postfix', afterMark: ['body'] })
+    expect(outer.subject).toMatchObject({ type: 'Operation', position: 'postfix', afterMark: ['body'] })
+    expect(sequence('a.{b}.{c}.{d}').expressions).toHaveLength(1)
+    expect(sequence('spw.{layer}.{feature}').expressions).toHaveLength(1)
+    expect(sequence('x%[a]%[b]').expressions).toHaveLength(1)
+    expect(sequence('x%[a]![b]').expressions).toHaveLength(1)
+    // A bracket written on the head, not taken by a mark, still holds its kind.
     expect(sequence('x[a]%[b]').expressions).toHaveLength(2)
-    expect(sequence('x%[a]%[b]').expressions).toHaveLength(2)
-    expect(sequence('x%[a]![b]').expressions).toHaveLength(2)
-    expect(sequence('a.{b}.{c}').expressions).toHaveLength(2)
+    expect(sequence('!foo[a]%[b]').expressions).toHaveLength(2)
+    expect(sequence('{hinge}.{frame}.{key}').expressions).toHaveLength(3)
   })
 
   it('keeps reading slots and marks after the mark\'s bracket', () => {
