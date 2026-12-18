@@ -99,6 +99,25 @@ describe('postfix marks glued to a name', () => {
     expect(sequence('!foo{a}%{b}').expressions).toHaveLength(2)
   })
 
+  it('treats a head that is itself a bracket as holding that kind', () => {
+    // The dots walk between three whole holds, as before marks took brackets.
+    expect(sequence('{hinge}.{frame}.{key}').expressions).toHaveLength(3)
+    expect(sequence('[a]%[b]').expressions).toHaveLength(2)
+    expect(sequence('(a)!(b)').expressions).toHaveLength(2)
+    // A bracket of another kind is still the mark's.
+    const [one] = sequence('{a}%[b]').expressions
+    expect(head(one)).toMatchObject({ position: 'postfix', afterMark: ['frame'] })
+  })
+
+  it('pins how a second mark meets a bracket of a kind the first mark took', () => {
+    // The head `x%[a]` holds a frame, so a later `[b]` is not the next mark's,
+    // the same rule that keeps `x[a]%[b]` as two roots.
+    expect(sequence('x[a]%[b]').expressions).toHaveLength(2)
+    expect(sequence('x%[a]%[b]').expressions).toHaveLength(2)
+    expect(sequence('x%[a]![b]').expressions).toHaveLength(2)
+    expect(sequence('a.{b}.{c}').expressions).toHaveLength(2)
+  })
+
   it('keeps reading slots and marks after the mark\'s bracket', () => {
     const body = sequence('x%[a]{b}').expressions
     expect(body).toHaveLength(1)
