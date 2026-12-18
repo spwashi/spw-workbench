@@ -1,0 +1,76 @@
+/**
+ * One read of an expression as a reactant: each mark's role, the charge, the
+ * hands free at each edge, and the reader's verdict with its bracket and key
+ * holes, so a host brings two expressions together without counting
+ * brackets or guessing at colons itself.
+ */
+import { describe, expect, it } from 'vitest'
+import { REACTANT_SCHEMA, readReactant } from './reactant'
+
+const roles = (source: string) => readReactant(source)!.atoms.map((atom) => `${atom.value}:${atom.role}`).join(' ')
+
+describe('readReactant', () => {
+  it('reads nothing from an empty source', () => {
+    expect(readReactant('')).toBeNull()
+    expect(readReactant('   ')).toBeNull()
+  })
+
+  it('reads a whole single expression as read, with no hands', () => {
+    const word = readReactant('spwashi[29]')!
+    expect(word).toMatchObject({ schema: REACTANT_SCHEMA, verdict: 'read', charge: 0, hands: { left: false, right: false }, owed: '' })
+    expect(word.counts).toEqual({ words: 2, marks: 0, opens: 1, closes: 1, particles: 0 })
+  })
+
+  it('reads an open bracket as charge +1, a right hand, and the close owed', () => {
+    const open = readReactant('spwashi[29')!
+    expect(open).toMatchObject({ verdict: 'open', charge: 1, hands: { left: false, right: true }, owed: ']' })
+    expect(open.holes.map((hole) => hole.head)).toEqual(['spwashi'])
+    expect(readReactant('a[b<c')!.owed).toBe('>]')
+  })
+
+  it('reads a key with no value as a right hand and a key hole', () => {
+    const key = readReactant('role:')!
+    expect(key).toMatchObject({ verdict: 'open', charge: 0, hands: { left: false, right: true } })
+    expect(key.keyHoles.map((hole) => hole.key)).toEqual(['role'])
+    expect(key.atoms.at(-1)).toMatchObject({ value: ':', kind: 'key', role: 'key' })
+  })
+
+  it('reads spwashi[29, role: with both a key and a close owed', () => {
+    const both = readReactant('spwashi[29, role:')!
+    expect(both).toMatchObject({ verdict: 'open', charge: 1, owed: ']' })
+    expect(both.keyHoles.map((hole) => [hole.key, hole.kind])).toEqual([['role', 'parameter']])
+    expect(roles('spwashi[29, role:')).toBe('spwashi:matter [:open 29:matter ,:join role:matter ::key')
+  })
+
+  it('reads a concept holding its key open as open with no edge hands', () => {
+    const concept = readReactant('<foo:>[~#foo]')!
+    expect(concept).toMatchObject({ verdict: 'open', charge: 0, hands: { left: false, right: false } })
+    expect(concept.keyHoles.map((hole) => [hole.key, hole.depth])).toEqual([['foo', 1]])
+    expect(concept.counts.particles).toBe(1)
+  })
+
+  it('gives each mark its role from where it stands', () => {
+    expect(roles('^x')).toBe('^:prefix x:matter')
+    expect(roles('^^x')).toBe('^:prefix ^:prefix x:matter')
+    expect(roles('x -> y')).toBe('x:matter ->:join y:matter')
+    expect(roles('spwashi[29].count')).toBe('spwashi:matter [:open 29:matter ]:close .:join count:matter')
+  })
+
+  it('reads a loose mark at an edge as a hand on that side', () => {
+    expect(readReactant('^x')!.hands).toEqual({ left: true, right: false })
+    expect(readReactant('x ->')!.hands).toEqual({ left: false, right: true })
+    expect(readReactant('^')!.hands).toEqual({ left: true, right: true })
+  })
+
+  it('reads two roots side by side as ambiguous', () => {
+    expect(readReactant('a b')!.verdict).toBe('ambiguous')
+  })
+
+  it('reads a word and a dot the lexer fuses as one word', () => {
+    expect(readReactant('a.b')!.counts.words).toBe(1)
+  })
+
+  it('reads a particle as a particle, with no hand after it', () => {
+    expect(readReactant('#>anchor')).toMatchObject({ verdict: 'read', hands: { left: false, right: false }, counts: { particles: 1 } })
+  })
+})
