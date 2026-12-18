@@ -10,6 +10,8 @@
 import path from 'node:path'
 import { build } from 'esbuild'
 import { describe, expect, it } from 'vitest'
+import * as seedReader from '../../../spw-seed/src/reader'
+import * as reader from '../reader'
 import { anchors, highlightHtml, roles } from '../reader'
 import { SEMANTIC_TOKENS_LEGEND, semanticTokens } from '../handlers/semantic-tokens'
 import type { HandlerDeps } from '../types'
@@ -88,5 +90,26 @@ describe('the reader', () => {
     })
     const code = result.outputFiles[0]!.text
     expect(code).not.toMatch(/from\s*["']node:/)
+  })
+
+  it("carries every value seed's reader slice exports, but the lexer's plumbing", () => {
+    // reader.min.js is built from this file, not from seed's slice, so a function
+    // added to the slice reaches a page only if it is named here as well.
+    const keptOut = new Set([
+      'lex',
+      'significantTokens',
+      'deixisTable',
+      'DEFAULT_REVISION_ID_FORMS',
+      'REVISION_ID_FORMS',
+      'revisionIdForm',
+    ])
+    const missing = Object.keys(seedReader).filter((name) => !keptOut.has(name) && !(name in reader))
+    expect(missing).toEqual([])
+  })
+
+  it('reads a reactant and sends a value to its key', () => {
+    const open = reader.readReactant('spwashi[29, role:')!
+    expect(open.verdict).toBe('open')
+    expect(reader.keyAffinity(reader.readReactant('developer[role]')!, open)?.hole.key).toBe('role')
   })
 })
