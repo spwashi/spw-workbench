@@ -45,8 +45,19 @@ function describeOperation(op: OperationNode): string {
   const subject = op.subject ? describeTerm(op.subject) : ''
   const inline = op.linePayload?.text ? ` ${op.linePayload.text}` : ''
   if (op.position === 'postfix') {
-    const slots = renderOrderedSlots(op, false)
-    return `${mod}${subject}${slots}${op.operator.value}${label}${inline}`.trim()
+    // Slots written after the mark (`x%[count]`) render after it, so the
+    // preview keeps them apart from slots on the subject (`x[count]%`).
+    const after = new Set<SlotAttachmentKind>(op.afterMark ?? [])
+    const only = (keep: (kind: SlotAttachmentKind) => boolean) => renderOrderedSlots({
+      frame: keep('frame') ? op.frame : undefined,
+      body: keep('body') ? op.body : undefined,
+      scope: keep('scope') ? op.scope : undefined,
+      capsule: keep('capsule') ? op.capsule : undefined,
+      slotOrder: op.slotOrder,
+    }, false)
+    const before = only((kind) => !after.has(kind))
+    const behind = after.size ? only((kind) => after.has(kind)) : ''
+    return `${mod}${subject}${before}${op.operator.value}${label}${behind}${inline}`.trim()
   }
   if (op.observer) return `${mod}${op.observer.token.value}@${label}${renderOrderedSlots(op)}`.trim()
   const slots = renderOrderedSlots(op, true)

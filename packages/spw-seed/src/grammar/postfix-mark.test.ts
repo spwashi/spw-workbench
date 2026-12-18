@@ -94,6 +94,20 @@ describe('postfix marks glued to a name', () => {
     expect(sequence('x[a]%[b]').expressions).toHaveLength(2)
     // Spaced, the bracket is not written against the mark.
     expect(sequence('x% [a]').expressions).toHaveLength(2)
+    // An operation head already holds a bracket of that kind.
+    expect(sequence('!foo[a]%[b]').expressions).toHaveLength(2)
+    expect(sequence('!foo{a}%{b}').expressions).toHaveLength(2)
+  })
+
+  it('keeps reading slots and marks after the mark\'s bracket', () => {
+    const body = sequence('x%[a]{b}').expressions
+    expect(body).toHaveLength(1)
+    expect(head(body[0])).toMatchObject({ position: 'postfix', slotOrder: ['frame', 'body'], afterMark: ['frame', 'body'] })
+    const marked = sequence('x%[a]!').expressions
+    expect(marked).toHaveLength(1)
+    const outer = head(marked[0]) as OperationNode
+    expect(outer.operator.value).toBe('!')
+    expect(outer.subject).toMatchObject({ type: 'Operation', position: 'postfix', afterMark: ['frame'] })
   })
 
   it('leaves a prefix mark in front of its name', () => {
