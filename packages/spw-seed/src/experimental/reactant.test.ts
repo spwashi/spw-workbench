@@ -141,6 +141,13 @@ describe('keyAffinity', () => {
     expect(into('x', '{ a: , b: }')).toBe('b by edge')
   })
 
+  it('reads the frame on an operation’s head as its own', () => {
+    expect(readReactant('developer[team]~')!.modes).toEqual(['team'])
+    expect(readReactant('<foo:,bar:>[~#foo]~')!.named).toEqual(['foo'])
+    expect(into('developer[team]~', 'role:')).toBeNull()
+    expect(into('x', '<foo:,bar:>[~#foo]~')).toBe('foo by named')
+  })
+
   it('finds no place where no key is open', () => {
     expect(into('developer[role]', 'spwashi[29]')).toBeNull()
     expect(into('x', 'role: developer')).toBeNull()

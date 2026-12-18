@@ -71,6 +71,29 @@ describe('a key with no value reads as a hole', () => {
     expect(keyHoles('a: ; b')).toEqual([{ key: 'a', kind: 'binding', at: 2, depth: 0 }])
   })
 
+  it('places the empty value just after the colon, inside its binding', () => {
+    type Span = { start: { offset: number }, end: { offset: number } }
+    const find = (node: unknown): { span: Span, value: { span: Span } } | undefined => {
+      if (!node || typeof node !== 'object') return undefined
+      if ((node as { type?: string }).type === 'Binding') return node as { span: Span, value: { span: Span } }
+      for (const child of Object.values(node)) {
+        const hit = find(child)
+        if (hit) return hit
+      }
+      return undefined
+    }
+    const binding = find(parse('a:  ').ast)!
+    expect(binding.value.span.start.offset).toBe(2)
+    expect(binding.value.span.end.offset).toBe(2)
+    expect(binding.span.end.offset).toBe(2)
+    expect(keyHoles('a:  ')).toEqual([{ key: 'a', kind: 'binding', at: 2, depth: 0 }])
+  })
+
+  it('counts only the containers around the key, not a capsule beside it', () => {
+    expect(keyHoles('{a:}<x>right')).toEqual([{ key: 'a', kind: 'binding', at: 3, depth: 1 }])
+    expect(keyHoles('{a:}')).toEqual([{ key: 'a', kind: 'binding', at: 3, depth: 1 }])
+  })
+
   it('keeps a quoted key as written', () => {
     expect(keyHoles('"a b":')).toEqual([{ key: '"a b"', kind: 'binding', at: 6, depth: 0 }])
   })
