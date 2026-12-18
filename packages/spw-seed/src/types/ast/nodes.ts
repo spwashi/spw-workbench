@@ -178,6 +178,11 @@ export interface OperationNode extends ASTNode {
   scope?: ScopeNode
   capsule?: CapsuleNode
   slotOrder?: SlotAttachmentKind[]
+  /**
+   * On a postfix mark, the slots written after the mark (`x%[count]`,
+   * `x.{role}`) rather than on its subject before it (`x[count]%`).
+   */
+  afterMark?: SlotAttachmentKind[]
   subject?: TermNode
   linePayload?: ProseChunkNode
 }

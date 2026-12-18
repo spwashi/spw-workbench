@@ -12,4 +12,10 @@ describe('previewAST', () => {
   it('handles missing AST gracefully', () => {
     expect(previewAST(null)).toBe('No AST')
   })
+
+  it('keeps a slot written after a mark after it', () => {
+    expect(previewAST(parse('x%[count]').ast)).toBe('x%[count]')
+    expect(previewAST(parse('x[count]%').ast)).toBe('x[count]%')
+    expect(previewAST(parse('spwashi[29].{role}').ast)).toBe('spwashi[29].{role}')
+  })
 })
