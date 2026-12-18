@@ -88,6 +88,13 @@ describe('readReactant', () => {
     expect(readReactant('^')!.hands).toEqual({ left: true, right: true })
   })
 
+  it('reads a lone mark the parse leaves at the start as a hand on the left', () => {
+    // `^ 29` reads as two roots: the `^` stands alone, a hand on the left.
+    const spaced = readReactant('^ 29')!
+    expect(spaced.atoms[0]).toMatchObject({ value: '^', role: 'lone', from: 'tree' })
+    expect(spaced.hands).toEqual({ left: true, right: false })
+  })
+
   it('reads two roots side by side as ambiguous', () => {
     expect(readReactant('a b')!.verdict).toBe('ambiguous')
   })

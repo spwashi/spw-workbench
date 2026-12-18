@@ -207,7 +207,7 @@ export function readReactant(source: string): Reactant | null {
   const first = atoms[0]!
   const last = atoms[atoms.length - 1]!
   const marksOnly = atoms.every((atom) => atom.kind === 'mark' && atom.role !== 'join')
-  const left = marksOnly || first.role === 'join' || first.kind === 'close' || (first.role === 'prefix' && BOTH.has(first.value))
+  const left = marksOnly || first.role === 'join' || first.kind === 'close' || ((first.role === 'prefix' || first.role === 'lone') && BOTH.has(first.value))
   const right = marksOnly || last.kind === 'key' || last.role === 'join' || last.role === 'prefix' || last.role === 'lone' || charge > 0
 
   const receipt = read.completeness
