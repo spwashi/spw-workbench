@@ -27,6 +27,8 @@ export interface KeyHole {
 }
 
 const CONTAINERS = new Set(['Frame', 'Body', 'Scope', 'Capsule', 'Stream', 'NRange'])
+/** A capsule's slots that stand outside its angle brackets: its arms, and the frame and body after it. */
+const OUTSIDE_CAPSULE = new Set(['left', 'right', 'frame', 'body'])
 
 /** Every owed key under `root`, in source order. */
 export function gatherKeyHoles(root: ASTNode | undefined, source: string): KeyHole[] {
@@ -54,7 +56,7 @@ export function gatherKeyHoles(root: ASTNode | undefined, source: string): KeyHo
     const inner = typeof node.type === 'string' && CONTAINERS.has(node.type) ? depth + 1 : depth
     for (const [field, child] of Object.entries(node)) {
       if (field === 'span' || field === 'token' || field === 'open' || field === 'close') continue
-      visit(child, inner)
+      visit(child, node.type === 'Capsule' && OUTSIDE_CAPSULE.has(field) ? depth : inner)
     }
   }
   visit(root, 0)
