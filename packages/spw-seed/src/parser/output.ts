@@ -15,6 +15,7 @@ import type {
   Span,
 } from '../types'
 import type { OpenHole, ParseStop } from '../combinators'
+import type { KeyHole } from './key-holes'
 
 export type ParseExpectedRootKind = 'Seed' | 'Expression'
 
@@ -37,6 +38,13 @@ export interface ParseCompletenessReceipt {
    * first. `complete` is false while any hole stands.
    */
   holes?: OpenHole[]
+  /**
+   * Present when a key stands with its colon and no value (`role:` before
+   * `]`, `,` or the end): one hole per owed value, in source order. The tree
+   * holds the binding or parameter with `hole: true` and an empty value.
+   * `complete` is false while any key hole stands.
+   */
+  keyHoles?: KeyHole[]
 }
 
 /**

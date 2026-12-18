@@ -14,6 +14,8 @@ export { parse, parseExpression } from './parser'
 export type { ParseOutput } from './parser'
 // A surface that ends with brackets open reads as structure with holes; a host enters a hole at its open.
 export type { OpenHole, ParseCompletenessReceipt, ParseStop } from './parser'
+// A key with its colon and no value reads as owed its value; the receipt lists it under keyHoles.
+export type { KeyHole } from './parser'
 export { significantTokens } from './types/token'
 export { deixisTable, type ParticleMix } from './canonical/particles'
 export { readBias, type BiasEdge, type BiasSign, type BiasTarget } from './canonical/read-bias'

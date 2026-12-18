@@ -1193,6 +1193,34 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
       consumed += colonStep.value.consumed
 
       skipWhitespace(stream)
+      // A key whose value is not written yet (`role:` before `]`, `,`, `;`,
+      // `>` or the end) reads as a binding owed its value, as an open `[`
+      // reads as owed its `]`. The value is empty and placed where it goes.
+      if (endsKeyValue(current(stream))) {
+        const endPos = colonEnd(stream)
+        const at = endPos
+        const binding: BindingNode = {
+          type: 'Binding',
+          span: { start: startPos, end: endPos },
+          key: headTerm,
+          value: { type: 'Expression', span: { start: at, end: at }, terms: [], connectors: [] },
+          hole: true,
+        }
+        const node: ExpressionNode = {
+          type: 'Expression',
+          span: { start: startPos, end: endPos },
+          terms: [binding as unknown as TermNode],
+          connectors: [],
+          ...(charge ? { modifiers: charge } : {}),
+          frame: postfixFrame,
+          body: postfixBody,
+          scope: postfixScope,
+          capsule: postfixCapsule,
+          ...(slotOrder.length ? { slotOrder } : {}),
+        }
+        return { success: true, value: node, consumed }
+      }
+
       const rhsGen = expressionNode(stream, depth + 1)
       let rhsStep = rhsGen.next()
       while (!rhsStep.done) {
@@ -1325,6 +1353,22 @@ const SEQUENCE_SEPARATOR_SET: ReadonlySet<string> = new Set(SEQUENCE_SEPARATOR_T
 const SCHEDULE_SEPARATOR_VALUES: ReadonlySet<string> = new Set([';', '||'])
 
 /** True when a CONNECTOR token is the `;` / `||` schedule pair. */
+/** Tokens after a key's colon that leave its value unwritten: the end, a close, or a separator. */
+const KEY_VALUE_ENDS = new Set<TokenType>(['EOF', 'CONTAINER_CLOSE', 'CAPSULE_CLOSE', 'STREAM_CLOSE', 'NRANGE_CLOSE', 'COMMA'])
+
+export function endsKeyValue(token: Token): boolean {
+  return KEY_VALUE_ENDS.has(token.type) || isScheduleSeparator(token)
+}
+
+/** The end of the colon just read: the binding's span ends there when its value is owed. */
+function colonEnd(stream: TokenStream) {
+  for (let i = stream.position - 1; i >= 0; i--) {
+    const token = stream.tokens[i]!
+    if (token.type === 'COLON') return token.span.end
+  }
+  return getPosition(stream)
+}
+
 export function isScheduleSeparator(token: Token): boolean {
   return token.type === 'CONNECTOR' && SCHEDULE_SEPARATOR_VALUES.has(token.value)
 }

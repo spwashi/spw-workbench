@@ -15,6 +15,7 @@ export type {
   ParseExpectedRootKind,
 } from './output'
 export type { OpenHole, ParseStop } from '../combinators'
+export type { KeyHole } from './key-holes'
 export type {
   SourceProductDepth,
   SourceProductIdentity,
