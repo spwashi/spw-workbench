@@ -5,7 +5,7 @@
  * brackets or guessing at colons itself.
  */
 import { describe, expect, it } from 'vitest'
-import { REACTANT_SCHEMA, readReactant } from './reactant'
+import { REACTANT_SCHEMA, keyAffinity, readReactant } from './reactant'
 
 const roles = (source: string) => readReactant(source)!.atoms.map((atom) => `${atom.value}:${atom.role}`).join(' ')
 
@@ -72,5 +72,51 @@ describe('readReactant', () => {
 
   it('reads a particle as a particle, with no hand after it', () => {
     expect(readReactant('#>anchor')).toMatchObject({ verdict: 'read', hands: { left: false, right: false }, counts: { particles: 1 } })
+  })
+})
+
+describe('keyAffinity', () => {
+  const into = (value: string, holder: string) => {
+    const found = keyAffinity(readReactant(value)!, readReactant(holder)!)
+    return found && `${found.hole.key} by ${found.by}`
+  }
+
+  it('reads the keys a value’s mode names and the keys a frame names with ~#', () => {
+    expect(readReactant('developer[role]')!.modes).toEqual(['role'])
+    expect(readReactant('developer[role, team]')!.modes).toEqual(['role', 'team'])
+    expect(readReactant('<foo:>[~#foo]')!.named).toEqual(['foo'])
+    expect(readReactant('spwashi[29]')!.modes).toEqual([])
+    expect(readReactant('a b')!.modes).toEqual([])
+  })
+
+  it('sends a value whose mode names a key to that key', () => {
+    expect(into('developer[role]', 'spwashi[29, role:')).toBe('role by mode')
+    expect(into('developer[role]', '<role:>[~#role]')).toBe('role by mode')
+    expect(into('developer[role, team]', '{ role: , team: }')).toBe('role by mode')
+  })
+
+  it('gives a value whose mode names another key no place', () => {
+    expect(into('developer[team]', 'spwashi[29, role:')).toBeNull()
+  })
+
+  it('sends a bare value to the key the holder names with ~#', () => {
+    expect(into('developer', '<foo:>[~#foo]')).toBe('foo by named')
+  })
+
+  it('sends a bare value to the open key nearest the end', () => {
+    expect(into('developer', 'spwashi[29, role:')).toBe('role by edge')
+    expect(into('x', '{ a: , b: }')).toBe('b by edge')
+  })
+
+  it('reads the frame on an operation’s head as its own', () => {
+    expect(readReactant('developer[team]~')!.modes).toEqual(['team'])
+    expect(readReactant('<foo:,bar:>[~#foo]~')!.named).toEqual(['foo'])
+    expect(into('developer[team]~', 'role:')).toBeNull()
+    expect(into('x', '<foo:,bar:>[~#foo]~')).toBe('foo by named')
+  })
+
+  it('finds no place where no key is open', () => {
+    expect(into('developer[role]', 'spwashi[29]')).toBeNull()
+    expect(into('x', 'role: developer')).toBeNull()
   })
 })

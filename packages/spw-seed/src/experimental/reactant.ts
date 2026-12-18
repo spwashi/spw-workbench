@@ -10,6 +10,10 @@
  *
  * A host used to work these out itself, counting brackets and guessing at
  * colons; here they come from the same read the parser makes.
+ *
+ * Keys have affinity: a value whose mode names a key (`developer[role]`)
+ * belongs at that key, and a concept that names its open key with `~#`
+ * (`<foo:>[~#foo]`) says where a value is aimed. `keyAffinity` reads both.
  */
 
 import { parse } from '../parser'
@@ -64,6 +68,21 @@ export interface Reactant {
   keyHoles: KeyHole[]
   /** The closes still owed, innermost first (`]` for `spwashi[29`). */
   owed: string
+  /**
+   * The keys this expression's own mode names: the bare words in the frame
+   * written on it (`role` in `developer[role]`). A value with modes goes only
+   * to a key one of them names.
+   */
+  modes: string[]
+  /** The keys its frame names with `~#` (`foo` in `<foo:>[~#foo]`): the key a value is aimed at. */
+  named: string[]
+}
+
+/** Where a value goes in an expression holding keys open, and what chose it. */
+export interface KeyAffinity {
+  hole: KeyHole
+  /** `mode`: the value's mode names the key; `named`: the holder names it with `~#`; `edge`: the open key nearest the end. */
+  by: 'mode' | 'named' | 'edge'
 }
 
 const ACTS = new Set(glyphsOfClass('act'))
@@ -147,6 +166,7 @@ export function readReactant(source: string): Reactant | null {
   else if (holes.length || keyHoles.length) verdict = 'open'
   else if (receipt.complete) verdict = (root.expressions?.length ?? 0) === 1 ? 'read' : 'ambiguous'
 
+  const own = ownFrame(root)
   return {
     schema: REACTANT_SCHEMA,
     source: text,
@@ -158,5 +178,52 @@ export function readReactant(source: string): Reactant | null {
     holes,
     keyHoles,
     owed: holes.map((hole) => hole.close).reverse().join(''),
+    modes: own.modes,
+    named: own.named,
   }
+}
+
+type Loose = { type?: string, [field: string]: unknown }
+
+/** The bare words and `~#` names in the frame written on a single expression's head. */
+function ownFrame(root: Loose | undefined): { modes: string[], named: string[] } {
+  const modes: string[] = []
+  const named: string[] = []
+  const expressions = (root?.expressions ?? []) as Loose[]
+  if (expressions.length !== 1) return { modes, named }
+  // The parse keeps the frame of an operation's head (`developer[team]~`,
+  // `~developer[team]`) on the operation, not on the expression around it.
+  const expression = expressions[0]!
+  const terms = (expression.terms ?? []) as Loose[]
+  const head = terms.length === 1 && terms[0]!.type === 'Operation' ? terms[0] : undefined
+  const frame = (expression.frame ?? head?.frame) as Loose | undefined
+  for (const parameter of (frame?.content ?? []) as Loose[]) {
+    if (parameter.name) continue
+    const value = parameter.value as Loose | undefined
+    const terms = (value?.type === 'Expression' ? value.terms : [value]) as Loose[]
+    if (terms.length !== 1 || (value?.type === 'Expression' && (value.connectors as unknown[]).length)) continue
+    const term = terms[0]!
+    if (term.type === 'Identifier') modes.push((term.token as Token).value)
+    else if (term.type === 'Annotation') named.push((term.name as Token).value)
+  }
+  return { modes, named }
+}
+
+/**
+ * The key a value goes to in an expression holding keys open, or null where
+ * it has no place there. A value whose mode names keys (`developer[role]`)
+ * goes only to one of them, so `developer[team]` does not fill `role:`. A
+ * bare value goes to the key the holder names with `~#` if one is open, and
+ * otherwise to the open key nearest the end.
+ */
+export function keyAffinity(value: Reactant, holder: Reactant): KeyAffinity | null {
+  const open = holder.keyHoles
+  if (!open.length) return null
+  if (value.modes.length) {
+    const hole = open.find((each) => value.modes.includes(each.key))
+    return hole ? { hole, by: 'mode' } : null
+  }
+  const named = open.find((each) => holder.named.includes(each.key))
+  if (named) return { hole: named, by: 'named' }
+  return { hole: open[open.length - 1]!, by: 'edge' }
 }
