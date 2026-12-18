@@ -147,6 +147,20 @@ describe('normalizeToONF', () => {
     expect((empty.frames.coupling as { payload: string })?.payload).toBe('void')
   })
 
+  it('stamps a mark\'s bracket by the side the mark is written on, apart from its fixity', () => {
+    const bound = (source: string) => {
+      const onf = normalizeToONF(parse(source, { eventPolicy: 'none' }).ast!)
+      const find = (node: any): any => node?.frames?.bound ? node : (node?.args ?? []).map(find).find(Boolean)
+      const op = find(onf)
+      return { fixity: op?.frames?.fixity, placement: (op?.frames?.bound as { actPlacement?: string })?.actPlacement }
+    }
+    expect(bound('x%[count]')).toEqual({ fixity: 'postfix', placement: 'prefix' })
+    expect(bound('x[count]%')).toEqual({ fixity: 'postfix', placement: 'postfix' })
+    expect(bound('x.{role}')).toEqual({ fixity: 'postfix', placement: 'prefix' })
+    expect(bound('x{role}.')).toEqual({ fixity: 'postfix', placement: 'postfix' })
+    expect(bound('%[count]').placement).toBe('prefix')
+  })
+
   it('Body with bare operator → payload act', () => {
     const op = makeNode('Operation', { operator: makeToken('OPERATOR', '!') })
     const filled = normalizeToONF(makeNode('Body', {

@@ -265,14 +265,19 @@ function normalizeNode(node: ASTNode, lower: (node: ASTNode) => ONFNode): ONFNod
         }
       }
 
-      const actPlacement = op.position === 'postfix' ? 'postfix' : 'prefix'
+      // Placement is the Act's side of its Bound, which is not always its side
+      // of the subject: `x%[count]` is postfix to `x` (fixity) but writes `%`
+      // before its frame (actPlacement prefix), unlike `x[count]%`.
+      const afterMark = new Set<string>(op.afterMark ?? [])
+      const placementOf = (slot: 'frame' | 'body') =>
+        afterMark.has(slot) ? 'prefix' : op.position === 'postfix' ? 'postfix' : 'prefix'
 
       // Preserve the paired-boundary side of an Act·Frame product.
       if (op.frame && !op.body) {
         frames.bound = withCoupling({}, 'frame', {
           args: frameArgs,
           argCount: frameArgs.length,
-          actPlacement,
+          actPlacement: placementOf('frame'),
           product: hasFrameOnly && (sigil === '#' || sigil === '&' || sigil === '?') ? 'select' : undefined,
         }).coupling
       }
@@ -287,7 +292,7 @@ function normalizeNode(node: ASTNode, lower: (node: ASTNode) => ONFNode): ONFNod
         frames.bound = withCoupling({}, 'body', {
           args: bodyArgs,
           argCount: bodyArgs.length,
-          actPlacement,
+          actPlacement: placementOf('body'),
           product: hasBodyOnly && sigil === '.' ? 'facet' : undefined,
         }).coupling
       }
@@ -304,7 +309,7 @@ function normalizeNode(node: ASTNode, lower: (node: ASTNode) => ONFNode): ONFNod
         frames.bound = withCoupling({}, 'body', {
           args: bodyArgs,
           argCount: bodyArgs.length,
-          actPlacement,
+          actPlacement: placementOf('body'),
           product: 'bias',
         }).coupling
       }
