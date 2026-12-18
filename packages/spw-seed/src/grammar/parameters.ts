@@ -14,7 +14,7 @@ import {
   named,
 } from '../combinators'
 import { identifier, stringLit, colon } from './tokens'
-import { endsKeyValue, expressionNode } from './expressions'
+import { endsKeyValue, expressionNode, lastColonEnd } from './expressions'
 
 /**
  * Parameter: (name:)? value
@@ -65,7 +65,7 @@ export const parameterNode: Parser<ParameterNode> = named('parameter',
     if (nameToken) {
       skipWhitespace(stream)
       if (endsKeyValue(current(stream))) {
-        const at = nameEnd(stream)
+        const at = lastColonEnd(stream)
         return {
           success: true,
           value: {
@@ -115,11 +115,3 @@ export const parameterNode: Parser<ParameterNode> = named('parameter',
   }
 )
 
-/** The end of the colon after a parameter's name: an owed value is placed there. */
-function nameEnd(stream: TokenStream) {
-  for (let i = stream.position - 1; i >= 0; i--) {
-    const token = stream.tokens[i]!
-    if (token.type === 'COLON') return token.span.end
-  }
-  return getPosition(stream)
-}

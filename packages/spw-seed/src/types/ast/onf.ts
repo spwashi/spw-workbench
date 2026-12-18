@@ -37,7 +37,7 @@ export interface ONFConstructionFrame {
  *   coupling — discriminated structural projection:
  *              operator { kind, form='operator', surface, arity }
  *              boundary { kind, form='boundary', occupancy, payload, surface, actPlacement? }
- *   actPlacement / fixity — prefix|postfix when known (parser position often unset)
+ *   actPlacement — the Act's side of its Bound; fixity — its side of the subject (x%[n]: fixity postfix, actPlacement prefix)
  *   rewrite  — surface form this was desugared from
  *   momentum — ephemeral runtime data (excluded from semantic hash)
  */

@@ -51,7 +51,7 @@ export { matchNode } from './match'
 
 const INLINE_PAYLOAD_OPERATORS = new Set(['#', '?'])
 const INLINE_PAYLOAD_PUNCT = new Set(['.', '#', '?', '!'])
-/** Marks that join two operands when each side is touched the same way. A one-sided mark stays on the operand it touches. */
+/** Marks that bond to what follows them: a glued `a~b` reads as `a` then `~b`, never as one joined term, and a join mark never takes a bracket as its slot. */
 const JOIN_MARKS = new Set(['~', '^', '&', '@'])
 
 /**
@@ -418,6 +418,8 @@ export const operationNode: Parser<OperationNode> = named('operation',
 
     // Fallback: allow identifier chain as modifier (e.g. ^name["x"])
     skipWhitespace(stream)
+    const beforeModName = stream.position
+    const consumedBeforeModName = consumed
     if (
       !modifiers
       && current(stream).type === 'IDENTIFIER'
@@ -472,11 +474,24 @@ export const operationNode: Parser<OperationNode> = named('operation',
           }
         }
 
+        // The name only charges the mark when a bracket follows it
+        // (`^name["x"]`). Otherwise it is a term of its own, read the same on
+        // either side of the mark: `k = v` is three roots, like `k = 1`.
+        const after = current(stream)
         const endPos = getPosition(stream)
-        modifiers = {
-          type: 'ModifierChain',
-          span: { start: startPos, end: endPos },
-          modifiers: modifierTokens,
+        const lastMod = modifierTokens[modifierTokens.length - 1]!
+        if (
+          after.type === 'CONTAINER_OPEN'
+          && after.span.start.offset === lastMod.span.end.offset
+        ) {
+          modifiers = {
+            type: 'ModifierChain',
+            span: { start: startPos, end: endPos },
+            modifiers: modifierTokens,
+          }
+        } else {
+          stream.position = beforeModName
+          consumed = consumedBeforeModName
         }
       }
     }
@@ -1169,11 +1184,18 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
         // The slots the head already holds, whether still loose here or kept
         // on an operation head (`!foo[a]`): a bracket of the same kind is not
         // the mark's (`!foo[a]%[b]` reads as before).
+        // A head that is itself a bracket (`{hinge}.{frame}`) holds its own
+        // kind the same way.
+        // A bracket an earlier mark took as its own slot is not held: each
+        // mark in a chain takes its own (`a.{b}.{c}`, `x%[a]%[b]`).
         const op = headTerm.type === 'Operation' ? headTerm : undefined
+        const bare = headTerm.type
+        const ownSlot = (kind: 'frame' | 'body' | 'scope') =>
+          Boolean(op?.[kind]) && !(op?.afterMark ?? []).includes(kind)
         const headSlots = new Set<string>([
-          ...(postfixFrame || op?.frame ? ['['] : []),
-          ...(postfixBody || op?.body ? ['{'] : []),
-          ...(postfixScope || op?.scope ? ['('] : []),
+          ...(postfixFrame || ownSlot('frame') || bare === 'Frame' ? ['['] : []),
+          ...(postfixBody || ownSlot('body') || bare === 'Body' ? ['{'] : []),
+          ...(postfixScope || ownSlot('scope') || bare === 'Scope' ? ['('] : []),
         ])
         const postfixCount = countPostfixMarks(stream, headTerm, headStartIndex, headSlots)
         for (let i = 0; i < postfixCount; i++) {
@@ -1216,7 +1238,7 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
         // further brackets on the same line join it as they would a head.
         let took = false
         if (postfixCount > 0 && headTerm.type === 'Operation' && headTerm.position === 'postfix') {
-          const markEnd = headTerm.operator.span.end.offset
+          const markEnd: number = headTerm.operator.span.end.offset
           for (;;) {
             const saved = stream.position
             if (took) skipWhitespace(stream)
@@ -1238,7 +1260,10 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
               slotStep = slotGen.next()
             }
             if (!slotStep.value.success || !slotStep.value.value) {
-              return { success: false, consumed: 0, error: slotStep.value.error }
+              // Leave the bracket to be read as before rather than fail the
+              // whole expression with the stream already moved past the mark.
+              stream.position = saved
+              break
             }
             const slot = slotStep.value.value
             consumed += slotStep.value.consumed
@@ -1280,7 +1305,7 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
       // `>` or the end) reads as a binding owed its value, as an open `[`
       // reads as owed its `]`. The value is empty and placed where it goes.
       if (endsKeyValue(current(stream))) {
-        const endPos = colonEnd(stream)
+        const endPos = lastColonEnd(stream)
         const at = endPos
         const binding: BindingNode = {
           type: 'Binding',
@@ -1435,7 +1460,6 @@ const SEQUENCE_SEPARATOR_SET: ReadonlySet<string> = new Set(SEQUENCE_SEPARATOR_T
  */
 const SCHEDULE_SEPARATOR_VALUES: ReadonlySet<string> = new Set([';', '||'])
 
-/** True when a CONNECTOR token is the `;` / `||` schedule pair. */
 /** Tokens after a key's colon that leave its value unwritten: the end, a close, or a separator. */
 const KEY_VALUE_ENDS = new Set<TokenType>(['EOF', 'CONTAINER_CLOSE', 'CAPSULE_CLOSE', 'STREAM_CLOSE', 'NRANGE_CLOSE', 'COMMA'])
 
@@ -1443,8 +1467,8 @@ export function endsKeyValue(token: Token): boolean {
   return KEY_VALUE_ENDS.has(token.type) || isScheduleSeparator(token)
 }
 
-/** The end of the colon just read: the binding's span ends there when its value is owed. */
-function colonEnd(stream: TokenStream) {
+/** The end of the colon just read: a key or parameter owed its value ends there. */
+export function lastColonEnd(stream: TokenStream) {
   for (let i = stream.position - 1; i >= 0; i--) {
     const token = stream.tokens[i]!
     if (token.type === 'COLON') return token.span.end
@@ -1452,6 +1476,7 @@ function colonEnd(stream: TokenStream) {
   return getPosition(stream)
 }
 
+/** True when a CONNECTOR token is the `;` / `||` schedule pair. */
 export function isScheduleSeparator(token: Token): boolean {
   return token.type === 'CONNECTOR' && SCHEDULE_SEPARATOR_VALUES.has(token.value)
 }

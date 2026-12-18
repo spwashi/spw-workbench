@@ -172,8 +172,9 @@ describe('pivots', () => {
         if (pivot.read.line && pivot.read.parser && pivot.read.spoken && !before.has(pivot.line)) gained += 1
       }
     }
-    // Tight prefix operator chains upgrade parser read-back across the corpus sample.
-    expect(hash.digest('hex')).toBe('477121863d80753c5bbf158b56a7f43c8c2487120df74813fee829d591d91b90')
+    // Tight prefix operator chains upgrade parser read-back across the corpus sample,
+    // and a mark written against a bracket (`probe!{…}`) now reads back as one thing.
+    expect(hash.digest('hex')).toBe('4812cfbdbfd8d1832c8c568325c036a7f95723b7bc75e5bed3770a8aa8542da0')
     expect(keyed).toBe(162)
     expect(gained).toBe(127)
   }, 30_000)

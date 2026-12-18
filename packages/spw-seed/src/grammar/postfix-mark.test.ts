@@ -51,13 +51,19 @@ describe('postfix marks glued to a name', () => {
     expect((head(exprs[1]) as OperationNode).operator.value).toBe('~')
   })
 
-  it('keeps a spaced mark on the following word', () => {
+  it('reads the words on both sides of a spaced mark the same way', () => {
     const exprs = sequence('key = value').expressions
-    expect(exprs).toHaveLength(2)
+    expect(exprs).toHaveLength(3)
     expect(head(exprs[0])?.type).toBe('Identifier')
     const op = head(exprs[1]) as OperationNode
     expect(op.position).not.toBe('postfix')
     expect(op.operator.value).toBe('=')
+    expect(op.modifiers).toBeUndefined()
+    expect(head(exprs[2])?.type).toBe('Identifier')
+    expect(sequence('a ! b').expressions).toHaveLength(3)
+    // A name glued to a bracket still charges the mark, as does a valence word.
+    expect((head(sequence('^ name["x"]').expressions[0]) as OperationNode).modifiers?.modifiers[0]?.value).toBe('name')
+    expect((head(sequence('k = boon').expressions[1]) as OperationNode).modifiers?.modifiers[0]?.value).toBe('boon')
   })
 
   it('reads a mark between a name and its bracket as one thing, the bracket its slot', () => {
@@ -97,6 +103,34 @@ describe('postfix marks glued to a name', () => {
     // An operation head already holds a bracket of that kind.
     expect(sequence('!foo[a]%[b]').expressions).toHaveLength(2)
     expect(sequence('!foo{a}%{b}').expressions).toHaveLength(2)
+  })
+
+  it('treats a head that is itself a bracket as holding that kind', () => {
+    // The dots walk between three whole holds, as before marks took brackets.
+    expect(sequence('{hinge}.{frame}.{key}').expressions).toHaveLength(3)
+    expect(sequence('[a]%[b]').expressions).toHaveLength(2)
+    expect(sequence('(a)!(b)').expressions).toHaveLength(2)
+    // A bracket of another kind is still the mark's.
+    const [one] = sequence('{a}%[b]').expressions
+    expect(head(one)).toMatchObject({ position: 'postfix', afterMark: ['frame'] })
+  })
+
+  it('lets each mark in a chain take its own bracket', () => {
+    // A bracket the first mark took is its own, so the next mark takes the
+    // next bracket, nearest the head first.
+    const walk = sequence('a.{b}.{c}').expressions
+    expect(walk).toHaveLength(1)
+    const outer = head(walk[0]) as any
+    expect(outer).toMatchObject({ position: 'postfix', afterMark: ['body'] })
+    expect(outer.subject).toMatchObject({ type: 'Operation', position: 'postfix', afterMark: ['body'] })
+    expect(sequence('a.{b}.{c}.{d}').expressions).toHaveLength(1)
+    expect(sequence('spw.{layer}.{feature}').expressions).toHaveLength(1)
+    expect(sequence('x%[a]%[b]').expressions).toHaveLength(1)
+    expect(sequence('x%[a]![b]').expressions).toHaveLength(1)
+    // A bracket written on the head, not taken by a mark, still holds its kind.
+    expect(sequence('x[a]%[b]').expressions).toHaveLength(2)
+    expect(sequence('!foo[a]%[b]').expressions).toHaveLength(2)
+    expect(sequence('{hinge}.{frame}.{key}').expressions).toHaveLength(3)
   })
 
   it('keeps reading slots and marks after the mark\'s bracket', () => {
