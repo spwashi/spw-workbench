@@ -56,6 +56,7 @@ release/parser/<name>/
 - `roles(text, { path })`: the role stream the language server sends as semantic tokens, one `{ line, char, length, role, modifiers }` per token, 0-based. A `path` under `.agents/plans/` reads landed commit refs as `commitRef`; any other hash-shaped run is `hashlike`.
 - `outline(text)`: the document symbols the editor shows.
 - `anchors(text)`: each `#>name` and where the parser binds it.
+- `readReactant(text)` reads one expression as a reactant: each mark's role, the charge, the hands free at each edge, a verdict, and the bracket and key holes from the parse. `keyAffinity(value, holder)` says which open key a value goes to and why. `KeyHole` and the `Reactant` types come with them. Experimental (`spw.reactant/1`).
 - `readBias(node)` reads a bias operation from the parsed tree and returns its anchor, axis, ordered targets, sign, and valence. Other nodes return `null`.
 - `highlightHtml(text, { classPrefix })`: the file as escaped HTML, each role a span with classes such as `spw-keyword spw-declaration`. A site styles the classes; no colours are baked in.
 - `spokenLine(text, { names, ends, counts, word })`: one line said in the names of its parts, as `{ text, clauses, unread }`. `~garden[care]{seed, water}` gives `potential garden, mode care, definition, list of 2: seed, water`, a string for an accessible name or a text face. Each clause carries the span it says. `SPOKEN_NAMES` and `SPOKEN_NAMES_SITE` are the two word tables; a page may pass its own. Experimental (`spw.spoken/1`), and heard by nobody yet.
