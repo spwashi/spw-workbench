@@ -191,7 +191,12 @@ function ownFrame(root: Loose | undefined): { modes: string[], named: string[] }
   const named: string[] = []
   const expressions = (root?.expressions ?? []) as Loose[]
   if (expressions.length !== 1) return { modes, named }
-  const frame = expressions[0]!.frame as Loose | undefined
+  // The parse keeps the frame of an operation's head (`developer[team]~`,
+  // `~developer[team]`) on the operation, not on the expression around it.
+  const expression = expressions[0]!
+  const terms = (expression.terms ?? []) as Loose[]
+  const head = terms.length === 1 && terms[0]!.type === 'Operation' ? terms[0] : undefined
+  const frame = (expression.frame ?? head?.frame) as Loose | undefined
   for (const parameter of (frame?.content ?? []) as Loose[]) {
     if (parameter.name) continue
     const value = parameter.value as Loose | undefined
