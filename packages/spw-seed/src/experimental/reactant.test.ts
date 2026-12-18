@@ -53,13 +53,46 @@ describe('readReactant', () => {
     expect(roles('^x')).toBe('^:prefix x:matter')
     expect(roles('^^x')).toBe('^:prefix ^:prefix x:matter')
     expect(roles('x -> y')).toBe('x:matter ->:join y:matter')
-    expect(roles('spwashi[29].count')).toBe('spwashi:matter [:open 29:matter ]:close .:join count:matter')
+    // The parse reads `.count` after a closed frame as its own root acting on
+    // `count`, so the dot is a prefix there, not a join.
+    expect(roles('spwashi[29].count')).toBe('spwashi:matter [:open 29:matter ]:close .:prefix count:matter')
+  })
+
+  it('takes a mark’s role from where the parse places it', () => {
+    // `x %` reads as two roots: the `%` stands alone, a hand on the right.
+    const spaced = readReactant('x %')!
+    expect(spaced.verdict).toBe('ambiguous')
+    expect(spaced.atoms.at(-1)).toMatchObject({ value: '%', role: 'lone', from: 'tree' })
+    expect(spaced.hands).toEqual({ left: false, right: true })
+    // Glued, the same `%` acts after `x`; around it, before and after.
+    expect(roles('x%')).toBe('x:matter %:postfix')
+    expect(roles('%x%')).toBe('%:prefix x:matter %:postfix')
+    expect(roles('%[a]')).toBe('%:prefix [:open a:matter ]:close')
+  })
+
+  it('reads separators as joins wherever the parse writes them', () => {
+    expect(roles('{ a, b, }')).toBe('{:open a:matter ,:join b:matter ,:lone }:close')
+    expect(roles('a => b')).toBe('a:matter =>:join b:matter')
+    expect(readReactant('x[a, b]')!.atoms.find((atom) => atom.value === ',')).toMatchObject({ role: 'join', from: 'tree' })
+  })
+
+  it('falls back to neighbours for marks the parse does not place', () => {
+    const prose = readReactant('==x')!
+    expect(prose.verdict).toBe('unread')
+    expect(prose.atoms[0]).toMatchObject({ value: '==', role: 'prefix', from: 'neighbours' })
   })
 
   it('reads a loose mark at an edge as a hand on that side', () => {
     expect(readReactant('^x')!.hands).toEqual({ left: true, right: false })
     expect(readReactant('x ->')!.hands).toEqual({ left: false, right: true })
     expect(readReactant('^')!.hands).toEqual({ left: true, right: true })
+  })
+
+  it('reads a lone mark the parse leaves at the start as a hand on the left', () => {
+    // `^ 29` reads as two roots: the `^` stands alone, a hand on the left.
+    const spaced = readReactant('^ 29')!
+    expect(spaced.atoms[0]).toMatchObject({ value: '^', role: 'lone', from: 'tree' })
+    expect(spaced.hands).toEqual({ left: true, right: false })
   })
 
   it('reads two roots side by side as ambiguous', () => {

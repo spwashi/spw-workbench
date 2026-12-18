@@ -3,7 +3,8 @@
  *
  * One read of an expression as a reactant: the part a host needs to bring two
  * expressions together (glyph physics read as chemistry). Each mark takes its
- * role from where it stands and the glyph tables; an open bound carries +1
+ * role from where the parse places it, or, where the parse places it nowhere
+ * (prose), from the atoms beside it and the glyph tables; an open bound carries +1
  * and a close −1; a loose mark, a key's colon or an open bound at an edge is
  * a hand free to grip what comes next; and the reader's own verdict, with its
  * bracket and key holes, says how stable the expression is.
@@ -34,6 +35,12 @@ export interface ReactantAtom {
   kind: ReactantKind
   role: ReactantRole
   position: Position
+  /**
+   * Where a mark's role came from: `tree` where the parse placed the mark (an
+   * operation's operator, an expression's connector, a sequence's separator),
+   * `neighbours` where it did not and the atoms beside it decide.
+   */
+  from?: 'tree' | 'neighbours'
 }
 
 export interface ReactantCounts {
@@ -110,9 +117,55 @@ const ends = (atom?: ReactantAtom) =>
   Boolean(atom && (atom.kind === 'matter' || atom.kind === 'close' || atom.kind === 'particle' || atom.role === 'postfix'))
 const starts = (atom?: ReactantAtom) => Boolean(atom && (atom.kind === 'matter' || atom.kind === 'open' || atom.kind === 'particle'))
 
-function rolesOf(atoms: ReactantAtom[]): void {
+/** Slots that give a prefix mark something to act on. */
+const OPERANDS = ['subject', 'operatorLabel', 'modifiers', 'frame', 'body', 'scope', 'capsule', 'linePayload', 'observer'] as const
+
+/**
+ * The roles the parse tree gives its marks, by source offset: an operation's
+ * operator acts after its subject (`x%`), before what it holds (`%x`,
+ * `%[a]`), or alone (`%`, and the `%` of `x %`, which reads as its own
+ * root); an expression's connectors and the separators of a sequence or a
+ * frame join.
+ */
+function treeRoles(node: unknown, roles: Map<number, ReactantRole>): Map<number, ReactantRole> {
+  if (Array.isArray(node)) {
+    for (const each of node) treeRoles(each, roles)
+    return roles
+  }
+  if (!node || typeof node !== 'object') return roles
+  const loose = node as Loose
+  const at = (token: unknown, role: ReactantRole) => {
+    const offset = (token as Token | undefined)?.span?.start.offset
+    if (offset !== undefined && !roles.has(offset)) roles.set(offset, role)
+  }
+  if (loose.type === 'Operation') {
+    const role: ReactantRole = loose.position === 'postfix'
+      ? 'postfix'
+      : OPERANDS.some((slot) => loose[slot] !== undefined) ? 'prefix' : 'lone'
+    at(loose.operator, role)
+  }
+  if (loose.type === 'Expression') for (const connector of (loose.connectors ?? []) as unknown[]) at(connector, 'join')
+  if (Array.isArray(loose.separators)) {
+    for (const separator of loose.separators as unknown[]) at(separator, 'join')
+    at(loose.trailing, 'lone')
+  }
+  for (const [field, value] of Object.entries(loose)) {
+    if (field === 'span' || field === 'meta') continue
+    if (value && typeof value === 'object') treeRoles(value, roles)
+  }
+  return roles
+}
+
+function rolesOf(atoms: ReactantAtom[], tree: Map<number, ReactantRole>): void {
   atoms.forEach((atom, index) => {
     if (atom.kind !== 'mark') return
+    const placed = tree.get(atom.position.offset)
+    if (placed) {
+      atom.role = placed
+      atom.from = 'tree'
+      return
+    }
+    atom.from = 'neighbours'
     const before = atoms[index - 1]
     const after = atoms[index + 1]
     if (JOIN_ONLY.has(atom.value) || atom.value === ',') atom.role = 'join'
@@ -140,7 +193,7 @@ export function readReactant(source: string): Reactant | null {
       return { value: token.value, kind, role: kind === 'mark' ? 'lone' : kind, position: token.span.start }
     })
   if (!atoms.length) return null
-  rolesOf(atoms)
+  rolesOf(atoms, treeRoles(read.ast, new Map()))
 
   const count = (kind: ReactantKind) => atoms.filter((atom) => atom.kind === kind).length
   const counts: ReactantCounts = {
@@ -154,7 +207,7 @@ export function readReactant(source: string): Reactant | null {
   const first = atoms[0]!
   const last = atoms[atoms.length - 1]!
   const marksOnly = atoms.every((atom) => atom.kind === 'mark' && atom.role !== 'join')
-  const left = marksOnly || first.role === 'join' || first.kind === 'close' || (first.role === 'prefix' && BOTH.has(first.value))
+  const left = marksOnly || first.role === 'join' || first.kind === 'close' || ((first.role === 'prefix' || first.role === 'lone') && BOTH.has(first.value))
   const right = marksOnly || last.kind === 'key' || last.role === 'join' || last.role === 'prefix' || last.role === 'lone' || charge > 0
 
   const receipt = read.completeness
