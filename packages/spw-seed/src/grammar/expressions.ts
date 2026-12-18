@@ -1258,8 +1258,8 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
       // `>` or the end) reads as a binding owed its value, as an open `[`
       // reads as owed its `]`. The value is empty and placed where it goes.
       if (endsKeyValue(current(stream))) {
-        const at = getPosition(stream)
         const endPos = colonEnd(stream)
+        const at = endPos
         const binding: BindingNode = {
           type: 'Binding',
           span: { start: startPos, end: endPos },
