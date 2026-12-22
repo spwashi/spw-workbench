@@ -60,6 +60,7 @@
  .[warm_outline_symbols](291bc78b): "&[lsp,editors,plans] — serve a plan's commits, cache and done rows from the language server, complete a landing after ~[label](, open every VS Code report read-only, and fold IntelliJ frames as the lexer reads #"
  .[lsp_non_trace_parse](291bc78b): "&[lsp,editors,plans] — serve a plan's commits, cache and done rows from the language server, complete a landing after ~[label](, open every VS Code report read-only, and fold IntelliJ frames as the lexer reads #"
  ~[cards_or_text]: "&[editors] — a report opens in the Spw language only when it parses as a card, and as plain text otherwise, so no editor paints a report's prose as operators; proof: the Form report (form --resonance --spw, 22 parse errors at 2026-11-16) opens as text in all three editors until cli-sense-reorientation ~[spw_cards_parse] passes, then as Spw"
+ .[source_through_normalize](320515e0): "&[seed,cli] — follow authored source into normalized form"
 }
 
 ^["cache"]{
@@ -69,7 +70,7 @@
  ~#files_hot: "extensions/vscode-spw/src/instruments, extensions/intellij-spw/src/main/kotlin/com/spwashi/spw/SpwInstrumentActions.kt, extensions/neovim-spw/lua/spw/instruments.lua, packages/spw-lsp/src/handlers/outline.ts, packages/spw-lsp/src/server-index.ts"
  ~#next_commit: "parity_fixture"
  ~#open_count: "3"
- ~#last_stream: "2026-11-28 05:29"
+ ~#last_stream: "2026-12-21 18:55"
 }
 
 ^["done"]{
@@ -86,4 +87,6 @@
  >>[2026-11-17 13:32] observe — Verified in packages/spw-lsp/src/handlers/outline.ts and display.ts at 722c3ba9: documentSymbols calls outlineFromSource(doc.text) which invokes parse(text) with default trace events enabled rather than reusing cached parse state or passing eventPolicy none, and workspaceSymbols still formats frame names with legacy ^["..."] brackets. Added ~[warm_outline_symbols] so editor outline/probe queries inherit the bcf0da18 non-trace speedup immediately.
  >>[2026-11-19 12:16] observe — Audited remaining spw-lsp parse call sites at f8684389: server-index.ts (lines 401, 423, 455, 516, 611), anchor-lines.ts (line 113) and spw-selector.ts (line 489) all call parse(source) with default eventPolicy trace. Added ~[lsp_non_trace_parse] beside ~[warm_outline_symbols] so cold workspace indexing also skips rule-trace allocations.
  >>[2026-11-28 05:29] implement — Reconciled against 39bea1be, which passed eventPolicy at most server parse sites and reused warm tokens in documentSymbols without naming ~[lsp_non_trace_parse] or ~[warm_outline_symbols]. The working tree finishes both: refreshFileAnnotations, extractSelectorDefs, the projection graph and the analysis brace fallback parse with eventPolicy none and the file path, the reader bundle's anchors with none and formAt with diagnostics; workspaceSymbols names a frame ^roots as the outline does, not ^["roots"] (display.test.ts). ~[readonly_reports] is in the tree too: extensions/vscode-spw/src/report-surface.ts serves every report from one spw-report: content provider at a stable address per report and file (report-uri.ts, tested), so closing asks nothing and a rerun refreshes its tab; the eight untitled-buffer openings (one of them host.ts showInstrument, which the five CLI instruments and three LSP readings share) and the spw-card provider moved onto it. ~[cards_or_text] waits: the client bundles no parser, so the choice needs a server answer or cli-sense-reorientation ~[spw_cards_parse]. All uncommitted.
+ >>[2026-12-21 18:55] implement — 320515e0 follows authored source into normalized form in the CLI inspect products; it landed with no plan entry and any editor that runs the instrument receives it.
+ >>[2026-12-21 18:55] verify — Planned lines read against main@f0fb9695. Blocked: buffer_truth_rows on ?[unsaved_buffers], cards_or_text on cli-sense-reorientation ~[spw_cards_parse]. Open, with no landing commit found: parity_fixture, one_buffer_probe.
 }

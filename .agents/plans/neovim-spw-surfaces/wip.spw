@@ -81,6 +81,8 @@
  >>[2026-10-26 12:29] observe — Navigation and learning gaps, read 2026-10-26: the only structural motions are [d and ]d; no text objects; no doc/, so :help spw finds nothing; 30 separate :Spw commands and no hub; folds come from syntax regex while the server serves foldingRange. The server outline is token-driven and hierarchical and names each symbol detail (frame, action, probe, anchor), so motions and frame text objects need no new server method.
  >>[2026-10-26 12:29] decide — Spw moves as Vim moves. Motions and frame text objects read textDocument/documentSymbol; expression and facet text objects read a new textDocument/selectionRange; :help is generated from the operator table and commands.lua. Lua still parses nothing.
  >>[2026-11-11 15:51] observe — For ~[structural_motions], read 2026-11-11: the outline opens a symbol only at { (handlers/outline.ts 168), so motions read from documentSymbol would step over ?probes[ … ], !"first"[ … ] and other [ ]-only frames. The journal 2026-11-11-address-grain-edit proposes one grain ladder in seed (token, part, row, line, construct, block, surface) behind selectionRange and a custom spw/step that both editors and the two hosts' steppers read; open as wonder_trial_grain. Also read: :SpwWrapContainer reads vim.fn.mode() inside a user command and ignores opts.range (form.lua 25, commands.lua 223 to 227), so it likely wraps the word under the cursor, not the selection; not run.
+ >>[2026-12-21 18:55] implement — Both lines were already true: lsp.lua sets vim.lsp.foldexpr while a server is attached (f1768f0f, before this line was planned), and textDocument/selectionRange answers from the parse since 47c178e3, held by structure.test.ts. ~[expression_text_objects] is unblocked.
+ >>[2026-12-21 18:55] verify — Planned lines read against main@f0fb9695. Landed: lsp_folds (f1768f0f), selection_range (47c178e3). Open, with no landing commit found: audit_surfaces, audit_mounted_consumer, readme_health_honesty, project_mass_diagnostics, plan_statusline_profile, smoke_contracts, drop_treesitter_queries, structural_motions, frame_text_objects, outline_go, expression_text_objects, operator_highlight_links, spw_hub, generated_help, quest_motions.
 }
 
 ^["open"]{
@@ -107,8 +109,8 @@
  ~[structural_motions]: "&[neovim] — ]] and [[ step frames, ]a and [a anchors, ]? and [? probes, read from textDocument/documentSymbol details; counts and the jumplist work as for any motion; no Lua parsing"
  ~[frame_text_objects]: "&[neovim] — af and if select a frame and its body from its documentSymbol range, in operator-pending and visual mode"
  ~[outline_go]: "&[neovim] — gO opens the outline in the location list, as :help and :Man do"
- ~[lsp_folds]: "&[neovim] — folds from vim.lsp.foldexpr() while the server is attached; foldmethod=syntax only without it"
- ~[selection_range]: "&[lsp] — textDocument/selectionRange from the parse: token, expression, facet, frame, file; VS Code expand-selection gets it too; a capability matrix row in lsp-custom-request-completions"
+ .[lsp_folds](f1768f0f): ".[extensions/neovim-spw] ^[navigation] — add Spw-aware gf/gF path + anchor jumps"
+ .[selection_range](47c178e3): "^seed[seed,lsp,cli,plans] — expand a selection by the tree, edit a pair label on both ends at once, reshape a labeled close, and rewrite a form by example with the parser checking each file first"
  ~[expression_text_objects]: "&[neovim] — ae and ie select an expression, ak and ik a facet, from selectionRange"
  ~[operator_highlight_links]: "&[neovim] — link each @lsp.typemod.operator.<word> group to its per-sigil syntax group, so semantic tokens paint by operator; needs editor-reading-hierarchy operator_modifiers"
  ~[spw_hub]: "&[neovim] — one :Spw command with completion grouped read, sense and mutate, as spw help groups the CLI; the :Spw* commands stay as aliases"
@@ -124,7 +126,7 @@
  ~#files_hot: "extensions/neovim-spw/ftplugin/spw.vim, extensions/neovim-spw/lua/spw/commands.lua, extensions/neovim-spw/lua/spw/lsp.lua, packages/spw-lsp/src/stdio-server.ts"
  ~#next_commit: "drop_treesitter_queries"
  ~#open_count: "5"
- ~#last_stream: "2026-11-11 15:51"
+ ~#last_stream: "2026-12-21 18:55"
  ~#taste_debt: "Source-product transport for unsaved buffers and structural ranges must be earned once across clients; no Lua parser or hidden editor telemetry."
 }
 
