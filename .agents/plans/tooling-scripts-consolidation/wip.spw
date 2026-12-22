@@ -93,6 +93,8 @@
  >>[2026-10-13 22:33] note — From the module-trees survey: the nine scripts/lsp shims have 0 importers; analyzers/ holds 19 files under three naming schemes (spw-*, v020-*, bare); analyzers tests sit in __tests__ while release/ uses a sibling test; commit-review scripts live in two homes; spw-lib.sh is sourced at a fixed path by six skill scripts; test:run skips the lsp, vscode, and analyzers suites.
  >>[2026-10-25 21:33] observe — npm run lint:spw runs scripts/analyzers/spw-syntax-validate.ts, which ignores flags it does not know: lint:spw -- --stats prints nothing and exits 0, while spw lint now takes --stats and rejects --statz. A fail-open script behind a lint name, found 2026-10-25.
  >>[2026-10-27 10:25] note — Sweep 2026-10-27: docs_truth now names docs/runtime/md/sense-loop.md and docs/learn/worked-cli.md, which still teach invent and map as the lead verbs (render item 22); lint_spw_fail_closed gives the 2026-10-25 fail-open lint:spw observation a commit, since spw_review names neither the script nor lint:spw.
+ >>[2026-12-21 18:55] observe — 4b533589 runs build, typecheck:refs, lint, test:run, test:lsp, test:vscode and test:parser-release on each push to main and each pull request; its last four runs passed. test:analyzers is left out for seven failures, so ~[pin_analyzers] unblocks that and may go before ~[suite_and_bundle].
+ >>[2026-12-21 18:55] verify — Planned lines read against main@f0fb9695. Open, with no landing commit found: suite_and_bundle, pin_analyzers, gate_dead_checks, truthful_aliases, docs_truth, lsp_shims, archive_check, verbs_absorb, spw_review, spw_plan_verbs, retire_ui, lint_spw_fail_closed.
 }
 
 ^["open"]{
@@ -104,7 +106,7 @@
  .[plan](250daecc): ".[plans] — tooling-scripts-consolidation records the scripts review and its commit sequence"
  .[safe_reset](cdbb6912): "#[scripts] — npm run spw:reset only previews; discarding .spw work takes bash scripts/spw-reset.sh --force"
  ~[suite_and_bundle]: "#[scripts] — lint:spw:strict and test:all exist, and srcdist bundles packages; split from safe_reset, which landed the reset alone"
- ~[pin_analyzers]: "![analyzers] — topography and refactor-check tests match current parse health, and test:analyzers joins the headless suite"
+ ~[pin_analyzers]: "![analyzers] — topography, refactor-check and trial-bench tests match current parse health, and test:analyzers joins the headless suite and the checks workflow, which leaves it out by name until its seven failures are fixed (with runtime-maintenance analyzer_test_twins)"
  ~[gate_dead_checks]: "&[commit-gate] — run-review drops the lib/spw boundary check and the ~# warning, and poll-review fuzz flags either reach eslint or go"
  ~[truthful_aliases]: "vocab[scripts] — fuzz:complexity, dead, naming, async, and boonhonk, analyze:patterns, lint:changed, and the compat spw names warn and route to truthful names (from audit-fuzz-truthfulness retire_alias_profiles and hygiene-index-consolidation npm_scripts_canonical)"
  ~[docs_truth]: ".[docs] — CLAUDE.md, skills, agent commands, docs/contributing, docs/runtime/md/sense-loop.md and docs/learn/worked-cli.md cite canonical names (census and graph lead, invent and map are aliases); lint:layers and lint:fix cites are resolved"
@@ -115,6 +117,7 @@
  ~[spw_plan_verbs]: "&[plans] — spw plan and spw agent own init, stream, status, check, index, kb, and vibe; agent-tools.sh dispatches to them; kb stops printing absolute paths; card touches follow"
  ~[retire_ui]: "&[audit] — ui-contract-audit, perturbation-scan, and the UI-era skill loaders warn, and audit-full drops the UI checks"
  ~[lint_spw_fail_closed]: "&[scripts] — npm run lint:spw rejects a flag it does not know, by routing to spw lint or by a fail-closed parser in spw-syntax-validate.ts; today lint:spw -- --stats prints nothing and exits 0"
+ .[checks_workflow](4b533589): "#[ci] — run the build, lint and test suites on every pull request"
 }
 
 ^["cache"]{
@@ -125,7 +128,7 @@
  ~#files_hot: "package.json, .agents/skills/spw-commit-review/scripts/poll-review.sh, scripts/commit-review/run-review.sh"
  ~#next_commit: "suite_and_bundle"
  ~#open_count: "2"
- ~#last_stream: "2026-10-27 10:25"
+ ~#last_stream: "2026-12-21 18:55"
  ~#taste_debt: "spw-lib.sh (980 lines) and agent-lib.sh (1105 lines) pass the 600-line guard; the spw plan verbs shrink the second"
 }
 
