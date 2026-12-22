@@ -39,8 +39,14 @@
    care: #adversarial, outcome: #corrected
   }
   ^["r5"]{ event: #gated, at: "2026-10-03", agent: "spw-cut-gate", care: #skim, outcome: #pass }
+  ^["r6"]{
+   event: #revised, at: "2026-12-21", agent: "claude-opus-5.6", care: #audit, outcome: #corrected
+   note: "the doubled marks claim alone"
+  }
+  ^["r7"]{ event: #gated, at: "2026-12-21", agent: "spw-cut-gate", care: #skim, outcome: #pass }
  }
  corrections: #[
+  "the doubled marks claim held at 1aa1dc23; since cfdb47aa a doubled mark reads as one mark inside the other, and only == still falls to prose",
   "the study said an apostrophe in a raw chat line opens an unterminated string; at 1aa1dc23 it parses with no error into a stray quoted literal",
   "pack rows are anchored spw_play_<pack>, never spw_dialect_<pack>, because canon owns spw_dialect_registry",
   "the chat sample carries a synthetic handle only, and pseudonymization is written as protocol, never as data",
@@ -157,9 +163,11 @@
  #>spw_play_doubled
  ^["doubled_heads"]{
   #:claim #!settled
-  statement: "A doubled question head degrades to a question with a prose payload, and a doubled bang splits into two operations, both with no warning."
-  source: ~"../registries/sources/spw-branch.spw#src_spw_seed_ast"
-  probe_run: "seed parse of doubled question and bang heads at 1aa1dc23 on 2026-10-03"
+  statement: "A doubled mark now reads whole, one mark inside the other, except ==, which reads as a comparison, falls to prose, and warns."
+  twice: "on a plain word, twice is the same as once for eight of the twelve, and not for ^ ~ @ and $"
+  sources: [ ~"../registries/sources/spw-branch.spw#src_spw_seed_ast", ~"../registries/sources/spw-contraptions.spw#src_contrap_mark_runs" ]
+  probe_run: "seed parse and runSpw of doubled marks at f0fb9695 on 2026-12-21"
+  before: "at 1aa1dc23 on 2026-10-03 a doubled question took the rest as prose and a doubled bang split in two, both with no warning; cfdb47aa changed it on 2026-12-13"
  }
  #>spw_play_reservation
  ^["reservation"]{

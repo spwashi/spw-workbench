@@ -13,7 +13,7 @@
 ^"emit"{
  ~#title: "Law Lab"
  ~#claim: "Whether order matters is an observable: splitting schedules change their error order, transform stacks change the picture, and a stated operator law either holds on value, writes, and trace or it does not."
- ~#proof: "Trotter and Strang give the splitting orders and Hairer, Lubich, and Wanner the long-time behaviour; the interpreter returns a deferred wrapper where canon says collapse after defer gives back x."
+ ~#proof: "Trotter and Strang give the splitting orders and Hairer, Lubich, and Wanner the long-time behaviour; the interpreter now gives back x for collapse after defer, as canon says, and also writes it down."
  ~#door: "Run the collapse-after-defer row, read its three verdicts, then compare it with the canon line it tests."
  ~#audience: "numerical analysts, animators, mathematicians, and Spw language designers"
  continuity: "Law Lab | order matters"
@@ -21,12 +21,12 @@
 }
 
 ^"provenance"{
- as_of: "2026-10-02"
+ as_of: "2026-12-21"
  generator: "claude-opus-5.5"
- revised_by: "claude-opus-5.5 writer"
+ revised_by: "claude-opus-5.6"
  lineage: #[ "new", "persona study contraption_catalog[7], references/studies/persona-synthesis.json", "sketch references/spw-branch/seeds/contraptions/law-lab.spw" ]
  method: #authored
- evidence: #[ "interpretSeed at commit 1aa1dc23 on 2026-10-02: x gives value x, no writes, three traces; the collapse-after-defer form gives a deferred x, one write, eight traces", "the two orders of action and defer gave the same value, no writes, and seven traces each on the input x" ]
+ evidence: #[ "interpretSeed at commit 1aa1dc23 on 2026-10-02: x gives value x, no writes, three traces; the collapse-after-defer form gives a deferred x, one write, eight traces", "the two orders of action and defer gave the same value, no writes, and seven traces each on the input x", "all three rows rerun at f0fb9695 on 2026-12-21, after cfdb47aa made operators compose: collapse after defer gives x, one write, eight traces; action over defer gives x and seven traces; defer over action gives a deferred x and three" ]
  ^["receipts"]{
   ^["r1"]{ event: #generated, at: "2026-10-01", agent: "claude-opus-5.5 persona study", care: #skim, outcome: #raw }
   ^["r2"]{ event: #revised, at: "2026-10-02", agent: "claude-opus-5.5 writer", care: #audit, outcome: #corrected }
@@ -35,8 +35,14 @@
    event: #fact_checked, at: "2026-10-03", agent: "claude-opus-5.5 fact-checker"
    care: #adversarial, outcome: #corrected
   }
+  ^["r5"]{
+   event: #revised, at: "2026-12-21", agent: "claude-opus-5.6", care: #audit, outcome: #corrected
+   note: "the law ledger, its probe, and the promote line alone"
+  }
+  ^["r6"]{ event: #gated, at: "2026-12-21", agent: "spw-cut-gate", care: #skim, outcome: #pass }
  }
  corrections: #[
+  "two ledger rows held at 1aa1dc23 and moved with cfdb47aa on 2026-12-13: collapse after defer now gives the value canon states, and action and defer no longer agree in either order",
   "the sketch wrote explicit Euler as a parallel schedule; it is now a separate row with its energy growth computed, since parallel means may commute and not simultaneous",
   "the canon spelling of the complement law is tested as written, star then tilde then X, beside the braced spelling the sketch used",
   "the complement row said the unbraced *~x returned a pair of nulls; it returns a null beside a deferred wrapper of null"
@@ -46,7 +52,7 @@
 ^["edges"]{
  grounds: [ ~"../../formal/mathematics/engineering-core/numerical-methods.spw#mathematics_numerics" ]
  analog: [ ~"../../making/visual/animation-principles.spw#visual_arts_anim_pose_to_pose" ]
- see: [ ~"./order-counter.spw#spw_lab_order_counter", ~"../../registries/symmetries.spw#registry_symmetries" ]
+ see: [ ~"./order-counter.spw#spw_lab_order_counter", ~"./mark-lever.spw#spw_lab_mark_lever", ~"../../registries/symmetries.spw#registry_symmetries" ]
 }
 
 ^["concepts"]{
@@ -58,7 +64,7 @@
 ^["tool"]{
  status: #proposed
  verb: "spw law LEFT RIGHT, which would diff parse, normal form, value, register writes, and trace order; not yet a command"
- implemented: #[ "packages/spw-runtime/src/interpreter/interpreter.ts:363 interpretSeed returns ast, onf, value, registers, and traces" ]
+ implemented: #[ "packages/spw-runtime/src/interpreter/interpreter.ts:522 interpretSeed returns ast, onf, value, registers, and traces, at f0fb9695" ]
  standard: "canon names the comparison: parse, ONF, runtime value, register writes, and trace order"
  sources: [ ~"../../registries/sources/spw-contraptions.spw#src_contrap_code_interpreter", ~"../../registries/sources/spw-contraptions.spw#src_contrap_canon_register_geometry" ]
 }
@@ -104,24 +110,40 @@
 ^["law_ledger"]{
  #>spw_lab_law_lab_complement
  ^["collapse_after_defer"]{
-  #:claim #!refuted
-  statement: "Canon states that collapsing a deferred X yields X; at commit 1aa1dc23 the braced form returns a deferred wrapper and differs from x on value, writes, and trace."
+  #:claim #!contested
+  statement: "Canon states that collapsing a deferred X yields X. At f0fb9695 the value agrees, and the left side also writes x down, so the law holds for the answer alone."
   canon: "docs/library/spw/wonder-calculus.spw:31"
   left: "*{ ~{ x } }"
   right: "x"
-  verdict: .{ value: "differs", writes: "differs", trace: "differs" }
-  sources: [ ~"../../registries/sources/spw-contraptions.spw#src_contrap_canon_wonder_calculus", ~"../../registries/sources/spw-contraptions.spw#src_contrap_code_interpreter" ]
-  ~#(the unbraced spelling gave a null beside a deferred null on the same commit)
+  verdict: .{ value: "same", writes: "differs", trace: "differs" }
+  before: "at 1aa1dc23 the left side stayed deferred, so all three differed and this row read refuted"
+  sources: [
+   ~"../../registries/sources/spw-contraptions.spw#src_contrap_canon_wonder_calculus",
+   ~"../../registries/sources/spw-contraptions.spw#src_contrap_mark_runs"
+  ]
+  unbraced: "at the first commit the unbraced spelling gave a null beside a deferred null; it now gives x too"
  }
  #>spw_lab_law_lab_confluence
  ^["action_and_defer"]{
-  #:claim #!emerging
-  statement: "Canon lists action and defer as a pair that may not commute; on the input x both orders gave the same value, no writes, and the same trace length."
+  #:claim #!settled
+  statement: "Canon lists action and defer as a pair that may not commute, and at f0fb9695 they do not: action over defer gives x, and defer over action gives x still held."
   canon: "docs/theory/spw/register-geometry.spw:120-132"
   left: "!{ ~{ x } }"
   right: "~{ !{ x } }"
-  verdict: .{ value: "same", writes: "same", trace: "same length, order not diffed" }
-  sources: [ ~"../../registries/sources/spw-contraptions.spw#src_contrap_canon_register_geometry", ~"../../registries/sources/spw-contraptions.spw#src_contrap_code_interpreter" ]
+  verdict: .{ value: "differs", writes: "same", trace: "differs" }
+  before: "at 1aa1dc23 both orders gave the same value and seven traces each"
+  sources: [ ~"../../registries/sources/spw-contraptions.spw#src_contrap_canon_register_geometry", ~"../../registries/sources/spw-contraptions.spw#src_contrap_mark_runs" ]
+ }
+ #>spw_lab_law_lab_pairs
+ ^["every_pair"]{
+  #:claim #!settled
+  statement: "Of all sixty-six pairs of marks, both ways round on a held word, about a third change the answer, about a third change only the writes, and the rest change nothing."
+  reads: %[
+   contrap.marks.pairs_n,
+   contrap.marks.pairs_answer_held,
+   contrap.marks.pairs_writes_held
+  ]
+  source: ~"../../registries/sources/spw-contraptions.spw#src_contrap_mark_runs"
  }
 }
 
@@ -142,7 +164,7 @@
  #>spw_lab_law_lab_run
  ^["run_the_law"]{
   !probe{ "interpret x and the collapse-after-defer form at a new commit and compare the three observables" =id[p_contrap_law_lab_run] =kind[calc] }
-  expect: "at 1aa1dc23 all three differ; a later commit that changes the interpreter or the law should change this row"
+  expect: "at 1aa1dc23 all three differ; at f0fb9695 the value agrees and the other two differ; a later commit that changes the interpreter or the law should change this row again"
   shows: ~"./law-lab.spw#spw_lab_law_lab_complement"
  }
 }
@@ -152,7 +174,7 @@
  question: "Which of the laws canon states for operators hold on value, writes, and trace?"
  instrument: "one ledger row per canon law, each with left, right, and a verdict per observable"
  standing: "a-canon: the laws and the comparison standard are canon text; a-cut: the verdicts are this bench observations at one commit"
- promote: "the refuted row is a candidate for the open-questions promote queue against docs/library/spw/wonder-calculus.spw:29-31"
+ promote: "the collapse row is still a candidate for the open-questions promote queue against docs/library/spw/wonder-calculus.spw:29-31: the law could say that it speaks of the answer and not of the writes"
  !probe{ "add one ledger row for every law in wonder-calculus and register-geometry" =id[p_contrap_law_lab_ledger] =kind[build] }
 }
 
