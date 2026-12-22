@@ -1,6 +1,6 @@
 # Plan: reactant-reading
 
-An unfinished line reads as a line with places owed something. Opened on 2026-12-21 to give the work of 2026-12-17 and 18 a home; all of it had already landed. Reopened the same day for one gap: a bracket left open inside a `{ }` body can still empty the body without a word. (Card, commits and open questions: `wip.spw`.)
+An unfinished line reads as a line with places owed something. Opened on 2026-12-21 to give the work of 2026-12-17 and 18 a home; all of it had already landed. Reopened the same day for one gap, a bracket left open inside a `{ }` body that emptied the body without a word, and closed it in `15701305`. (Card, commits and open questions: `wip.spw`.)
 
 ## Goal
 

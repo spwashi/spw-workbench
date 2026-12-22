@@ -10,7 +10,7 @@
  gist: "An unfinished line reads as a line with places owed something: open brackets, valueless keys and loose marks are named instead of falling back to prose"
  touches: [~"packages/spw-seed/src/experimental/reactant.ts", ~"packages/spw-seed/src/grammar/expressions.ts", ~"packages/spw-seed/src/experimental/pivots.ts"]
  entry: ~"./PLAN.md"
- next: "~[failed_slot_restores]: a slot that fails puts the cursor back, so a bracket left open inside a body is owed, not dropped; then ~[removed_bracket_law]. ?[contract_graduates] waits on a host that uses the reader."
+ next: "?[contract_graduates] waits on a host that uses the reader; ?[readings_without_receipt] is the owner’s."
 }
 
 ^["edges"]{
@@ -55,8 +55,8 @@
  .[chain_rule_theory](bae2679b): ".[theory] — record the chain rule and settle = as the bias mark"
  .[spaced_mark_words](0bff5f7b): "&[seed] — read the words on both sides of a spaced mark the same way"
  .[pockets_and_sides](ab53bb9d): "&[seed] — list a reactant's pockets and the side its brackets are on"
- ~[failed_slot_restores]: "![seed] — failing fixtures first: { a(one, b } and a word on a later line that opens its own { [ or ( each leave a hole and keep every word; then a slot that fails puts the cursor back, and a body whose contents failed says so instead of closing empty"
- ~[removed_bracket_law]: "![seed] — a law over tracked surfaces that read whole and clean: take out one } ] or ) and the reader says so; today 59 of 1,500 say nothing (journal 2026-12-21-longest-night)"
+ .[failed_slot_restores](15701305): "&[seed,lsp] — read a bracket left open inside another as a hole, and keep its words"
+ .[removed_bracket_law](15701305): "&[seed,lsp] — read a bracket left open inside another as a hole, and keep its words"
 }
 
 ^["cache"]{
@@ -65,9 +65,9 @@
  ~#rebased_at: ""
  ~#hygiene_split: "none"
  ~#files_hot: ""
- ~#next_commit: "failed_slot_restores"
+ ~#next_commit: ""
  ~#open_count: "2"
- ~#last_stream: "2026-12-21 20:13"
+ ~#last_stream: "2026-12-21 21:20"
  ~#taste_debt: ""
 }
 
@@ -81,4 +81,6 @@
  >>[2026-12-21 20:13] surprise — This plan was closed too soon. A bracket left open inside { } can empty the whole body and the read is still called complete: ^[n]{ x: .{a: 1}[reg=facet, y: 2 } comes back as ^[n] with nothing in it, no error, no warning, no hole. A word on a later line that opens its own bracket is dropped the same way. Reopened for two commits.
  >>[2026-12-21 20:13] observe — One cause for both. A slot that fails leaves the cursor where it stopped: at the end of the text the read is called whole (seed.ts:68), and at a closing } the body closes empty (containers.ts:182). bodyNode takes a failed sequence as an empty one.
  >>[2026-12-21 20:13] verify — One } ] or ) taken out of a surface that read whole and clean, 1,500 times at main@f0fb9695: 937 reported, 504 fell to prose, 59 said nothing. No tracked surface is hurt today: 0 of 33,110 bodies in the 1,391 surfaces that read whole are emptied this way. The fix will move no reading here that is already right; reading-drift can show it.
+ >>[2026-12-21 21:20] implement — failed_slot_restores and removed_bracket_law landed together in 15701305. Every named rule puts the cursor back when it fails, and a missing close is supplied where the outer bracket closes, named with what it ran into. The tests came first and failed.
+ >>[2026-12-21 21:20] verify — 1575 seed, 226 runtime, 497 cli, 432 lsp and 76 vscode tests pass. 3 of 1,401 tracked surfaces read differently, all prose before. One close taken out of a clean surface goes unreported 0 times in 496; main left 16 in 461. About 1 in 80 still falls to prose, mostly an open [ before the => of a match arm.
 }
