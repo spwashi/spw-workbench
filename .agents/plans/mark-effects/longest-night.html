@@ -48,6 +48,11 @@ label{display:grid;gap:6px;font-size:15px;color:var(--soft)}
 input{font-size:18px;color:var(--dawn);background:var(--rind);border:0;border-bottom:3px solid var(--seed);border-radius:8px 8px 0 0;padding:10px 14px;min-height:48px;width:100%;max-width:420px}
 .say{font-size:clamp(19px,2.6vw,23px);line-height:1.35;min-height:2.7em}
 .line{font-size:clamp(16px,2.4vw,19px);color:var(--dawn)}
+#finish{border-top:1px solid #74314c}
+#draft{font-size:clamp(23px,4vw,36px)}
+#draft mark{background:var(--dawn);color:var(--ink);border-radius:4px}
+#finish .quiet[aria-pressed=true]{background:var(--dawn);color:var(--ink)}
+#finish .steps li{border-color:#74314c;overflow-wrap:anywhere}
 
 .goals{display:grid;gap:8px;max-width:440px}
 .goals p{color:var(--soft);font-size:15px}
@@ -131,6 +136,26 @@ footer{background:#f6cfc2;color:var(--ink);padding:26px max(5vw,16px) 34px}foote
  </div>
 </div></section>
 
+<section class="band" id="finish"><div class="in duo">
+ <div class="stackd">
+  <h2>One bracket short</h2>
+  <p>Can you find where the missing bracket goes? Close it, then let go of the word.</p>
+  <div class="row" role="group" aria-label="Try each step">
+   <button class="quiet">Leave open</button>
+   <button class="quiet">Add <code>]</code></button>
+   <button class="quiet">Release with <code>-&gt; !</code></button>
+  </div>
+ </div>
+ <div class="stackd" aria-live="polite" aria-atomic="true">
+  <code id="draft"></code>
+  <p id="draftHint"></p>
+  <ul class="steps">
+   <li><b>Line reader</b><span id="draftRead"></span></li>
+   <li><b>Runtime</b><span id="draftAnswer"></span></li>
+  </ul>
+ </div>
+</div></section>
+
 <section class="band" id="call"><div class="in duo">
  <div class="stackd">
   <h2>Call it before you look</h2>
@@ -142,7 +167,7 @@ footer{background:#f6cfc2;color:var(--ink);padding:26px max(5vw,16px) 34px}foote
  <div class="stackd">
   <ol class="steps" id="steps" aria-live="polite"></ol>
   <ul class="rules" id="rules"></ul>
-  <p>These rules cover any line like this one. Learn them and you can call a line nobody has written yet.</p>
+  <p>Try predicting the kind of answer for up to four marks. A number can be zero or one.</p>
  </div>
 </div></section>
 
@@ -168,7 +193,7 @@ footer{background:#f6cfc2;color:var(--ink);padding:26px max(5vw,16px) 34px}foote
  <ul class="qs" id="qs"></ul>
 </div></section>
 </main>
-<footer><p>Every answer here is worked out on this page by Spw’s own reader and runtime, as they stood on 21 December 2026. The words beside the marks are one way to say what they do, and they’re open too.</p></footer>
+<footer><p>Spw’s reader and runtime work out each answer on this page. The words beside the marks are one way to say what they do, and they’re open too.</p></footer>
 <div id="msg" role="status"></div>
 
 <script src="spw.js"></script>
@@ -268,7 +293,25 @@ $('grid').addEventListener('click', e => { const x = e.target.closest('button');
 // 4. still open: two lines a hair apart, answered live
 const say = v => { const k = kind(v); return k === 'itself' ? '“' + word(v) + '”' : k === 'both' ? v.map(say).join(' and ') : k === 'held' ? say(v.deferred) + ', held' : k === 'seen' ? (v.observer === 'runtime' ? 'someone' : v.observer) + ', seeing ' + (v.value == null ? 'nothing' : say(v.value)) : word(v); };
 const ans = l => { const r = run(l); return say(r.v) + (r.k === 'held' && r.wrote ? ' and filed' : ''); };
+const choices = document.querySelectorAll('#finish button');
+function finish(step) {
+ const src = Spw.finish[step], reading = Spw.readReactant(src), line = Spw.readLine(src);
+ const hole = reading.pockets.find(p => p.kind === 'close');
+ choices.forEach((b, i) => b.setAttribute('aria-pressed', i === step));
+ $('draft').textContent = src;
+ if (hole) {
+  const at = hole.at.offset, gap = document.createElement('mark');
+  gap.textContent = '…';
+  $('draft').replaceChildren(src.slice(0, at), gap, src.slice(at));
+ }
+ $('draftHint').textContent = hole ? `The parser kept the word. It expects ${hole.close} at the gap.` : 'The parser found every closing bracket.';
+ $('draftRead').textContent = line.rest ? `Left unread  ${line.rest}` : 'Read the whole line';
+ $('draftAnswer').textContent = ans(src) + (hole ? ' (so far)' : '');
+}
+choices.forEach((b, i) => b.addEventListener('click', () => finish(i)));
+finish(0);
 const QS = [
+ [Spw.scene[0], Spw.scene[1], 'Should parentheses pass the word to the bang just as braces do?'],
  ['~{"stay" | "go"}', '~{"stay" .. "go"}', 'While you hold a choice, should it show which way it leans?'],
  ['~{"what to keep"} -> ?', '~{"what to keep"} -> ?{_}', 'Should a question keep hold of what it’s asking about?'],
  ['{"you" <> "me"}', '{"you" .. "me"}', 'What should come back when two people face each other?'],

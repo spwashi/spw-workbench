@@ -1,6 +1,6 @@
 # The checks a parser release is cut on, run on every push to main and every
 # pull request, so a cut from main is known to typecheck and pass before it is
-# cut. test:analyzers is left out until its seven known failures are fixed.
+# cut. Run the trial bench separately while other analyzer tests have known failures.
 name: checks
 
 on:
@@ -32,6 +32,10 @@ jobs:
         run: npm run typecheck:refs
       - name: lint
         run: npm run lint
+      - name: reader samples and runtime effects
+        run: |
+          npm run test:analyzers -- spw-trial-bench.test.ts mark-effects.test.ts
+          npm run analyze:mark-effects -- --check
       - name: seed, runtime, cli, harness and dom tests
         run: npm run test:run
       - name: language server tests

@@ -45,7 +45,7 @@ describe('trial bench', () => {
     expect(reading.parted).toEqual([])
   })
 
-  // The three partings below are open trials (wonder_trial_dot, wonder_trial_gap) and
+  // The readings below are open trials (wonder_trial_dot, wonder_trial_gap) and
   // syntax-hardware-alignment p15 and p16. When a reader changes, these expectations
   // change with it, on purpose.
   it('names a parting on parts: a dotted name is one part to the parser and two to the line reader', () => {
@@ -56,11 +56,18 @@ describe('trial bench', () => {
     expect(reading.parted).toEqual(['parts'])
   })
 
-  it('names a parting on marks: a lone part that opens with a dot keeps its mark only in the parser', () => {
+  it('keeps the dot on a lone part in both readers', () => {
     const reading = benchForm('garden{.water}')
 
     expect(reading.parser.marks).toEqual(['.'])
-    expect(reading.line.marks).toEqual([''])
+    expect(reading.line.marks).toEqual(['.'])
+    expect(reading.parted).toEqual([])
+  })
+
+  it('compares the outer operation with the leading marks of a chain', () => {
+    const reading = benchForm('garden{~!water}')
+    expect(reading.parser.marks).toEqual(['~'])
+    expect(reading.line.marks).toEqual(['~!'])
     expect(reading.parted).toEqual(['marks'])
   })
 
@@ -82,16 +89,16 @@ describe('trial bench', () => {
   })
 
   it('totals partings by kind and renders only parted forms on request', () => {
-    const report = benchCards(readTrialCards(CARDS))
+    const report = benchCards([...readTrialCards(CARDS), { name: 'chain', question: 'q', forms: ['garden{~!water}'] }])
 
     expect(report.contract).toBe(TRIAL_BENCH_CONTRACT)
-    expect(report.totals).toMatchObject({ cards: 2, forms: 4 })
+    expect(report.totals).toMatchObject({ cards: 3, forms: 5 })
     expect(report.totals.by.parts).toBe(2)
     expect(report.totals.by.marks).toBe(1)
 
-    const pair = benchCards([{ name: 'card', question: 'q', forms: ['garden{seed, water}', 'garden{.water}'] }])
+    const pair = benchCards([{ name: 'card', question: 'q', forms: ['garden{seed, water}', 'garden{~!water}'] }])
     const parted = renderReport(pair, { partedOnly: true })
-    expect(parted).toContain('garden{.water}')
+    expect(parted).toContain('garden{~!water}')
     expect(parted).toContain('part on marks')
     expect(parted).not.toContain('garden{seed, water}')
     expect(renderReport(pair)).toContain('garden{seed, water}')
