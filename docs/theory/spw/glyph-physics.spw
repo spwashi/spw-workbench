@@ -22,6 +22,7 @@
  @hardware: ~"../../../.agents/plans/syntax-hardware-alignment/wip.spw"
  @symmetry: ~"../../../.agents/plans/symmetry-explorer-instrument/wip.spw"
  @respawn: ~"../../../.agents/plans/respawn-2027/wip.spw"
+ @reactant: ~"../../../.agents/plans/reactant-reading/wip.spw"
  @site_balance: "spwashi.com .spw/language/operator-balance-physics.spw: each operator's valence signature (arity, direction, elasticity)"
 }
 
@@ -44,6 +45,7 @@
  ~#claim: "Bounds carry charge: an open bound is positive, its close negative, and a finished line is neutral. A reader that meets a free charge says where it opened."
  math: "lines whose bounds balance are Dyck words over four bound kinds, and the Catalan numbers count the ways a line can nest"
  grounded: "people read with good-enough processing and still notice a stumble (wonder_trial_quiet_fallback); a bracket still owed is already reported at the end of a surface"
+ hidden_charge: "Read 2026-12-21 at f0fb9695: the claim breaks where a closed brace holds an open bracket. { a [x } and { a (x } read complete with no warning, and neither a nor x is in the tree. [x alone and { a {x } still warn. The fix is planned as @reactant ~[failed_slot_restores]."
  free_charges_today: [
   "#<pot_beans opens a capsule that never closes, with no diagnostic",
   "a >> b and a >< b fall back to prose with one warning each",
@@ -57,7 +59,8 @@
  acts: .{
   law: "a doubled act is the act applied to its own result: ^^x is ^(^x), two lifts",
   lexer: "two tokens, as the owner's constraint asks; the parser nests the second inside the first",
-  today: "two OPERATOR tokens with no diagnostic and no nesting recorded; ~~ 19 and ** 20 times in the workbench, ** 12 on the site, mostly globs and probe text",
+  today: "read again 2026-12-21 at f0fb9695: since cfdb47aa the nesting is recorded, so ^^x is ^ over (^ over x) and x** is * over (x then *). == is the exception: it is taken as a comparison, warns and falls to prose. Counted 2026-12-04: ~~ 19 and ** 20 times in the workbench, ** 12 on the site, mostly globs and probe text",
+  run: "the runtime keeps the law: ~~{x} is held twice and takes two ! to come back, ^^{x} is lifted twice, ##{x} and &&{x} file it in two drawers; !!, ** and ?? answer as the single mark does",
   sound: "the single act's voice, an octave up"
  }
  joins: .{
