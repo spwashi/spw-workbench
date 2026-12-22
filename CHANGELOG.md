@@ -6,7 +6,11 @@ Version-local release records remain under `lib/spw-v*/CHANGELOG.md`. Commit `#[
 
 ## Unreleased
 
-What has landed on main since parser release `2026.12.13` (cut at `0ecd2af8`). Nothing here is in a published release yet.
+Nothing has landed on main since parser release `2026.12.17`.
+
+## 2026-12-17 — parser release 2026.12.17
+
+Cut at `f0fb9695` and served by spw.quest: what landed after parser release `2026.12.13` (cut at `0ecd2af8`). It is the first release that carries generated types.
 
 - **Release types** — Every cut ships types generated from the entry each variant is built from: `<variant>.<form>.d.ts` beside each script, one `<variant>.types.d.ts` per variant with its modules named `spw-release:<release>/<variant>/…`, and `parser.d.ts` beside `parser.js`, each listed in the manifest. A host vendors the script with its types and drops any declarations it wrote by hand; two cuts, or two variants of one cut, can sit side by side in one host. See [parser releases](docs/runtime/md/parser-release.md#types).
 - **Reader bundle** — `reader.min.js` now carries `readReactant`, `keyAffinity`, `REACTANT_SCHEMA`, the `KeyHole` and `Reactant` types, `renderWayfindClick`, and the schema ids of the pair labels, pair sound, earcons, quantities and CSS properties. Seed's reader slice already exported them, but the reader bundle is built from the language server's reader file, which did not; a test now fails when that file leaves out anything the slice exports beyond the lexer's plumbing.
