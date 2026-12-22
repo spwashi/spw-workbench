@@ -111,6 +111,7 @@
  >>[2026-11-13 23:50] implement — commit_ref_pattern landed in 6716d590, and was landed with spw vcs land, the first commit line in this repository not written by hand. Revision id forms are data in seed's lexer (git_sha1 by default, git_sha256, jj_change), detectVcs in spw-runtime/node reads which a workspace uses from its files, and the language server passes them to highlighting, hover, links and diagnostics; a jj change id is read only in the landed position, never confirmed, never reported missing. Editors offer to land a planned line as HEAD or a commit naming its label. A spw diff driver lets git name the frame a hunk sits in (1,024 of 1,104 hunks over 60 commits, where git's default named 2) and keeps marks whole in word diffs.
  >>[2026-11-13 23:50] observe — Identity against content, measured on the plans: 238 distinct landed ids, 4 that git here does not hold, 3 of those commits in the site consumer's repository. A landed line is label plus id: the label is the change's identity (it survives amend and rebase, as a jj change id does), the id is the commit's content identity (it does not). History rewrites have not stranded ids here; ids that name another repository have, so the next resolution gap is a commit ref that says which repository it names, not a rebind after rewrite.
  >>[2026-11-13 23:50] observe — Gaps named: the IntelliJ plugin maps no colour to the commitRef and hashlike token types (VS Code reads them as numbers, Neovim links them to the number group); no jj command runs anywhere, so a jj change id is read and coloured but not resolved; landing offers git commits only, so a jj workspace without .git gets no candidates.
+ >>[2026-12-21 18:55] verify — Planned lines read against main@f0fb9695. Open, with no landing commit found: schema_numbering_rule, vcs_settings, agent_lib_adapter, lsp_adapter, scripts_adapter, vcs_fixtures.
 }
 
 ^["open"]{
@@ -140,7 +141,7 @@
  ~#files_hot: ".spw/workspace.spw, .agents/scripts/agent-lib.sh, packages/spw-seed/src/lexer/commit-ref.ts"
  ~#next_commit: "schema_numbering_rule"
  ~#open_count: "3"
- ~#last_stream: "2026-11-13 23:50"
+ ~#last_stream: "2026-12-21 18:55"
  ~#taste_debt: ""
 }
 

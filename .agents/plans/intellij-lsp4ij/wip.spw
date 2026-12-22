@@ -116,6 +116,7 @@
  >>[2026-10-27 10:17] revise — Correction to 2026-10-12 12:48: the bundled TextMate grammar stopped drifting the same evening. 17b3a4a2 made it a copy generated from the VS Code grammar by extensions/intellij-spw/scripts/sync-grammar.mjs, with a --check mode that passed on 2026-10-27, so it carries dialect-exp. PLAN.md now says so and points the operator-table half at audit-ui-data-models client_palettes_from_table. The scorecard bugs behind the four fix commits are rows d3 to d6 of hosts/known-defects.spw, now a root beside hosts/feature-radar.spw, whose 263 gate row still lists the old-names check as unverified.
  >>[2026-11-19 12:16] observe — Verified at f8684389: plugin.xml:53-62 still registers line-regex SpwFoldingBuilder and SpwStructureViewFactory unconditionally, shadowing LSP documentSymbol and foldingRange while the server is running; SpwLspServerSupportProvider.kt:87 also still launches npm run lsp rather than bundled dist/server/spw-lsp.cjs. Added ~[lsp_owns_outline_and_fold] gated on editor-inspection-instruments ~[warm_outline_symbols].
  >>[2026-11-28 05:29] implement — ~[fold_hash_rule] is in the working tree: the fold builder's brace matcher moved to SpwLineParsers.matchingClose, where # opens a comment only before whitespace or the line end and a double slash opens one, as the seed lexer reads them, so a #[set]{ or #tag inside a frame no longer swallows the fold's closing brace; three Gradle unit tests (SpwLineParsersTest, 12 of 12). ~[lsp_owns_outline_and_fold] stays planned and was not attempted: the build compiles against 242, and which admitted builds' native LSP API serve document symbols and folding is the ~[native_lsp_audit] question, unanswered here.
+ >>[2026-12-21 18:55] verify — Planned lines read against main@f0fb9695. Blocked: commenter_form on ?[comment_form]. Open, with no landing commit found: native_lsp_audit, migrate_to_lsp4ij, custom_server_bridge, panel_surfaces, rename_native_lsp_api, lsp_owns_outline_and_fold, gutter_nav_handler, spellcheck_prose.
 }
 
 ^["open"]{
@@ -148,7 +149,7 @@
  ~#files_hot: "extensions/intellij-spw/build.gradle.kts, extensions/intellij-spw/src/main/resources/META-INF/plugin.xml, extensions/intellij-spw/src/main/kotlin/com/spwashi/spw/SpwLspServerSupportProvider.kt, extensions/intellij-spw/src/main/kotlin/com/spwashi/spw/settings/SpwLspConfigurable.kt"
  ~#next_commit: "native_lsp_audit"
  ~#open_count: "5"
- ~#last_stream: "2026-11-28 05:29"
+ ~#last_stream: "2026-12-21 18:55"
  ~#taste_debt: "Do not migrate for parity or deprecation alone. Before 263, compare the replacement native API and LSP4IJ against the shared mounted resolver, keep semantic ownership in the LSP, and avoid making any panel a second annotation or claim index."
 }
 

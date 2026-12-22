@@ -72,6 +72,7 @@
  >>[2026-10-12 15:27] revise — Commits named per the convention in 90c58bbc: 0 landed, 6 planned, 3 dropped.
  >>[2026-10-13 22:04] revise — Resolved ?[claude_md_layers]: lib/spw and src/app do not exist. The survey also found the fan-in table counts import lines, not statements: hot-session.ts has 22 lines and 17 statements, and hot-session-types.ts has 12 statements, at the guard, not over it.
  >>[2026-10-27 10:19] observe — Correction to resolved(enforcement): scripts/pre-commit holds no import check itself, but it sources scripts/commit-review/run-review.sh, which greps staged files under lib/spw/ for imports from @/ (lines 46 to 52). No lib/spw directory exists, so the check matches nothing and the conclusion stands: no layer boundary is enforced. tooling-scripts-consolidation gate_dead_checks plans to drop that grep, so ?[gate_home] now names it and the two plans share run-review.sh. Checked at 850077ab: package-dag-check.ts and lint:arch do not exist yet.
+ >>[2026-12-21 18:55] verify — Planned lines read against main@f0fb9695. Blocked: wire_lint_arch on ?[gate_home], import_fanin_table on ?[dispatcher_exempt], split_commands_dispatch on ?[dispatcher_exempt], restate_layer_boundaries on ~[wire_lint_arch]. Open, with no landing commit found: package_dag_check, dag_failing_fixture.
 }
 
 ^["open"]{
@@ -96,7 +97,7 @@
  ~#files_hot: ""
  ~#next_commit: "package_dag_check"
  ~#open_count: "2"
- ~#last_stream: "2026-10-27 10:19"
+ ~#last_stream: "2026-12-21 18:55"
  ~#taste_debt: ""
 }
 
