@@ -97,9 +97,9 @@ Each requires a seed-level **toy model** before naming silicon.
 ## Suggested implementation order
 
 1. ~~Kernel probes + tests~~ (done: `packages/spw-seed/src/math/`)  
-2. PE includes + theory surface (this change set)  
-3. Extract path-ref DAG from a workspace root → `detectCycle` / topo (CLI or script)  
-4. Event log spike in runtime interpreter (opt-in flag)  
+2. ~~PE includes + theory surface~~ (done: `prompts/math/`, f88ffecb)  
+3. Extract path-ref DAG from a workspace root → `detectCycle` / topo (CLI or script) — in progress on 2026-12-21: `spw graph` reports cycles over path refs, but does not call the kernel's `detectCycle`  
+4. Event log spike in runtime interpreter (opt-in flag) — open on 2026-12-21; steps 5 and 6 wait on it  
 5. Wavefront scheduler toy on ONF Act graph  
 6. Hardware profile cards only after (4–5) produce measures  
 

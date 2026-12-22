@@ -1,5 +1,7 @@
 # Direction Commit Summary
 
+> **Checked 2026-12-21 against `main@f0fb9695`:** the documents it announces exist, now at `docs/theory/md/operational-physics.md` and `docs/plans/md/documentation-roadmap.md`. The four-week schedule has passed, and no live plan in `.agents/plans` carries the saturation model.
+
 **Date**: 2026-01-19
 **Session**: Operational Physics Theoretical Foundation
 **Status**: 🟢 **DIRECTION COMMITTED, READY FOR IMPLEMENTATION**

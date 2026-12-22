@@ -1,0 +1,212 @@
+# Mark Lever
+#
+# Hold a thing, turn one mark, and see what moves: the answer, what is written, or neither. Each count covers every line it names, on one runtime.
+
+#>spw_lab_mark_lever
+#:layer #!semantics
+#:domain #!spw
+#:form #!probe_battery
+#:level #!foundation
+#:review #!sourced
+#:valence #!boon
+
+^"emit"{
+ ~#title: "Mark Lever"
+ ~#claim: "A line of marks works like a lever: hold a thing still, turn one mark, and the nearer that mark is to the end, the more often the answer moves."
+ ~#proof: "Every line of one to four marks was run at f0fb9695, each mark was turned to each of the others, and the answers and the writes were compared."
+ ~#door: "Start from a held word, turn the last mark, and call what comes back before you look."
+ ~#audience: "anyone who learns by moving one part, and Spw authors who want to know what a mark does"
+ continuity: "Mark Lever | turn one mark"
+ cold_open: "Hold a word, turn one mark, and see whether the answer moves or only what was written down."
+}
+
+^"provenance"{
+ as_of: "2026-12-21"
+ generator: "claude-opus-5.6"
+ lineage: #[ "new", "the owner wondered on 2026-12-21 about a machine like the lever of Archimedes that moves a subject through a formula by small changes" ]
+ method: #authored
+ evidence: #[
+  "every line quoted here was run at f0fb9695 on 2026-12-21, and the counts cover all lines of the length they name",
+  "the journal entry of that day keeps the method and four findings a first pass got wrong"
+ ]
+ ^["receipts"]{
+  ^["r1"]{ event: #generated, at: "2026-12-21", agent: "claude-opus-5.6", care: #read, outcome: #raw }
+  ^["r2"]{ event: #sourced, at: "2026-12-21", agent: "claude-opus-5.6", care: #audit, outcome: #pass }
+  ^["r3"]{ event: #gated, at: "2026-12-21", agent: "spw-cut-gate", care: #skim, outcome: #pass }
+ }
+}
+
+^["edges"]{
+ grounds: [ ~"../../../journal/2026-12-21-longest-night.spw#longest_night_arm" ]
+ feeds: [ ~"../wonder-craft.spw#spw_wonder_craft", ~"../reasons-to-play.spw#spw_reasons_to_play" ]
+ see: [ ~"./law-lab.spw#spw_lab_law_lab", ~"./order-counter.spw#spw_lab_order_counter", ~"docs/theory/spw/act-chains.spw#act_chains" ]
+}
+
+^["concepts"]{
+ primary: [ #equilibrium, #invariant ]
+ transfers: [ #ordering, #reflexive_mirror ]
+ tensions: [ #false_analogy, #overclaim ]
+}
+
+^["tool"]{
+ status: #proposed
+ verb: "a command that prints what one line answers and what it wrote; its name waits on the owner in the mark-effects plan"
+ implemented: #[ "packages/spw-runtime/src/interpreter/interpreter.ts:522 interpretSeed runs a line and returns its value and its registers, at f0fb9695" ]
+ run_today: "the run line in the journal entry of 2026-12-21 sends any line through the runtime and prints its answer"
+ sources: [ ~"../../registries/sources/spw-contraptions.spw#src_contrap_mark_runs" ]
+}
+
+^["parameters"]{
+ thing: "~{x}, a word that is still held"
+ pivot: "the one mark being turned; the rest of the line stays as it is"
+ load: "what comes back: the answer, and what is in the drawers"
+ arm: "how many marks stand between the pivot and the end of the line"
+}
+
+^["world"]{
+ #>spw_lab_mark_lever_law
+ ^["law_of_the_lever"]{
+  #:claim #!settled
+  statement: "Two weights balance when their distances from the pivot are in the inverse ratio of the weights, so a small weight far out holds up a large one close in."
+  source: ~"../../registries/sources/spw-contraptions.spw#src_contrap_heath_archimedes"
+  example: "two units three notches out balance three units two notches out"
+ }
+ #>spw_lab_mark_lever_place
+ ^["a_place_to_stand"]{
+  #:claim #!settled
+  statement: "A ~ holds the thing sent and every write made before it, so a line that ends in ~ has an answer waiting and nothing written."
+  source: ~"../../registries/sources/spw-contraptions.spw#src_contrap_mark_runs"
+  nothing_yet: "x -> * -> ~"
+  written_at_once: "x -> ~ -> *"
+ }
+ #>spw_lab_mark_lever_arm
+ ^["the_arm"]{
+  #:claim #!settled
+  statement: "On four marks, turning the last changes the answer three times in four. Turning the first does so about half the time, and more of its turns change only what is written."
+  reads: %[
+   contrap.marks.turn_last_pct,
+   contrap.marks.turn_first_pct,
+   contrap.marks.turn_first_writes_pct
+  ]
+  source: ~"../../registries/sources/spw-contraptions.spw#src_contrap_mark_runs"
+ }
+ #>spw_lab_mark_lever_any
+ ^["any_thing_rides"]{
+  #:claim #!settled
+  statement: "The arm is the same length for a word, a number, and a pair of words: each place changes the answer as often, within about a point, on lines of three marks."
+  source: ~"../../registries/sources/spw-contraptions.spw#src_contrap_mark_runs"
+  was: "written as the closing wonder of this bench on 2026-12-21, and answered the same evening by running it"
+ }
+ #>spw_lab_mark_lever_moves
+ ^["something_moves"]{
+  #:claim #!settled
+  statement: "On four marks, about six turns in seven change the answer or what is written, so a turn is rarely wasted."
+  reads: %[contrap.marks.turn_nothing_pct]
+  source: ~"../../registries/sources/spw-contraptions.spw#src_contrap_mark_runs"
+ }
+ #>spw_lab_mark_lever_start
+ ^["start_from_something_held"]{
+  #:claim #!settled
+  statement: "On a held word all twelve marks act differently. On a plain word ! looks like . and * looks like =, because there is nothing to let go of."
+  reads: %[contrap.marks.told_apart_held, contrap.marks.told_apart_word]
+  source: ~"../../registries/sources/spw-contraptions.spw#src_contrap_mark_runs"
+ }
+}
+
+#>spw_lab_mark_lever_card
+^["the_card"]{
+ #:claim #!settled
+ statement: "Nine short rules name the kind of answer of every line of one to four marks."
+ reads: %[contrap.marks.rules_n, contrap.marks.lines_1_to_4]
+ source: ~"../../registries/sources/spw-contraptions.spw#src_contrap_mark_runs"
+ rules: [
+  "~ holds it, and holds back what was written before it",
+  "! and * let go of one hold, or leave it alone",
+  "= # . & leave it as it is",
+  "^ lifts it",
+  "@ says who is looking",
+  "? answers yes, or nothing if nothing is there or the count is 0",
+  "$ gives a drawer's card, or nothing for a plain word",
+  "* and = fill the default drawer; nothing, or a 0 from %, leaves it empty",
+  "% gives 1 if that drawer is full and 0 if not; a plain word it takes for a drawer's name"
+ ]
+}
+
+^["battery"]{
+ #>spw_lab_mark_lever_last
+ ^["turn_the_last"]{
+  !probe{ "send a held word through = and then each of the twelve marks in turn, and count how many different answers come back" =id[p_contrap_lever_last] =kind[calc] }
+  predict: ?{ "how many of the twelve answer the same as another" } ~<guess>
+  expect: "eight different answers: = . # & leave it held, ! and * give the word back, and ^ ~ ? @ $ % each answer alone"
+  shows: ~"./mark-lever.spw#spw_lab_mark_lever_arm"
+ }
+ #>spw_lab_mark_lever_first
+ ^["turn_the_first"]{
+  !probe{ "send a held word through each of the twelve marks and then !, and look in the drawers as well as at the answer" =id[p_contrap_lever_first] =kind[calc] }
+  expect: "six of the twelve answer x, for ! * = . # and &; two of them wrote nothing, and the other four each wrote something different"
+  shows: ~"./mark-lever.spw#spw_lab_mark_lever_arm"
+ }
+ #>spw_lab_mark_lever_climb
+ ^["carry_it_through"]{
+  !probe{ "carry a held word from the answer x to the answer 1 in two turns, one mark at a time" =id[p_contrap_lever_climb] =kind[calc] }
+  steps: << "~{x} -> ! -> ." ; "~{x} -> = -> ." ; "~{x} -> = -> %" >>
+  expect: "x, then x still held and now written, then 1"
+  shows: ~"./mark-lever.spw#spw_lab_mark_lever_place"
+ }
+ #>spw_lab_mark_lever_rare
+ ^["answer_one"]{
+  !probe{ "of the lines that send a held word through two marks, find the one that answers 1" =id[p_contrap_lever_one] =kind[calc] }
+  reads: %[contrap.marks.two_mark_lines, contrap.marks.answer_one_lines]
+  hint: "% counts a full drawer, and only for something still held; which mark fills the drawer without letting go?"
+  expect: "= and then %"
+  shows: ~"./mark-lever.spw#spw_lab_mark_lever_card"
+ }
+ #>spw_lab_mark_lever_swap
+ ^["swap_two"]{
+  !probe{ "send a held word through two marks both ways round, for every pair, and sort the pairs by what the swap changed" =id[p_contrap_lever_swap] =kind[calc] }
+  reads: %[
+   contrap.marks.pairs_n,
+   contrap.marks.pairs_answer_held,
+   contrap.marks.pairs_writes_held
+  ]
+  expect: "about a third change the answer, about a third change only what is written, and the rest change nothing"
+  shows: ~"./mark-lever.spw#spw_lab_mark_lever_arm"
+ }
+}
+
+#>spw_lab_mark_lever_mirror
+^["language_mirror"]{
+ question: "Do the marks do what the theory proposes for them?"
+ instrument: "send one held word through each mark, and set the result beside the effect the act chains proposal names"
+ reading: "the proposal was written before anyone measured; some marks do what it says and some do not yet, and the act chains page keeps both columns"
+ standing: "a-canon: the proposed effects; a-cut: the measured ones, at one commit"
+ source: ~"../../registries/sources/spw-contraptions.spw#src_contrap_mark_runs"
+ !probe{ "rerun the twelve marks after a runtime change and list the ones that moved" =id[p_contrap_lever_mirror] =kind[census] }
+}
+
+^["limits"]{
+ holds: "for one runtime, lines of up to four marks, and one word as the thing sent"
+ fails: "a lever gives back in distance what it saves in force, and a line balances nothing: = writes a thing and takes nothing away. A count over every line also says nothing about which lines people write."
+}
+
+^["try"]{
+ #>spw_lab_mark_lever_try
+ ^["twelve_slips"]{
+  materials: [ "twelve slips of paper, one mark on each", "the nine rules copied onto a card", "one person to send and one to call" ]
+  steps: << "the sender lays down two slips and says a word is held" ; "the caller says what comes back, using only the card" ; "check it with a run or with the card, then turn one slip" ; "swap seats after five" >>
+  time: .{ n: 10, unit: "minutes" }
+  safety: "no hazard worth naming"
+  shows: ~"./mark-lever.spw#spw_lab_mark_lever_card"
+ }
+}
+
+#>spw_lab_mark_lever_q
+?["Which mark does a newcomer turn first?"]{
+ #:depth #!experiential ~#lens(applied attention)
+ #:claim #!speculative
+ ~#hypothesis: "People new to the lever should turn the last mark first, because it sits beside the answer, and find the first mark only once the answer stops surprising them."
+ !probe{ "watch consenting newcomers take ten turns each, and note which place they turn and never who they are" =id[p_contrap_lever_q] =kind[field] }
+ $%[contrap.marks.turn_last_pct, contrap.marks.turn_first_writes_pct]
+ ~"./mark-lever.spw#spw_lab_mark_lever_arm" ~#neighbor(nearest)
+ breaks: "a page that lights up one mark, or reads left to right, may choose the first turn for them"
+}

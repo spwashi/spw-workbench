@@ -1,5 +1,7 @@
 # Architecture Map: Spw Workbench
 
+> **Checked 2026-12-21 against `main@f0fb9695`:** the `src/platform`, `src/app`, `src/ui`, `src/viz` and `src/infra` tree this document describes is not on main; it lives on `lore/main`. Main holds `packages/`, `extensions/`, `lib/` and `scripts/`; see `CLAUDE.md` for that map.
+
 This guide is a top-down navigation map for researchers and implementers. It
 prioritizes *how to find the idea you want* over exhaustiveness.
 

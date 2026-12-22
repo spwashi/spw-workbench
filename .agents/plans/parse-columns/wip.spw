@@ -89,6 +89,9 @@
  >>[2026-11-13 21:01] implement — The columns reach a GPU. columnsToGpu widens each row to eight u32 (kind, glyph, parent as i32, depth, size, start, end, word), the array<Row> a WGSL storage buffer reads, with WGSL_ROW declaring it; kind and glyph are u8 and u16 on the CPU and WGSL storage has neither. A settings line packs as a uniform buffer: uniformLayout lays a vocabulary out as f32 for numbers and u32 for a choice's index, sixteen-byte rounded; wgslStruct writes the struct from the same table; packUniforms writes a line's values, a word left out taking its default. A value in a settings line's brackets is read from its text, so a negative survives there although the lexer drops a minus elsewhere.
  >>[2026-11-13 21:01] verify — npm run gpu:page writes one self-contained page that draws a file's parse tree with WebGPU, one rectangle per node, retuned live by a ^shader line read and packed in the browser by the same seed code. Seen in Chrome over a 363-node plan file: the tree draws; ^shader{ %zoom[4] %pan[0.6] written with a hyphen-minus %gap[0.4] =palette[meadow] =color[word] } redraws zoomed, panned left by that negative value and coloured by word in under a millisecond of reading and packing; =blur is reported unknown. The first draw showed a tiny block: the page decoded base64 rows one u32 per byte, fixed before anything was kept. 4 tests on the packing; WebGPU itself is not tested in node.
  >>[2026-11-13 21:01] note — Not built: a compute pass over the bands (one dispatch per depth) and the likeness keys on the GPU; drawing HTML into the canvas, which waits on an API behind a flag; the source text beside each rectangle.
+ >>[2026-12-21 18:55] implement — columns_probe landed in 9ef3d223, the byte form in 91e05b57 and the GPU rows in 487b7124, each described in earlier entries and never marked. No planned line is left; the card next (the fingerprint and geometry bytecode from cached columns) has no label yet, so the plan stays active.
+ >>[2026-12-21 18:55] verify — Planned lines read against main@f0fb9695. Landed: columns_probe (9ef3d223).
+ >>[2026-12-21 20:14] note — A line of marks runs as a fold over a small table: eight kinds of answer, a stack of holds, and one bit for whether the default drawer is full. At about four bits a hold, eight holds fit in one u32. Nine rules call every line of one to four marks on the CPU, so a shader would have something to be checked against. No shader has run it.
 }
 
 ^["open"]{
@@ -100,7 +103,10 @@
 }
 
 ^["commits"]{
- ~[columns_probe]: "^seed[seed,cli] — lay the parse tree out as columns a second renderer can read, say what each subtree is alike in, keep the separators a [ ] frame writes, and hear the shapes a corpus repeats"
+ .[columns_probe](9ef3d223): "^seed[seed,cli,plans,journal,trials] — lay the parse tree out as columns a second renderer can read, say what each subtree is alike in, and hear the shapes a corpus repeats"
+ .[columns_on_gpu](487b7124): "^seed[seed,scripts,plans] — pack parse columns as GPU rows and a settings line as a uniform buffer from one table, and draw a file's tree with WebGPU, tuned live by a line of Spw"
+ .[experimental_groups](12864744): "&[seed,cli,scripts,plans] — group seed's experimental readers into columns and sound, give shared primitives one home, and rebuild reference declarations on demand so package checks stop reporting false errors"
+ ~[fold_on_gpu]: "^seed[seed,scripts] — after mark-effects ~[effects_table]: run a column of marks through the rule table in a shader and compare with runSpw; proof: equal on all 22,620 lines of one to four marks"
 }
 
 ^["cache"]{
@@ -109,9 +115,9 @@
  ~#rebased_at: ""
  ~#hygiene_split: "none"
  ~#files_hot: "packages/spw-seed/src/index.ts, packages/spw-cli/src/commands.ts, packages/spw-seed/src/grammar/containers.ts, packages/spw-seed/src/types/ast/nodes.ts"
- ~#next_commit: "columns_probe"
+ ~#next_commit: "fold_on_gpu"
  ~#open_count: "5"
- ~#last_stream: "2026-11-13 21:01"
+ ~#last_stream: "2026-12-21 20:14"
  ~#taste_debt: ""
 }
 

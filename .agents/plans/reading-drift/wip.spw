@@ -34,14 +34,15 @@
 ^["open"]{
  # Unresolved questions. When resolved: log in stream, then move to ^["done"] as ~#resolved(label).
  ?[reading_noun]: "Does the gate keep the word readings? Seed already has LineReading and SlotReading for a line's slots, and spw readings is an alias of spw lattice for appositions; this is a third use, in a schema name (spw.readings/1) and a flag (--readings) that are cheap to rename only before they land."
+ ?[answers_too]: "The gate keeps how a line reads, not what it answers. A runtime change can move an answer and leave every reading as it was, and nothing lists it. Does the gate keep the answers of a small fixed set of lines too, or is that the job of the table mark-effects plans?"
 }
 
 ^["commits"]{
  # Named, in order. Planned ~[name]; landed .[name](hash). Names are never reused.
- ~[line_reading_fingerprint]: "&[seed] — a reading fingerprint per line: node kind, slots in written order, medial arms, and the lines the construct spans; whitespace and comments do not change it"
- ~[readings_snapshot]: "&[cli] — write the fingerprints of a corpus to a snapshot with the parser revision and corpus revision beside them"
- ~[readings_check]: "&[cli] — compare a corpus with a snapshot and list each line whose reading changed, old and new, with counts by kind; exit nonzero on any change unless --expect names it; on a consumer's corpus it answers what the consumer's manifest rebuild answers today (990 route expressions, b03e1544)"
- ~[corpus_by_path]: "&[cli] — read a corpus by explicit path outside this repo (a mounted consumer, read in place), keeping only fingerprints and counts"
+ .[line_reading_fingerprint](7ac16434): "^seed[seed,cli,plans] — keep how every line reads and list the lines a grammar change moves, here or in a corpus named by path"
+ .[readings_snapshot](7ac16434): "^seed[seed,cli,plans] — keep how every line reads and list the lines a grammar change moves, here or in a corpus named by path"
+ .[readings_check](7ac16434): "^seed[seed,cli,plans] — keep how every line reads and list the lines a grammar change moves, here or in a corpus named by path"
+ .[corpus_by_path](7ac16434): "^seed[seed,cli,plans] — keep how every line reads and list the lines a grammar change moves, here or in a corpus named by path"
  ~[release_readings]: "#[release] — each parser release carries the readings of a fixed specimen set in its manifest, so two releases compare by diff (with parser-releases)"
  ~[grammar_receipt]: ".[commit-review] — a commit that changes a reading cites its drift in *[verify]: lines changed per corpus"
 }
@@ -57,6 +58,10 @@
  >>[2026-11-12 00:04] verify — line_reading_fingerprint, readings_snapshot, readings_check and corpus_by_path, uncommitted: 9 seed and 6 CLI tests. One text under two parser builds, from throwaway worktrees, expectations written before running: the build before 179f4c29 (frame separators kept, additive) shows 0 drifted lines over 304 surfaces here (plans, surfaces, runtime docs) and 0 over the story consumer's 100, as expected; the build before 7b8e2250 (named ? and # blocks read across lines) shows 0 here, since this repo never writes a multi-line ?"name"[ or #"name"{ block, and 4 surfaces and 74 lines on the story consumer's, all four read as prose before and whole after. On 7b8e2250's own test inputs the old build drifts on every line of the block. Seed 1,094 pass; tsc clean.
  >>[2026-11-12 00:11] observe — What the gate does not see yet: which slot a brace pair fills (the columns carry no slot column), so brace-slot-reading cannot rest on it until one is added; and separators by design, so a change that only turns ; into , reads as no drift, though this repo writes ; inside sets on purpose. Each surface is read with its path, as the CLI's profile and inspect reads are, so the dialect a path selects applies. readings_check left out three things the commits list asked for: --expect, the old and new reading of a line, and counts by kind. Two corpora named by folders of one name would share keys, so a run refuses a duplicate key.
  >>[2026-11-12 09:19] observe — The canvas host draws a body by its separator (a comma a ring, a semicolon a row, a dot a tight chain, ~> a rising path; its line-anatomy.ts, read 2026-11-12), so on that host a separator change is a reading change, and this gate, which leaves separators out as spelling, would report none. The exclusion fits a corpus of surfaces and not a host of lines; an option that keeps separators in the reading would let one gate serve both, and wonder_trial_gap holds the meaning. ?[reading_noun] is opened: readings is a third use of the word beside seed's LineReading and SlotReading and spw lattice's readings alias, asked of the owner on 2026-11-12 and not yet answered.
+ >>[2026-12-21 18:55] implement — The four slices the 2026-11-12 entries call uncommitted are in 7ac16434; fingerprint-readings.test.ts and the seed readings tests hold them.
+ >>[2026-12-21 18:55] observe — Reading changes have outrun ~[grammar_receipt]. Pull requests 4 to 13 (2026-12-17 and 18) changed how open brackets, valueless keys, marks before brackets and spaced marks read; the changelog counts 349 lines in 37 files for one of them (0bff5f7b), and no commit cites a readings check. The gate still has no slot column, so it cannot see a slot change.
+ >>[2026-12-21 18:55] verify — Planned lines read against main@f0fb9695. Landed: line_reading_fingerprint (7ac16434), readings_snapshot (7ac16434), readings_check (7ac16434), corpus_by_path (7ac16434). Open, with no landing commit found: release_readings, grammar_receipt.
+ >>[2026-12-21 20:14] observe — Three recorded answers moved with cfdb47aa and were found by hand eight days later (journal 2026-12-21-longest-night). ?[answers_too] asks where that watch belongs.
 }
 
 ^["cache"]{
@@ -64,9 +69,9 @@
  ~#base_ref: "main@dbd138dd"
  ~#rebased_at: ""
  ~#files_hot: "packages/spw-seed/src/experimental/columns/readings.ts, packages/spw-cli/src/fingerprint-readings.ts"
- ~#next_commit: "line_reading_fingerprint"
- ~#open_count: "1"
- ~#last_stream: "2026-11-12 09:19"
+ ~#next_commit: "release_readings"
+ ~#open_count: "2"
+ ~#last_stream: "2026-12-21 20:14"
 }
 
 ^["done"]{

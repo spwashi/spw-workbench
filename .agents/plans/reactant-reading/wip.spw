@@ -1,0 +1,84 @@
+# wip — reactant-reading
+# Started: 2026-12-21, after the work landed
+
+#>plan_reactant_reading
+#:plan #!execution_truth
+#:layer #!semantics
+
+!["card"]{
+ phase: #active
+ gist: "An unfinished line reads as a line with places owed something: open brackets, valueless keys and loose marks are named instead of falling back to prose"
+ touches: [~"packages/spw-seed/src/experimental/reactant.ts", ~"packages/spw-seed/src/grammar/expressions.ts", ~"packages/spw-seed/src/experimental/pivots.ts"]
+ entry: ~"./PLAN.md"
+ next: "~[failed_slot_restores]: a slot that fails puts the cursor back, so a bracket left open inside a body is owed, not dropped; then ~[removed_bracket_law]. ?[contract_graduates] waits on a host that uses the reader."
+}
+
+^["edges"]{
+ needs: [~"../operator-combinations/wip.spw"]
+ feeds: [~"../host-receipts/wip.spw", ~"../parser-releases/wip.spw"]
+ shares: [~"../brace-slot-reading/wip.spw", ~"../reading-drift/wip.spw", ~"../respawn-2027/wip.spw"]
+}
+
+^["roots"]{
+ @plan: ~".agents/plans/reactant-reading/PLAN.md"
+ @reactant: ~"packages/spw-seed/src/experimental/reactant.ts"
+ @fixity: ~"docs/theory/spw/fixity-brace-phrases.spw"
+ @operators: ~"docs/theory/spw/operators.spw"
+}
+
+^["intent"]{
+ ~#goal: "A host can tell what an unfinished line still needs, and where, from one call"
+ ~#taste: "No silent readings: what is owed is named with its place"
+}
+
+^["open"]{
+ ?[contract_graduates]: "spw.reactant/1 is experimental and no host was found using it (factshift.center has no call to readReactant on 2026-12-21). What use would move it out of experimental?"
+ ?[readings_without_receipt]: "Five of these commits change how existing lines read, and none cites a readings check. Is a receipt after the fact enough (host-receipts receipt_2026_12_17), or should the changes also enter the respawn-2027 edition gate?"
+}
+
+^["commits"]{
+ .[open_holes](b71aacd5): "&[seed,lsp] — read a bracket left open at the end as a hole, not prose"
+ .[key_holes](228f9618): "&[seed] — read a key with no value as a hole, not prose"
+ .[reactant_reader](ea7d8467): "&[seed] — read an expression as a reactant in one call"
+ .[key_affinity](779a2288): "&[seed] — send a value to the key its mode names"
+ .[roles_from_tree](8b1b3e0a): "&[seed] — take a reactant's roles from the parse"
+ .[mark_takes_bracket](88088211): "&[seed] — read a mark between a name and its bracket as one thing"
+ .[lone_mark_hand](7cdc3db3): "&[seed] — keep the left hand for a lone mark at the start"
+ .[empty_value_place](5ba395e7): "&[seed] — place an empty value at its colon and count a key's depth by what holds it"
+ .[operation_head_frame](cb50d90a): "&[seed] — read the frame an operation keeps on its head"
+ .[after_mark_preview](221637ca): "&[seed] — keep reading after a mark's bracket, and keep its slot after it in the preview"
+ .[mark_end_type](e7835d8c): "&[seed] — type the mark's end, read a bracket head as holding its kind, and leave a failed slot unread"
+ .[pivots_sample](9c693a76): "![seed] — re-record the pivots sample for marks that take their bracket"
+ .[placement_stamp](b538bc9a): "&[seed] — stamp a mark's bracket by the side the mark is written on"
+ .[fixity_and_placement](1700a13a): ".[theory] — name fixity and placement as two axes, say how the parser reads =, and correct the operator algebra"
+ .[chain_rule](fa1ef0a6): "&[seed] — let each mark in a chain take its own bracket"
+ .[chain_rule_theory](bae2679b): ".[theory] — record the chain rule and settle = as the bias mark"
+ .[spaced_mark_words](0bff5f7b): "&[seed] — read the words on both sides of a spaced mark the same way"
+ .[pockets_and_sides](ab53bb9d): "&[seed] — list a reactant's pockets and the side its brackets are on"
+ ~[failed_slot_restores]: "![seed] — failing fixtures first: { a(one, b } and a word on a later line that opens its own { [ or ( each leave a hole and keep every word; then a slot that fails puts the cursor back, and a body whose contents failed says so instead of closing empty"
+ ~[removed_bracket_law]: "![seed] — a law over tracked surfaces that read whole and clean: take out one } ] or ) and the reader says so; today 59 of 1,500 say nothing (journal 2026-12-21-longest-night)"
+}
+
+^["cache"]{
+ ~#status: "active"
+ ~#base_ref: "main@f0fb9695"
+ ~#rebased_at: ""
+ ~#hygiene_split: "none"
+ ~#files_hot: ""
+ ~#next_commit: "failed_slot_restores"
+ ~#open_count: "2"
+ ~#last_stream: "2026-12-21 20:13"
+ ~#taste_debt: ""
+}
+
+^["done"]{
+}
+
+^["stream"]{
+ >>[2026-12-21 18:55] note — Opened after the fact. Pull requests 4 to 11 and 13 (2026-12-17 and 18) landed with no plan; only a parser-releases entry named the reader export. This plan gives them one home and plans nothing new.
+ >>[2026-12-21 18:55] verify — The labels above are on main@f0fb9695, and all of them shipped in parser release 2026.12.17, which was cut from that revision. The seed suite passes there: 1529 tests, with reactant, open-holes and key-holes among them.
+ >>[2026-12-21 18:55] observe — The changelog counts 349 lines in 37 files here that read differently after 0bff5f7b, with none made incomplete. No count exists for the mounted hosts.
+ >>[2026-12-21 20:13] surprise — This plan was closed too soon. A bracket left open inside { } can empty the whole body and the read is still called complete: ^[n]{ x: .{a: 1}[reg=facet, y: 2 } comes back as ^[n] with nothing in it, no error, no warning, no hole. A word on a later line that opens its own bracket is dropped the same way. Reopened for two commits.
+ >>[2026-12-21 20:13] observe — One cause for both. A slot that fails leaves the cursor where it stopped: at the end of the text the read is called whole (seed.ts:68), and at a closing } the body closes empty (containers.ts:182). bodyNode takes a failed sequence as an empty one.
+ >>[2026-12-21 20:13] verify — One } ] or ) taken out of a surface that read whole and clean, 1,500 times at main@f0fb9695: 937 reported, 504 fell to prose, 59 said nothing. No tracked surface is hurt today: 0 of 33,110 bodies in the 1,391 surfaces that read whole are emptied this way. The fix will move no reading here that is already right; reading-drift can show it.
+}

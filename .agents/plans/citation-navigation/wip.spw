@@ -61,8 +61,9 @@
  .[graph_index_scope](55e79d2e): "&[lsp] — spw/referenceGraph walks only files inside the index scope, so a mounted _workbench, release copies and .tmp leave the graph (with leading_slash_root)"
  ~[path_basis_hint]: "&[lsp,cli] — a bare path ref (not /, ./, ../ or @root/) gets a hint naming the basis the resolver chose; / already means the workspace root (55e79d2e)"
  ~[spw_mv]: "&[cli] — spw mv moves a surface and rewrites every citation of it with the edit willRenameFiles builds (56844e6e); archiving a plan uses it, so a moved plan keeps its edges"
- ~[lsp_workspace_roots]: "&[lsp] — merge .spw/workspace.spw ^\"roots\" into helpers.ts mergeRoots() with consumer-first precedence so resolveReferencePath matches spw-cli corpus-scan.ts:405-423"
+ .[lsp_workspace_roots](39bea1be): "^seed[particles,lsp,editors] — make particle fields and scene kinematics inspectable"
  ~[resolve_planned]: "&[cli] — resolve reads a card will_touch and a PLAN.md [NEW] line as planned, verdict planned rather than missing-file"
+ .[rename_by_tokens](0ca23433): "&[lsp] — rename a mark by its tokens, so a rename never reaches prose, a hyphenated sibling or another kind, and an anchor carries the citations that resolve to its file"
 }
 ^["stream"]{
  >>[2026-09-08 13:08] observe — CLI citation classification exists; LSP fragment lookup reads saved targets.
@@ -104,6 +105,8 @@
  >>[2026-11-11 15:51] observe — Evidence for ?[binding_key_fragments], read 2026-11-11 (journal 2026-11-11-address-grain-edit): a second mounted consumer's fragments mostly name a block label (#projection_rules), a frame key (#AL-001) or a dotted path (#phase.04), not a #> anchor; the site consumer resolves anchors three ways (six declaration forms in its integrity script, five tests ending in a substring match in spw.quest, and seed's #>-only anchors). Also: the LSP rename is a line regex, so renaming #foo rewrites the head of #foo-bar, every #foo in prose, and #>, #:, #! and ~# marks of that name together (handlers/navigation.ts 424 to 447, read, not run); the journal proposes routing it through renameParticle and renameMark with fixtures first.
  >>[2026-11-11 17:40] implement — Mark rename by token, 2026-11-11: rename and prepareRename on a #tag, #>anchor, #:lens, #!focus or ~#annotation read the lexer's tokens (packages/spw-lsp/src/handlers/mark-rename.ts) instead of a line regex, so a rename touches only marks of the kind and name under the caret: never a string, comment, backtick phrase, prose, a hyphenated sibling, a fragment written against a name (@page#name), or a plan's stream entries, which keep the words they were written in. An anchor belongs to its file: its rename edits the declaring file and re-aims the citations whose path resolves to it; lenses, foci, annotations and tags rename workspace-wide as shared words (spw refactor --rename anchor still renames every same-named anchor; the two differ on purpose). A stdio test against the real server caught one fault the stubbed fixture hid: the resolver returns the path with its #fragment on, so no citation was re-aimed until the fragment was stripped; it now re-aims relative, subfolder and root-relative citations and leaves a same-named anchor elsewhere. Judged read-only against seed's AST rules (renameParticle, renameMark) on up to 200 surfaces that read whole per name: no mark the rules rename was missed; the only extra marks were in stream entries, now skipped. Against the old regex on eight names across this repo and both consumers the new edits are a subset (for #home in the site consumer, 73 edits became 9). A mark on the same line after an unpaired quote is read as part of the string and is not renamed. The @root and frame-name branches are still line regexes. Ten fixtures and one stdio test; LSP suite passes but for the one failure on clean HEAD.
  >>[2026-11-19 12:16] observe — Verified at f8684389: spw-lsp workspace-authority.ts parses .spw/workspace.spw ^"roots" for spw/workspaceManifest/v1 and spw-cli corpus-scan.ts:405-423 reads those roots for resolution, yet spw-lsp helpers.ts (loadConfig, defaultRoots, mergeRoots) and server-index.ts (loadShelves) never merge .spw/workspace.spw ^"roots" into resolveReferencePath. Added ~[lsp_workspace_roots].
+ >>[2026-12-21 18:55] implement — helpers.ts merges the roots of .spw/workspace.spw since 39bea1be, so the server and the CLI read one root table and ~[lsp_workspace_roots] is done. ~[root_anchor_refs] is half done: what is left is spw resolve and the cut gate.
+ >>[2026-12-21 18:55] verify — Planned lines read against main@f0fb9695. Landed: lsp_workspace_roots (39bea1be). In progress: root_anchor_refs, the editor selector reads @root#anchor since 39bea1be (rootAnchorHits); spw resolve still answers Unknown workspace root for an anchor under @tree, a declared root. Blocked: consultation_resume_loop on ?[entry], resolve_anchor_strict on ?[binding_key_fragments]. Open, with no landing commit found: route_fragment_targets, port_probe_fixtures, root_anchor_lsp, root_anchor_grammar, refs_outside_strings, expand_reflexive_targets, path_basis_hint, spw_mv, resolve_planned.
 }
 ^["supporting_documents"]{
  must_ship: [@plan, @atlas, @consultation, @evidence, @contract]
@@ -123,7 +126,7 @@
  ~#next_commit: "root_anchor_refs"
  ~#open_count: "5"
  ~#taste_debt: "Editor parity remains unverified."
- ~#last_stream: "2026-11-19 12:16"
+ ~#last_stream: "2026-12-21 18:55"
 }
 ^["done"]{
  ~#dropped(lens_reference_peek): "VS Code's reference peek landed client-side in 99e6d993; the server command route is vscode-authoring-probe-loop ~[code_lens_commands], and lens labels moved to editor-reading-hierarchy ~[frame_lens_units]"

@@ -10,7 +10,7 @@
  gist: "Seed reads each brace pair as the slot it names wherever it sits after the word, and writers keep the author's order"
  touches: [~"packages/spw-seed/src/grammar/expressions.ts", ~"packages/spw-seed/src/instrumentation/preview.ts"]
  entry: ~"./PLAN.md"
- next: "~[medial_stays_on_line] needs no decision: a failing fixture for one<tag> then two on the next line, then the line guard; meanwhile ?[capsule_before_pair] waits on the owner's trial in interpretation-trials."
+ next: "~[prefix_body_parity]: a failing fixture where !<c>, ?<c> and *<c> read as ~<c> does; then ~[capsule_slot_after_operation]. ?[capsule_before_pair] now asks whether to keep what 07493e66 landed, since the trial was never judged."
 }
 
 ^["edges"]{
@@ -42,8 +42,8 @@
 ^["open"]{
  # Unresolved questions. When resolved: log in stream, then move to ^["done"] as ~#resolved(label).
  ?[capsule_before_pair]: ~"./wip.spw#wonder_brace_slot_reading_capsule_before_pair"
- ?[order_on_node]: "Do spans carry author order well enough, or should Expression carry an explicit slot order a writer reads without comparing offsets?"
  ?[headless_line]: "Does a line with no word, {chronicles} <of> (narnia), read as one expression whose slots are filled and whose head is empty, as the consumer's reader reads it?"
+ ?[both_sides]: "With marks on both sides of one operand, which acts last? The parser reads $[x]# as # over ($[x]), as operator-combinations wrote on 2026-12-13; act-chains wrote the reverse on 2026-11-14. The two readings and what turns on them are in docs/theory/spw/act-chains.spw, frame both_sides."
 }
 
 #>wonder_brace_slot_reading_capsule_before_pair
@@ -59,17 +59,20 @@
 
 ^["commits"]{
  # Named, in order. Planned ~[name]; landed .[name](hash). Names are never reused.
- ~[medial_stays_on_line]: "&[seed] — a medial capsule's right arm must start on the capsule's own line, as the postfix loop already requires of its slots; failing fixtures for one<tag> then two, and x: $a[m]{b}<reg> then y: …, which merge silently today"
- ~[slot_order_fixtures]: "![seed] — failing fixtures: beans<food>(kitchen)[mode]{stew} is one expression; $box[measure]{presence}<measurement> carries a capsule slot; bagel<scent>coffee and a<r>b<s>c keep the medial reading"
- ~[capsule_slot_after_word]: "&[seed] — a <…> after the word whose right arm is a pair opens the slot run instead of a relation (after ?[capsule_before_pair])"
+ .[medial_stays_on_line](07493e66): "^seed[seed,cli,plans] — strengthen living-language lexer/parser, enforce Spw Card Law, and add scene-seed kinematics"
+ .[slot_order_fixtures](07493e66): "^seed[seed,cli,plans] — strengthen living-language lexer/parser, enforce Spw Card Law, and add scene-seed kinematics"
+ .[capsule_slot_after_word](07493e66): "^seed[seed,cli,plans] — strengthen living-language lexer/parser, enforce Spw Card Law, and add scene-seed kinematics"
  ~[capsule_slot_after_operation]: "&[seed] — a <…> after an operation's own frame or body fills that operation's capsule slot instead of wrapping it"
- ~[slot_order_kept]: "&[seed] — the Expression node says the order its slots were written in (after ?[order_on_node])"
- ~[preview_keeps_order]: "&[seed] — previewAST and any slot writer print slots in the author's order, not head, frame, body, scope, capsule"
+ .[slot_order_kept](07493e66): "^seed[seed,cli,plans] — strengthen living-language lexer/parser, enforce Spw Card Law, and add scene-seed kinematics"
+ .[preview_keeps_order](07493e66): "^seed[seed,cli,plans] — strengthen living-language lexer/parser, enforce Spw Card Law, and add scene-seed kinematics"
  .[seed_text_reader](3f53adf2): "^seed[line] — read a line's slots in any order and write it back byte for byte, and hash its slots under a seed"
  ~[prefix_body_parity]: "&[seed] — expose Operation and body/frame uniformly across prefix operators (~, ?, !, ^, @, *, ., $, #) when paired with <concept> or (scene), resolving the capsule-wrapping asymmetry measured on 2026-11-19"
- ~[persona_at_binding]: "&[seed] — bind infix (editor@cut[...]) and postfix (maya@[...]) perspective @ forms into one expression instead of splitting into two top-level expressions"
- ~[name_glued_postfix]: "^seed[seed,cli] — bind marks glued after a completed operand as postfix operations, keep right-port operands and frame stamps intact, and align preview, composition-forms, and quest projections"
+ .[persona_at_binding](cfdb47aa): "&[seed,runtime] — preserve operator placement through inspection and evaluation"
+ .[name_glued_postfix](d14dff40): "^seed[seed,cli] — bind marks glued after completed operands as postfix operations"
  ~[consumer_reader_parity]: "![seed] — the consumer's readExpressionSlots and seed agree on its 986 route expressions; the consumer can then retire its scanner into seed's export"
+ ~[prefix_quote_parity]: "&[seed] — a mark before a quoted phrase takes it the same way whichever mark it is; today ^ ~ ? @ # hold it and ! * = & $ . % leave it as a second statement"
+ ~[scene_before_body]: "![seed] — a failing fixture where ~night(live){you} and ~night{you}(live) hold the same thing; today a scene or a <c> written before the body moves the body off the mark, so the first holds night and the second you"
+ ~[both_sides_fixture]: "![seed] — after ?[both_sides]: hold the order of X[x]Y in a test for all pairs, so a grammar change cannot turn it round unseen; today the tests hold only that no mark is lost"
 }
 
 ^["stream"]{
@@ -88,6 +91,13 @@
  >>[2026-11-12 09:19] observe — For ~[medial_stays_on_line], reproduced 2026-11-12 on today's parser: a line-final capsule takes the next line's head. a: 48<hours> with b: 2 on the next line reads b inside the capsule, and one<tag>, a blank line, then two reads two into the capsule across the blank line; a comma after the capsule stops both. Both forms belong in the failing fixture. The reading-drift gate (uncommitted, spw fingerprint --readings) cannot yet vouch for this plan: a reading carries kind, structure, word, parent and previous sibling, so a change that only renames the slot a pair fills, with kind, parent and order unchanged, reads as no drift. reading-drift's card names the slot column as its next move.
  >>[2026-11-19 12:16] observe — Verified live on f8684389 from the site consumer's container-variety audit (1,035 distinct route expressions): isNounPostfixOpener (expressions.ts:701-705) omits <, causing word<concept>(scene)[mode]{body} to split into Capsule plus Frame; prefix ~launch[soft]{a, b}<audience> and ?page(phone)[slow]{a; b}<audit> wrap as Capsule while ~launch(soft)[beta]{a, b}<audience> produces Operation; and infix editor@cut[rough]{a ~> b}<reel> plus postfix maya@[picture]{a, b}(friday)<cut> each split into two top-level expressions. Added ~[prefix_body_parity] and ~[persona_at_binding].
  >>[2026-11-27 10:55] implement — Name-glued postfix marks now bind via port-occupancy in expressions.ts (canTakePostfixMark, countPostfixMarks, JOIN_MARKS, RIGHT_PORT_TOKENS): marks glued after a completed operand (foo=, ba!!, door~!) wrap nearest-first as postfix Operations, while preview.ts formats postfix operations subject-first, composition-forms.ts recognizes postfix ? on @lens probes, and postfix-mark.test.ts pins the grammar and preview laws. A corpus reading-drift audit kept tight frame stamps ([reg=facet]), constructor assignments (=#[...]), and whitespace-separated prefix marks (asks = #geometry) intact via the cross-whitespace span-end guard against the last consumed non-trivia head token.
+ >>[2026-12-21 18:55] implement — Probed on main@f0fb9695: one<tag> then two on the next line is two expressions; beans<food>(kitchen)[mode]{stew} is one with slotOrder capsule, scope, frame, body and previews in that order; editor@cut[rough]{a ~> b}<reel> and maya@[rough] are one operation each. Bare maya@cut stays two expressions, as written.
+ >>[2026-12-21 18:55] surprise — ~[capsule_slot_after_word] was to wait on ?[capsule_before_pair], and the owner trial was never recorded as judged. The code reads it as a slot since 07493e66. The question stays open as keep or revert; nothing here answers it.
+ >>[2026-12-21 18:55] note — The mark-before-bracket and chain rules of 2026-12-17 and 18 (88088211, fa1ef0a6) changed what name_glued_postfix set up. They are kept in reactant-reading.
+ >>[2026-12-21 18:55] verify — Planned lines read against main@f0fb9695. Landed: medial_stays_on_line (07493e66), slot_order_fixtures (07493e66), capsule_slot_after_word (07493e66), slot_order_kept (07493e66), preview_keeps_order (07493e66), name_glued_postfix (d14dff40), persona_at_binding (cfdb47aa). In progress: prefix_body_parity, word, body and frame agree across prefix marks, and ~<c> reads as an Operation; !<c>, ?<c> and *<c> still read as a medial Capsule; capsule_slot_after_operation, the line is one expression, but the capsule sits on the Expression and not in the slot of the operation; only the @ forms of cfdb47aa carry it on the operation. Open, with no landing commit found: consumer_reader_parity.
+ >>[2026-12-21 20:14] observe — Two more places where which mark, or which order, decides what a mark holds. Before a quote, five marks hold and seven stand apart, so 53 of 60 marked lines read as one thing. After a mark's word, a scene written first takes the body with it onto the expression, and the runtime reports both as left out. Both belong beside ~[prefix_body_parity] (journal 2026-12-21-longest-night).
+ >>[2026-12-21 20:32] observe — Two theory pages give opposite orders for marks on both sides of one operand, and no test holds either. It shows when run: ~{x}! answers x and !{x}~ answers x still held.
+ >>[2026-12-21 20:43] observe — The gap behind ~[scene_before_body] shows when run. A mark straight against ( ) acts on nothing: !(x) and !(x){y} answer nothing, with no warning, where !{x} gives x. Ten of the twelve marks answer as the bare mark does; ? takes the scene as its test and # files it as text. The fixture needs a run as well as a tree, and what ( ) is to a mark is asked on interpretation-trials wonder_trial_scene.
 }
 
 ^["cache"]{
@@ -95,10 +105,11 @@
  ~#base_ref: "main@12e66b9b"
  ~#rebased_at: ""
  ~#files_hot: "packages/spw-seed/src/grammar/expressions.ts, packages/spw-seed/src/instrumentation/preview.ts"
- ~#next_commit: "medial_stays_on_line"
+ ~#next_commit: "capsule_slot_after_operation"
  ~#open_count: "3"
- ~#last_stream: "2026-11-27 10:55"
+ ~#last_stream: "2026-12-21 20:43"
 }
 
 ^["done"]{
+ ~#resolved(order_on_node): "Do spans carry author order well enough, or should Expression carry an explicit slot order? — Expression and Operation carry slotOrder; evidence: 07493e66, living-language.test.ts"
 }

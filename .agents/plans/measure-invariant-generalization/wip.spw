@@ -139,6 +139,7 @@
  >>[2026-11-13 12:56] verify — reconcileMetric called directly at 61ac9bb6. Under tol with abs 5, 100 against 104 is match and 100 against 106 is drift. Under band 0 to 20, an observed 20 is band_ok and 21 is drift. Under ratio with its default 0.9 to 1.1, 100 against 120 is soft_miss, the only scheme that returns it. A profile scheme and an unknown id return scheme_mismatch. PLAN.md says in its demo sequence that a tol miss is soft_miss and refuses --write, which the code does not do. measure-protocol.test.ts holds one scheme test, exact twice and one tol match; no test holds a boundary.
  >>[2026-11-13 12:56] revise — route_self_mass_schemes is split into five named commits, one control each, since the 2026-10-19 entry asked for exact, drift, unknown and tolerance controls and one commit could not show which of them failed. mass_refuses_short_read goes first: it needs no owner choice and closes the wrong write above. Two of the five wait on new open questions, tol_miss_verdict and band_spelling. Number forms themselves (a sign, an exponent, a unit as one token) are not this plan: they are p18 in syntax-hardware-alignment, and this plan only refuses what it cannot read whole.
  >>[2026-11-13 21:06] implement — mass_refuses_short_read landed: a declared number with anything written against it, letters or a decimal point or a percent after it or a sign before it, is unmeasurable, so 8kb, 1e3, 50% and a negative are never read short, never reconciled as drift, and a correction leaves the source byte for byte. A plain number, a decimal and one set apart by spaces still read. 2 tests over five such forms; the mass suite passes 18 of 18.
+ >>[2026-12-21 18:55] verify — Planned lines read against main@f0fb9695. Blocked: mass_scheme_key_read on ?[facet_shape], mass_tol_scheme on ?[tol_miss_verdict], mass_band_scheme on ?[band_spelling], invariant_template_loader on ?[facet_shape]. Open, with no landing commit found: mass_exact_through_metric, refuse_inexact_write, clone_experience_hooks, lsp_mass_diagnostics, declare_canon_mass.
 }
 
 ^["open"]{
@@ -179,9 +180,9 @@
  ~#rebased_at: "2026-10-12"
  ~#hygiene_split: "exclude untracked package *.d.ts noise"
  ~#files_hot: "packages/spw-seed/src/canonical/self-mass.ts, packages/spw-cli/src/mass.ts, packages/spw-seed/src/canonical/authority.ts"
- ~#next_commit: "mass_refuses_short_read"
+ ~#next_commit: "mass_exact_through_metric"
  ~#open_count: "6"
- ~#last_stream: "2026-11-13 21:06"
+ ~#last_stream: "2026-12-21 18:55"
  ~#taste_debt: "runtime % vs surface %mass naming still dual-product; @percent_profiles names the profiles, but no canon row settles them before plugin hovers"
 }
 

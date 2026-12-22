@@ -11,7 +11,7 @@
  gist: "The runtime and seed carry one home per behavior: legacy shims retired, the largest modules split along their reasons to change, one hash function, and roots that run in a browser."
  touches: [~"packages/spw-runtime/src", ~"packages/spw-seed/src/canonical", ~"src/runtime", ~"src/seed", ~"tsconfig.typecheck.json"]
  entry: ~"./PLAN.md"
- next: "Characterize the value algebra with behavioral cases (clone, merge, both magnitudes), then runtime_value_module; the follow-ups from the test move (seed docs home, prose mentions, analyzer test twins, the layer check's target) can go in any order."
+ next: "~[analyzer_test_twins]: seven failures keep test:analyzers out of the checks workflow, and each cause is in the 2026-12-21 entries. Then finish ~[split_register_bank]; the seed docs home, the prose mentions and the layer check target can go in any order."
 }
 
 ^["edges"]{
@@ -84,6 +84,10 @@
  >>[2026-11-16 14:40] observe — Two consumers ask for the same fix: the site consumer's workbench report (trace_cost_when_not_collecting) and the story consumer's p1. named() in combinators/utilities.ts stamps an enter and an exit event for every rule whether or not the parse keeps them. Measured here on spw.quest's examples: revision (242 characters) makes 3,337 events and takes 9.5 ms warm, notebook (460 characters) 469 events and 0.8 ms; the cost follows unquoted prose in bodies, each word parsed as an expression, not backtracking. rule_trace_when_kept added; no owner question is open on it.
  >>[2026-11-16 15:08] implement — Rule traces are built only when the event policy is trace. The flag lives on the token stream, so a parser stays (stream, depth). Errors and warnings still arrive. Over 1381 tracked surfaces the trees, errors, warnings, and a requested trace match the previous parser. revision under policy none: 3337 events, 13.789 per character, 12.943 ms median before; 113 events, 0.467 per character, 3.570 ms after. notebook: 469 events, 1.020 per character, 1.584 ms before; 40 events, 0.087 per character, 0.702 ms after.
  >>[2026-11-17 13:32] verify — Marked .[rule_trace_when_kept](bcf0da18) landed in ^["commits"]. Cross-repo pin audit of 2026-11-17 shows the site consumer bumped its mount to bcf0da18b840 while the story consumer remains pinned at cf41ca22 and still files p1 for the trace fix until its next pin bump. Next LSP parser reuse target moves to editor-inspection-instruments / lsp warm outline cache (outlineFromSource still calls parse(doc.text) with trace enabled).
+ >>[2026-12-21 18:55] verify — One full run on main@f0fb9695: build, seed 1529, runtime 226, cli 497, harness 10, dom 3, lsp 431, vscode 76, test:parser-release, lint:spw (1,407 files) and lint:docs pass. test:analyzers fails 7 of 61. Not run: typecheck:refs, lsp:smoke and the IntelliJ Gradle tests.
+ >>[2026-12-21 18:55] observe — Causes, found by running the analyzer suite on archived copies of earlier commits. Two spacing tests: 07493e66 put leftGap and rightGap on tokens, and the AST projection keeps them, so {x} and { x } differ. Two trial-bench tests: e664081f made the line reader keep an opening dot, so the parting they expect is gone. Three older ones fail at 56d6245d already: an unterminated comment now reads as recovered prose rather than invalid, twice, and an open brace is reported as open_hole since b71aacd5 where the test wants prose_fallback.
+ >>[2026-12-21 18:55] note — Each failure is a test that disagrees with a later change, but which side is right is a choice for the spacing pair: strip the gaps from the projection, or say that spacing is part of equivalence.
+ >>[2026-12-21 18:55] verify — Planned lines read against main@f0fb9695. Landed: runtime_value_module (b307d665). In progress: split_register_bank, 24b4fc96 moved the metadata out; register-bank.ts is 651 lines, from 899, still past the 600-line guard. Blocked: prune_dead_exports on ?[public_surface]. Open, with no landing commit found: runtime_compat_index, seed_docs_home, legacy_path_prose, analyzer_test_twins, layer_check_target, wonder_axioms_test, split_hot_session, interpreter_handlers.
 }
 
 ^["open"]{
@@ -100,10 +104,10 @@
  ~[runtime_compat_index]: "&[packages] — src/runtime/index.ts is deleted once the mounted consumer that aliases it imports the package path or a typed build (parser-releases typed_variants)"
  ~[seed_docs_home]: ".[docs] — the four files in src/seed/docs move to a docs home or have their @here refs re-rooted at packages/spw-seed/src; docs/toc.spw, docs/index.spw, two v0.2.0-alpha surfaces and the lsp smoke test follow"
  ~[legacy_path_prose]: ".[docs] — the 133 prose mentions of retired src/seed and src/runtime paths in 52 files name their package twins; the 43 that name paths that never existed are fixed or dropped"
- ~[analyzer_test_twins]: "![analyzers] — the three analyzer tests moved from the seed tree and their newer twins in scripts/analyzers/__tests__ become one set; the twins' three failures (refactor-check 1, topography-scan 2) are fixed or the assertions retired with a reason"
+ ~[analyzer_test_twins]: "![analyzers] — the three analyzer tests moved from the seed tree and their newer twins in scripts/analyzers/__tests__ become one set, and the seven failures of test:analyzers at f0fb9695 are fixed or the assertions retired with a reason: spacing equivalence twice, the unterminated comment twice, prose fallback for an open brace once, and the trial bench twice"
  ~[layer_check_target]: "![review] — layer-check.sh and semantics-check.sh read packages/spw-seed/src and packages/spw-runtime/src, where the code is; they checked one-line shims before and check nothing now (with refactor-import-sprawl)"
  ~[wonder_axioms_test]: "![docs] — docs/library/__tests__/wonder-axioms.test.ts is rewritten against the runtime that exists or removed; it imports src/lang and an Interpreter class with a generator evaluate, neither of which is in this repo, and no config runs it"
- ~[runtime_value_module]: "vocab[runtime] — state/runtime-value.ts holds the value algebra (clone, merge, magnitude), record and frame guards, and nowIso for register-bank and the interpreter; the two magnitude formulas reconcile or are named for their difference"
+ .[runtime_value_module](b307d665): "vocab[runtime] — give the runtime's value algebra one home, tell a packet by its closed set of kinds, and copy both sides of a merge"
  ~[split_register_bank]: "&[runtime] — register-bank.ts splits into the bank, a memory-budget facade, coupling, and marks with liminality, keeping the RegisterBank surface"
  ~[split_hot_session]: "&[runtime] — hot-session.ts moves its cite, follow, and collapse pointer store beside it, so evaluate and inspect stand alone; coordinated with fragment-pointers"
  .[one_hash_module](eb34e6c3): "&[seed] — one content hash: hashString, geometry cards, and transform preconditions take 16 hex of SHA-256 over UTF-8 bytes, and the CLI's own sha256 copies use seed's"
@@ -112,6 +116,7 @@
  ~[interpreter_handlers]: "&[runtime] — the evaluate switch becomes a handler table keyed by node kind, one handler per sigil family"
  ~[prune_dead_exports]: "&[runtime] — exports with no importer beyond the barrels (33 of 98 in the spot check) are dropped or marked internal, after ?[public_surface]"
  .[rule_trace_when_kept](bcf0da18): "^seed[seed,parser] — build no rule trace when nothing keeps it (after both consumers raised trace cost; measured 3,337 to 113 events on revision)"
+ .[memory_pressure_pass](5eb26150): "&[seed,runtime] — align parseStream with dialect preparation, derive word-pattern particle marks, make memory pressure single-pass and cold-first, and add non-mutating RegisterBank.peek and BeatCache.has"
 }
 
 ^["cache"]{
@@ -120,9 +125,9 @@
  ~#rebased_at: ""
  ~#hygiene_split: "none"
  ~#files_hot: "packages/spw-runtime/src/state/register-bank.ts, packages/spw-runtime/src/session/hot-session.ts"
- ~#next_commit: "runtime_value_module"
+ ~#next_commit: "runtime_compat_index"
  ~#open_count: "2"
- ~#last_stream: "2026-11-17 13:32"
+ ~#last_stream: "2026-12-21 18:55"
  ~#taste_debt: "register-bank.ts is 899 lines, past the 600-line guard; hot-session.ts has 17 imports, past the 12-import guard"
 }
 

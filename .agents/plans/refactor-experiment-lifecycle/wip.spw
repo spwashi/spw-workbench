@@ -434,6 +434,7 @@
  >>[2026-10-13 22:04] note — runtime-maintenance one_hash_module builds the shared hash over raw utf8 bytes that selection_hash_check needs: it replaces four sha256-to-16 copies and the FNV readers of UTF-16 units, and fixes range-transform contentHash slicing an 8-character hash to 16.
  >>[2026-10-13 23:16] note — selection_hash_check can take seed's textHash (eb34e6c3): one hash over raw UTF-8 bytes, as ?[hash_basis] settled, shared with cite pointers, the LSP document index, and geometry cards.
  >>[2026-10-27 10:21] observe — Seed already has a frozen apply unit that this plan never names: canonical/patch.ts (canon-rewrite-v2 patch_pipeline, d8b8eae4; now @patch) builds spw.patch/1 from a selection, edits, a ceiling and an IrRef, and applyPatch refuses a beforeHash mismatch as a stale patch. applyPatchToFiles checks every file against the one beforeHash of a single-source patch, so a per-file selection hash is still missing; spw delta --patch is its only CLI caller. selection_hash_check and hash_gated_apply should reuse that refusal or say why spw.refactor.plan/1 needs its own.
+ >>[2026-12-21 18:55] verify — Planned lines read against main@f0fb9695. Open, with no landing commit found: selection_hash_check, stale_conflict_tests, selection_corpus_plan, hash_gated_apply, worktree_episode_apply, bias_plan_compile, experiment_docs_matrix, anchor_rename_fragments.
 }
 
 ^["open"]{
@@ -467,7 +468,7 @@
  ~#files_hot: "packages/spw-cli/src/refactor.ts, packages/spw-seed/src/canonical/semantic-edit.ts, packages/spw-cli/src/envelope.ts"
  ~#next_commit: "selection_hash_check"
  ~#open_count: "5"
- ~#last_stream: "2026-10-27 10:21"
+ ~#last_stream: "2026-12-21 18:55"
  ~#taste_debt: "partial_apply undecided — blocks apply-workspace design until resolved; hash_basis settled 2026-10-13"
  ~#phase: "review card and path rename landed; lifecycle stages from selection_hash_check on are planned"
  ~#related_plans: "curiosity-mutation-ergonomics, measure-invariant-generalization, form-geometry-editor, vscode-lsp-roadmap"

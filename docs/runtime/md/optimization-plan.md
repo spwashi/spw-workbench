@@ -35,6 +35,8 @@ Prioritized roadmap for improving codebase token efficiency, indexability, and e
 
 ## Pending Phases
 
+> **Checked 2026-12-21 against `main@f0fb9695`:** five of the six targets below are not on main; they live on `lore/main`. The sixth, the interpreter, is now `packages/spw-runtime/src/interpreter/interpreter.ts`, and its split is `interpreter_handlers` in `.agents/plans/runtime-maintenance`.
+
 ### Phase 3B: Large File Splitting (Priority: HIGH)
 
 **Goal:** Reduce files >500 lines from 6 to <4

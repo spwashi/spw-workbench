@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Longest night in Spw</title>
+<meta name="claude:search" content="An interactive exhibit about Spw, a small written language with twelve marks. A visitor holds something undecided, touches ruby seeds on a ring to send it through marks one at a time, and sees what comes out. There are three small puzzles, a guessing game, a table of who-goes-first pairs, and seven open design questions to copy and answer. Deep pomegranate colours, a playable explainer or language toy.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,700&family=Spline+Sans+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--night:#2a0a1a;--rind:#4a1029;--ruby:#8f1437;--seed:#d92b4b;--lit:#ff6b74;--dawn:#ffe4da;--ink:#2a0a1a;--soft:#e9b8b4}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--night);color:var(--dawn);font:17px/1.55 Fraunces,Georgia,serif;overflow-x:clip}
+h1,h2{font-weight:700;line-height:1.06;margin:0;text-wrap:balance}
+h1{font-size:clamp(33px,5.4vw,52px)}
+h2{font-size:clamp(30px,4.4vw,44px)}
+p{margin:0;max-width:62ch;text-wrap:pretty}
+code,.line{font-family:"Spline Sans Mono",ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.nb{white-space:nowrap}
+.band{padding:clamp(32px,5vw,72px) max(5vw,16px)}
+.in{max-width:1180px;margin:auto;display:grid;gap:28px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;min-height:44px}
+button:disabled{cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--dawn);outline-offset:3px}
+.go{background:var(--dawn);color:var(--ink);border-radius:999px;padding:8px 20px;font-weight:700}
+.quiet{background:none;border:1.5px solid currentColor;border-radius:999px;padding:8px 18px}
+.quiet:disabled{opacity:.45}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.stackd{display:grid;gap:18px;align-content:center}
+
+/* the ring: twelve marks round whatever you are holding */
+#hold{grid-template-columns:minmax(0,1fr)}
+.ring{position:relative;width:min(100%,560px);aspect-ratio:1;margin:auto;border-radius:50%;background:radial-gradient(circle at 42% 34%,#6d1839,var(--rind) 62%,#3a0c20);box-shadow:inset 0 0 0 clamp(8px,2.2vw,14px) #a8274a,inset 0 0 0 clamp(11px,2.8vw,18px) #f3b9a7}
+.seed{position:absolute;left:50%;top:50%;width:15.5%;height:18.5%;margin:-9.25% 0 0 -7.75%;padding:0;transform:rotate(calc(var(--i)*30deg)) translateY(-186%);border-radius:50% 50% 50% 50%/42% 42% 58% 58%;background:linear-gradient(160deg,#ff7e84,var(--seed) 45%,#a5163a);box-shadow:inset -3px -6px 0 rgba(74,8,32,.28),inset 3px 4px 0 rgba(255,235,228,.35)}
+.seed span{display:block;transform:rotate(calc(var(--i)*-30deg));font:600 clamp(23px,5.6vw,34px)/1 "Spline Sans Mono",monospace}
+.seed[data-last="1"]{background:var(--dawn);color:var(--ink);box-shadow:none}
+.heart{position:absolute;inset:25.5%;display:grid;place-items:center}
+.heart div{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;text-align:center}
+.heart .held{border:3px solid var(--lit);padding:7px}
+.heart .lifted{background:#8a2348;padding:9px}
+.heart .seen{border:3px dashed var(--dawn);padding:7px}
+.heart .bare{background:var(--dawn);color:var(--ink);padding:9%}
+.heart .in-hold{background:none;color:var(--dawn)}
+.heart b{font-size:clamp(17px,4.2vw,28px);line-height:1.08;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+label{display:grid;gap:6px;font-size:15px;color:var(--soft)}
+input{font-size:18px;color:var(--dawn);background:var(--rind);border:0;border-bottom:3px solid var(--seed);border-radius:8px 8px 0 0;padding:10px 14px;min-height:48px;width:100%;max-width:420px}
+.say{font-size:clamp(19px,2.6vw,23px);line-height:1.35;min-height:2.7em}
+.line{font-size:clamp(16px,2.4vw,19px);color:var(--dawn)}
+
+.goals{display:grid;gap:8px;max-width:440px}
+.goals p{color:var(--soft);font-size:15px}
+.goals ul{display:grid;gap:7px;margin:0;padding:0;list-style:none}
+.goals li{display:grid;grid-template-columns:15px minmax(0,1fr) auto;gap:12px;align-items:center}
+.goals i{width:15px;height:19px;border-radius:50%/42% 42% 58% 58%;box-shadow:inset 0 0 0 2px var(--seed)}
+.goals li[data-won="1"] i{background:linear-gradient(160deg,#ff7e84,var(--seed) 45%,#a5163a);box-shadow:none}
+.goals small{font-size:15px;color:var(--soft)}
+.goals code{font-weight:600;color:var(--lit)}
+
+/* call it */
+#call{background:var(--ruby)}
+#q{font-size:clamp(18px,4.4vw,30px);font-weight:600;line-height:1.3}
+.picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.picks button{background:#6f0d2a;border-radius:12px;padding:10px 12px;text-align:left}
+.picks button[data-r=yes]{background:var(--dawn);color:var(--ink);font-weight:700}
+.picks button[data-r=no]{background:none;box-shadow:inset 0 0 0 2px var(--dawn);text-decoration:line-through}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.steps li{display:flex;flex-wrap:wrap;gap:2px 14px;justify-content:space-between;border-top:1px solid rgba(255,228,218,.28);padding-top:6px}
+.steps li b{white-space:nowrap}
+.rules{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.rules li{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:10px}
+.rules li[data-met="0"]{opacity:.62}
+
+/* who goes first */
+.two{display:grid;gap:18px}
+.six{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;max-width:420px}
+.six button{background:var(--rind);border-radius:12px;font:600 21px/1 "Spline Sans Mono",monospace}
+.six button[aria-pressed=true]{background:var(--dawn);color:var(--ink)}
+.six button[disabled]{opacity:.3}
+fieldset{border:0;margin:0;padding:0}legend{padding:0 0 8px;color:var(--soft);font-size:15px}
+.duel{display:grid;gap:10px}
+.duel p{display:flex;flex-wrap:wrap;gap:2px 14px;justify-content:space-between;border-top:1px solid #74314c;padding-top:8px;max-width:none}
+.duel b{color:var(--lit)}
+#grid{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:2px;width:min(100%,560px);margin:auto}
+#grid i{font:600 clamp(13px,2.6vw,18px)/1 "Spline Sans Mono",monospace;display:grid;place-items:center;aspect-ratio:1;color:var(--soft)}
+#grid button{min-height:0;padding:0;aspect-ratio:1;border-radius:22%;background:#47142d}
+#grid button[data-d=memory]{background:#9c3c5e}
+#grid button[data-d=answer]{background:var(--lit)}
+#grid button[aria-pressed=true]{outline:3px solid var(--dawn);outline-offset:0;z-index:1}
+.tally{display:grid;gap:6px;margin:0}
+.tally div{display:grid;grid-template-columns:2.4em minmax(0,1fr);gap:12px;align-items:baseline}
+.tally dt{font-size:30px;font-weight:700;line-height:1}.tally dd{margin:0}
+.t-a{color:var(--lit)}.t-m{color:#e58ba6}.t-n{color:#b08091}
+
+/* dawn */
+#open{background:var(--dawn);color:var(--ink)}
+.qs{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.qs li{display:grid;gap:12px 32px;padding:24px 0;border-top:2px solid #e2b3a6}
+.qs p{display:flex;flex-wrap:wrap;gap:0 14px;justify-content:space-between;max-width:none}
+.qs p+p{margin-top:6px}
+.qs code{color:var(--ruby);font-weight:600;font-size:clamp(15px,2.2vw,17px)}
+.qs h3{margin:0;font-size:clamp(21px,3vw,27px);line-height:1.18;font-weight:700;text-wrap:balance}
+#open .quiet{justify-self:start}
+footer{background:#f6cfc2;color:var(--ink);padding:26px max(5vw,16px) 34px}footer p{max-width:1180px;margin:auto;font-size:15.5px}
+#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--dawn);padding:10px 20px;border-radius:999px;box-shadow:0 0 0 2px var(--dawn);max-width:90vw}
+#msg:empty{display:none}
+@media(min-width:860px){
+ #hold,.duo{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:52px;align-items:center}
+ #hold{row-gap:20px}#ring{grid-area:1/2/3/3}#top{align-self:end}#res{align-self:start}
+ .qs li{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;align-items:center}
+}
+</style>
+</head>
+<body>
+<main>
+<section class="band"><div class="in" id="hold">
+ <div class="stackd" id="top">
+  <h1>What do you do with something you haven’t decided yet?</h1>
+  <p>Spw is a small written language with twelve marks. Its wave, <code class="nb">~{ }</code>, holds a thing undecided. Touch a mark to send it through, then touch another.</p>
+  <label for="thing">Something undecided<input id="thing" maxlength="44" autocomplete="off" value="what to keep"></label>
+ </div>
+ <div class="ring" id="ring" role="group" aria-label="Twelve marks"><div class="heart" id="heart"></div></div>
+ <div class="stackd" id="res">
+  <div aria-live="polite" class="stackd" style="gap:10px">
+   <p class="line" id="line"></p>
+   <p class="say" id="say"></p>
+  </div>
+  <div class="row"><button class="quiet" id="undo">Undo</button><button class="quiet" id="again">Start again</button><button class="quiet" id="copy">Copy the line</button></div>
+  <div class="goals"><p>With just two marks, can you make it…</p><ul id="goals"></ul></div>
+ </div>
+</div></section>
+
+<section class="band" id="call"><div class="in duo">
+ <div class="stackd">
+  <h2>Call it before you look</h2>
+  <p>Read it left to right. What comes out at the end?</p>
+  <p class="line" id="q"></p>
+  <div class="picks" id="picks"></div>
+  <div class="row"><button class="go" id="next">Next line</button><span id="score" aria-live="polite"></span></div>
+ </div>
+ <div class="stackd">
+  <ol class="steps" id="steps" aria-live="polite"></ol>
+  <ul class="rules" id="rules"></ul>
+  <p>These rules cover any line like this one. Learn them and you can call a line nobody has written yet.</p>
+ </div>
+</div></section>
+
+<section class="band"><div class="in duo">
+ <div class="stackd">
+  <h2>Who goes first?</h2>
+  <p>Two people pick a mark each and share one word. Whoever goes first acts on it, and the other acts on what’s left.</p>
+  <div class="two">
+   <fieldset><legend>Your mark</legend><div class="six" id="pa"></div></fieldset>
+   <fieldset><legend>Their mark</legend><div class="six" id="pb"></div></fieldset>
+  </div>
+  <div class="duel" id="duel" aria-live="polite"></div>
+ </div>
+ <div class="stackd">
+  <div id="grid" role="group" aria-label="Every pair of marks"></div>
+  <dl class="tally" id="tally"></dl>
+ </div>
+</div></section>
+
+<section class="band" id="open"><div class="in">
+ <h2>Still open tonight</h2>
+ <p>Here are pairs of lines a hair apart, with what the language answers today. Which answer would you want, and what would you change?</p>
+ <ul class="qs" id="qs"></ul>
+</div></section>
+</main>
+<footer><p>Every answer here is worked out on this page by Spw’s own reader and runtime, as they stood on 21 December 2026. The words beside the marks are one way to say what they do, and they’re open too.</p></footer>
+<div id="msg" role="status"></div>
+
+<script src="spw.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Ring order keeps marks that behave alike side by side.
+const MARKS = [['~','wave','hold it'],['!','bang','do it'],['*','star','settle on it'],['=','equals','lean on it'],['.','dot','leave it be'],['#','hash','file it'],['&','and','put it with the rest'],['^','caret','build on it'],['@','at','say who’s looking'],['?','question','ask if it’s there'],['%','percent','measure'],['$','dollar','look up a drawer']];
+const G = MARKS.map(m => m[0]);
+const RULES = [['~','holds it'],['! *','let go of one hold, or leave it alone'],['= . # &','leave it as it is'],['^','lifts it'],['@','says who’s looking'],['?','answers yes, or nothing if nothing’s there'],['%','gives a number'],['$','gives the card on a drawer, or nothing for a plain word']];
+const KINDS = [['itself','The thing itself'],['held','Still held'],['lifted','Lifted'],['seen','Seen by someone'],['yes','Yes'],['number','A number'],['drawer','A drawer’s card'],['nothing','Nothing']];
+const NAME = Object.fromEntries(KINDS);
+const kind = v => v == null ? 'nothing' : v === true ? 'yes' : typeof v === 'number' ? 'number' : typeof v === 'string' ? 'itself' : Array.isArray(v) ? 'both' : 'deferred' in v ? 'held' : 'integrated' in v ? 'lifted' : 'observer' in v ? 'seen' : 'key' in v ? 'drawer' : 'nothing';
+const same = v => v === undefined ? 'undefined' : JSON.stringify(v, (k, x) => /At$|timestamp|duration|frequency/.test(k) ? undefined : x);
+const memo = new Map();
+const run = src => { if (memo.has(src)) return memo.get(src);
+ const r = Spw.runSpw(src).runtime, e = r.registers?.entries ?? {};
+ const wrote = Object.entries(e).filter(([, x]) => x.meta?.writes > 0).map(([k, x]) => k.replace(/-\d+$/, '') + same(x.value)).sort().join();
+ const o = {v: r.value, k: kind(r.value), s: same(r.value), wrote}; memo.set(src, o); return o; };
+const thing = () => ($('thing').value.replace(/["\\\n]/g, '').trim() || 'it');
+const through = (start, marks) => [start, ...marks].join(' -> ');
+const S = {marks: [], a: '^', b: '~', right: 0, tries: 0, met: ['~'], chain: null, guess: null, won: {}};
+
+const copy = async t => { try { await navigator.clipboard.writeText(t); tell('Copied'); } catch { tell('Couldn’t copy. The line is: ' + t); } };
+let gone; const tell = t => { $('msg').textContent = t; clearTimeout(gone); gone = setTimeout(() => $('msg').textContent = '', 2600); };
+
+// 1. the ring: each touch adds a mark to the line
+$('ring').insertAdjacentHTML('afterbegin', MARKS.map((m, i) => `<button class="seed" id="s${i}" style="--i:${i}" aria-label="${m[1]}: ${esc(m[2])}"><span aria-hidden="true">${esc(m[0])}</span></button>`).join(''));
+const inner = v => v.deferred !== undefined ? v.deferred : v.integrated ? v.integrated[0] : v.value;
+const holds = v => kind(v) === 'held' ? 1 + holds(v.deferred) : 0;
+const word = v => typeof v === 'string' ? v.replace(/^"([\s\S]*)"$/, '$1') : v === true ? 'yes' : typeof v === 'number' ? String(v) : v == null ? 'nothing' : 'a drawer’s card';
+const layers = (v, depth = 0) => { const k = kind(v); return ['held', 'lifted', 'seen'].includes(k) ? `<div class="${k}">${layers(inner(v), depth + 1)}</div>` : `<div class="bare${depth ? ' in-hold' : ''}"><b>${esc(word(v))}</b></div>`; };
+const told = (m, was, now) => { const k = kind(was), n = holds(now);
+ if (!m) return 'Held, and not decided. Nothing has happened to it yet.';
+ if (m === '~') return n > 1 ? `Held ${n === 2 ? 'twice' : n + ' times'} over, so it takes ${n === 2 ? 'two' : n} releases to get it back.` : 'Now it’s held.';
+ if (m === '!' || m === '*') return (k !== 'held' ? 'Nothing was holding it, so it stays as it was.' : n ? `One hold let go, ${n} still on.` : kind(now) === 'itself' ? 'It came back as itself. Nothing is holding it now.' : 'The hold let go of what was inside.') + (m === '*' ? ' It’s also what the line remembers now.' : '');
+ if (m === '=') return k === 'held' ? 'Still held, and remembered that way.' : 'Left as it was, and remembered.';
+ if (m === '.') return 'Left alone. Nothing changed, and nothing was written down.';
+ if (m === '#') return (k === 'held' ? 'Still held' : 'Left as it was') + ', and filed under a number.';
+ if (m === '&') return (k === 'held' ? 'Still held' : 'Left as it was') + ', and set aside to be merged.';
+ if (m === '^') return 'Lifted into something bigger, with what it was still inside.';
+ if (m === '@') return 'Now it comes with who’s looking.';
+ if (m === '?') return now === true ? 'Yes, something’s there. Only the yes comes back.' : 'Nothing’s there to say yes to.';
+ if (k === 'itself') return (m === '%' ? '0. ' : 'Nothing. ') + 'It looked for a drawer by that name, and there isn’t one.';
+ if (m === '%') return now ? `${now}. It measures the drawer things are remembered in, and something’s in it.` : '0. It measures the drawer things are remembered in, and that’s empty.';
+ return 'You get the card on a drawer, not the thing you sent.'; };
+const ring = () => { const start = `~{"${thing()}"}`, src = through(start, S.marks), last = S.marks.at(-1), now = run(src).v;
+ MARKS.forEach((m, i) => $('s' + i).dataset.last = +(m[0] === last));
+ $('line').textContent = src; $('say').textContent = told(last, run(through(start, S.marks.slice(0, -1))).v, now);
+ $('heart').innerHTML = layers(now); $('undo').disabled = $('again').disabled = !S.marks.length; };
+// Three things two marks can make of a held word, from common to rare. The counts come from running all 144 pairs here.
+const TWO = G.flatMap(a => G.map(b => run(through('~{"it"}', [a, b]))));
+const GOALS = [['itself', 'come back as itself', r => r.k === 'itself'], ['nothing', 'turn into nothing', r => r.k === 'nothing'], ['one', 'answer 1', r => r.v === 1]].map(([id, t, ok]) => ({id, t, ok, n: TWO.filter(ok).length}));
+const goals = () => { $('goals').innerHTML = GOALS.map(({id, t, n}) => { const w = S.won[id]; return `<li data-won="${+!!w}"><i></i><span>${t}</span>${w ? `<code>${esc(w)}</code>` : `<small>${n === 1 ? 'one pair in 144 does' : n + ' pairs in 144 do'}</small>`}</li>`; }).join(''); };
+const seek = now => { if (S.marks.length !== 2) return; for (const g of GOALS) if (!S.won[g.id] && g.ok(now)) { S.won[g.id] = S.marks.join(' '); goals(); tell(g.n === 1 ? 'Found it. No other pair does that.' : `Found one. ${g.n - 1} others do it too.`); } };
+$('ring').addEventListener('click', e => { const b = e.target.closest('.seed'); if (!b) return;
+ if (S.marks.length > 8) return tell('That’s a long line. Undo, or start again.');
+ const m = G[+b.id.slice(1)]; S.marks.push(m); S.met = [...new Set([...S.met, m])]; ring(); rules(); seek(run($('line').textContent)); });
+$('undo').addEventListener('click', () => { S.marks.pop(); ring(); });
+$('again').addEventListener('click', () => { S.marks = []; ring(); });
+$('thing').addEventListener('input', () => { ring(); duel(); });
+$('copy').addEventListener('click', () => copy($('line').textContent));
+
+// 2. call it
+const deal = () => { const pool = S.tries < 3 ? '~!=#.*&' : S.tries < 7 ? '~!=#.*&^@' : '~!=#.*&^@?$%', n = S.tries < 2 ? 2 : S.tries < 6 ? 3 : 4; let c, ok;
+ do { c = Array.from({length: n}, () => pool[Math.random() * pool.length | 0]); if (Math.random() < .75) c[0] = '~';
+  // Asking about a number depends on the drawer, which the rules leave out.
+  ok = new Set(c).size > 1 && !(c.includes('%') && c.lastIndexOf('?') > c.indexOf('%')) && c.join() !== S.chain?.join(); } while (!ok);
+ S.chain = c; S.guess = null; };
+$('picks').innerHTML = KINDS.map(([k, n]) => `<button id="k-${k}">${n}</button>`).join('');
+const rules = () => { $('rules').innerHTML = RULES.map(([m, t]) => { const met = m.split(' ').some(x => S.met.includes(x)); return `<li data-met="${+met}"><code>${esc(m)}</code><span>${met ? t : 'not met yet'}</span></li>`; }).join(''); };
+const game = () => { const src = through('"it"', S.chain), truth = run(src).k, done = S.guess !== null;
+ $('q').textContent = src;
+ for (const [k] of KINDS) { const b = $('k-' + k); b.disabled = done; b.dataset.r = !done ? '' : k === truth ? 'yes' : k === S.guess ? 'no' : ''; }
+ $('steps').innerHTML = done ? S.chain.map((_, i) => { const x = through('"it"', S.chain.slice(0, i + 1)), r = run(x); return `<li><code>${esc(x)}</code><b>${esc(r.k === 'number' ? String(r.v) : NAME[r.k])}</b></li>`; }).join('') : '';
+ rules(); $('score').textContent = S.tries ? `You’ve called ${S.right} of ${S.tries}` : ''; };
+$('picks').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || S.guess !== null) return; S.guess = b.id.slice(2); S.tries++; if (S.guess === run(through('"it"', S.chain)).k) S.right++; S.met = [...new Set([...S.met, ...S.chain])]; game(); });
+$('next').addEventListener('click', () => { deal(); game(); });
+
+// 3. who goes first
+const both = (a, b) => { const p = run(through('"it"', [a, b])), q = run(through('"it"', [b, a])); return p.s !== q.s ? 'answer' : p.wrote !== q.wrote ? 'memory' : 'none'; };
+const T = {answer: 0, memory: 0, none: 0}; G.forEach((a, i) => G.forEach((b, j) => { if (j > i) T[both(a, b)]++; }));
+$('grid').innerHTML = '<i></i>' + G.map(m => `<i>${esc(m)}</i>`).join('') + G.map((a, i) => `<i>${esc(a)}</i>` + G.map((b, j) => i === j ? '<i></i>' : `<button id="g${i}-${j}" data-d="${both(a, b)}" aria-label="${MARKS[i][1]} and ${MARKS[j][1]}"></button>`).join('')).join('');
+$('tally').innerHTML = [['answer', 't-a', 'pairs where going first changes the answer'], ['memory', 't-m', 'where it only changes what’s remembered'], ['none', 't-n', 'where it makes no difference']].map(([k, c, t]) => `<div><dt class="${c}">${T[k]}</dt><dd>${t}</dd></div>`).join('');
+for (const p of ['pa', 'pb']) $(p).innerHTML = G.map((m, i) => `<button id="${p}${i}" aria-label="${MARKS[i][1]}">${esc(m)}</button>`).join('');
+const shown = r => r.k === 'itself' ? '“' + thing() + '”, itself' : r.k === 'number' ? String(r.v) : NAME[r.k].toLowerCase();
+const duel = () => { const {a, b} = S, d = both(a, b), t = thing(), i = G.indexOf(a), j = G.indexOf(b);
+ G.forEach((_, n) => { $('pa' + n).setAttribute('aria-pressed', n === i); $('pb' + n).setAttribute('aria-pressed', n === j); $('pa' + n).disabled = n === j; $('pb' + n).disabled = n === i; });
+ document.querySelectorAll('#grid button').forEach(x => x.setAttribute('aria-pressed', x.id === `g${i}-${j}` || x.id === `g${j}-${i}`));
+ const row = (who, one, two) => { const s = through(`"${t}"`, [one, two]); return `<p><span>${who}: <code>${esc(s)}</code></span><b>${esc(shown(run(s)))}</b></p>`; };
+ $('duel').innerHTML = row('You first', a, b) + row('They first', b, a) + `<p><strong>${{answer: 'It matters who goes first.', memory: 'Same answer, but a different thing is remembered.', none: 'It makes no difference who goes first.'}[d]}</strong></p>`; };
+$('pa').addEventListener('click', e => { const x = e.target.closest('button'); if (x) { S.a = G[+x.id.slice(2)]; duel(); } });
+$('pb').addEventListener('click', e => { const x = e.target.closest('button'); if (x) { S.b = G[+x.id.slice(2)]; duel(); } });
+$('grid').addEventListener('click', e => { const x = e.target.closest('button'); if (x) { const [i, j] = x.id.slice(1).split('-'); S.a = G[i]; S.b = G[j]; duel(); } });
+
+// 4. still open: two lines a hair apart, answered live
+const say = v => { const k = kind(v); return k === 'itself' ? '“' + word(v) + '”' : k === 'both' ? v.map(say).join(' and ') : k === 'held' ? say(v.deferred) + ', held' : k === 'seen' ? (v.observer === 'runtime' ? 'someone' : v.observer) + ', seeing ' + (v.value == null ? 'nothing' : say(v.value)) : word(v); };
+const ans = l => { const r = run(l); return say(r.v) + (r.k === 'held' && r.wrote ? ' and filed' : ''); };
+const QS = [
+ ['~{"stay" | "go"}', '~{"stay" .. "go"}', 'While you hold a choice, should it show which way it leans?'],
+ ['~{"what to keep"} -> ?', '~{"what to keep"} -> ?{_}', 'Should a question keep hold of what it’s asking about?'],
+ ['{"you" <> "me"}', '{"you" .. "me"}', 'What should come back when two people face each other?'],
+ ['@me{"you"}', 'me@{"you"}', 'Should it matter which side of the mark your name is on?'],
+ ['~{"what to keep"} -> %', '*{"what to keep"}; %', 'What is there to measure before you’ve decided?'],
+ ['~{"what to keep"} -> .', '~{"what to keep"} -> #', 'Is leaving something alone a move worth writing down?'],
+ ['~{"what to keep"}', '~[later]{"what to keep"}', 'What should a name on something undecided be good for?']
+];
+$('qs').innerHTML = QS.map((q, i) => `<li><div>${q.slice(0, 2).map(l => `<p><code>${esc(l)}</code><span>${esc(ans(l))}</span></p>`).join('')}</div><h3>${esc(q[2])}</h3><button class="quiet" id="c${i}">Copy the question</button></li>`).join('');
+$('qs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { const q = QS[+b.id.slice(1)]; copy(`In Spw, ${q[0]} gives ${ans(q[0])}, and ${q[1]} gives ${ans(q[1])}. ${q[2]}`); } });
+
+const start = d => { if (d && d.thing) { $('thing').value = d.thing; Object.assign(S, d.S); } if (!S.chain) S.chain = ['~', '#', '!']; ring(); goals(); game(); duel(); };
+window.claude?.hot?.snapshot?.(() => ({thing: $('thing').value, S}));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

@@ -122,13 +122,15 @@
  candidate = `!(~x) may differ from ~(!x)`
  test = `compare parse, ONF, runtime value, register writes, and trace order`
  practical_if_confirmed = `Optimizer cannot freely reorder the confirmed pair.`
+ measured = `at f0fb9695 they differ in answer and trace, and neither writes: !{~{x}} gives x, and ~{!{x}} gives x still held (journal 2026-12-21-longest-night)`
+ as_typed = `typed as written here, with ( ), a mark does not take the pair as its thing: !(~x) answers nothing and ~(!x) holds nothing`
  }[reg=facet]
 
  // The non-commutative pairs (from Grok probes):
  non_commutative: #[
- .{ pair = #[`!`,`~`], reason = `eagerness vs laziness` },
- .{ pair = #[`?`,`&`], reason = `stream vs merge ordering` },
- .{ pair = #[`%`,`&`], reason = `measure before vs after merge` }
+ .{ pair = #[`!`,`~`], reason = `eagerness vs laziness`, measured = `the answer changes on a plain word` },
+ .{ pair = #[`?`,`&`], reason = `stream vs merge ordering`, measured = `only what is written changes` },
+ .{ pair = #[`%`,`&`], reason = `measure before vs after merge`, measured = `only what is written changes` }
  ][reg=set]
 
  // ── Cascade + Depth Integration (Grok v0.8) ───────────────

@@ -35,11 +35,12 @@
  ?[cut_go]: "The release day is cut once. Cut 2026.11.13 tonight from the commit that lands these slices, or hold to pre.3?"
  ?[earcon_words]: "The three pairs are tuned as %body, %frame and %scene (the parser's names), a click's length as %ms. The consumer's editor draft names cues by texture instead (=open[pluck] =close[tock]). Numbers here, textures there, or a texture table here too?"
  ?[day_with_limits]: "A frame at depth d and a scene at depth d + 2 are the same click today, and a labeled click sits up to 7.8 dB below a bare one. Cut the day with both said as limits in the changelog, or hold the day until kinds_apart and level_rms land in spoken-form?"
+ ?[leftovers_home]: "Four planned lines outlived the release: sealed_check, sound_measures, limits_said, host_words_kept. Do they move to pair-label-reading and spoken-form, or drop?"
 }
 
 ^["commits"]{
  ~[sealed_check]: "^seed[experimental] — sealed(text): built on scanPairLabels, the label a line opens and closes with and whether it arrived whole, for the kept line and a find line alike; proof: a truncated line is refused at every cut, a mirrored and a repeated close both pass, and the story consumer's two line forms are fixtures"
- ~[ear_vocabulary_done]: "landed as readSettingsLine, see the stream; was: readEarcons takes a table of words (range or choices, and a says line) that a host extends, so ^ear{ =open[pluck] %pan[0.3] } reads a host's words into a record of their own instead of reporting them; proof: the story consumer's proposed line reads with no problem under its table, this repo's words read as before, and a word in neither table is still reported"
+ .[ear_vocabulary_done](ba48f77b): "^seed[seed,release,plans] — read any settings line of a head and marked terms against a host's own vocabulary, and read the ear line through it"
  .[earcons_and_moves](96ff771c): "^seed[seed,release,docs,changelog] — tune the brace sound in one line of Spw, say which pairs a caret leaves and enters, and say what 2026.11.13 holds for a host"
  .[ear_line_marks](61ac9bb6): "vocab[seed,release,docs,changelog] — write the earcon line as a story consumer's board line writes its settings: ^ear, a number led by %, a choice by ="
  # Planned 2026-11-13 12:56. Each keeps ^ear{} and PAIR_SOUND rendering the same samples and moves no contract id. Laws read rendered samples at 44,100 Hz with a transform of 16,384 points.
@@ -75,6 +76,8 @@
  >>[2026-11-13 23:51] decide — The owner said the day is ready to release. It is cut at the head of main rather than at f53aaa1c: everything after f53aaa1c passed the full gate at 6716d590 (seed 1,277, runtime 137, DOM 3, CLI 467, VS Code 73, LSP 414, parser release 30, lint:spw 1,385 files), the default lexer reading is unchanged, and the later work (landing commit lines, revision id forms, the diff driver) is what the owner asked for tonight. The changelog folds it into the day's section. Pushing and publishing stay the owner's.
  >>[2026-11-13 23:52] verify — Parser release 2026.11.13 cut at 0bb93f60 through spw vcs at, from a clean checkout while the main checkout held two untracked files. Manifest spw.parser-release/2, kind release, not dirty, 13 files: full.min.js 87,105 bytes, lite.min.js 3,346, reader.min.js 132,964, workbench.min.js 504,657, parser.js the same bytes as full.min.js. No variant holds a source from outside its tree. Loaded in Node: full parses a nested call closing two parentheses with no error, reader reads 57 percent as 0.57 and marks a landed ref in a plan as commitRef, workbench reads a measured pendulum period as 2.0061(23). The checkout was removed.
  >>[2026-11-14 00:00] land — Published at the owner's word. Workbench main pushed to GitHub at 2d15c492, so 0bb93f60 is public. In the site repository the release was carried with carry-parser-release (14 files, every hash checked against the manifest by --check over both releases and the prerelease), the worker's 141 tests passed, the site committed it as 21afe8f4 and pushed it, and wrangler deployed spw-quest as version 03e9fc5f. Live: /parser/index.json lists 2026.11.13 first, its manifest and files answer 200, the live full.min.js has the local cut's sha256, and /parser/latest.js redirects to /parser/2026.11.13/parser.js.
+ >>[2026-12-21 18:55] observe — The plan is done and the release has been out since 2026-11-14, yet ~[sealed_check], ~[sound_measures], ~[limits_said] and ~[host_words_kept] were never landed, moved or dropped. sealed() does not exist in packages. Whether they move to spoken-form and pair-label-reading or are dropped is the owner call.
+ >>[2026-12-21 18:55] verify — Planned lines read against main@f0fb9695. Landed: ear_vocabulary_done (ba48f77b). Open, with no landing commit found: sealed_check, sound_measures, limits_said, host_words_kept.
 }
 
 ^["cache"]{
@@ -83,8 +86,8 @@
  ~#rebased_at: ""
  ~#files_hot: "packages/spw-seed/src/experimental/sound/pair-sound.ts, packages/spw-seed/src/experimental/sound/earcons.ts"
  ~#next_commit: "sound_measures"
- ~#open_count: "3"
- ~#last_stream: "2026-11-14 00:00"
+ ~#open_count: "4"
+ ~#last_stream: "2026-12-21 18:55"
 }
 
 ^["done"]{

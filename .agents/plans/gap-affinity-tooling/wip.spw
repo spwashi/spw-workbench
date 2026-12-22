@@ -170,6 +170,8 @@
  >>[2026-10-12 14:27] observe — spw inspect spacing --text on a.b, a. b, a .b, a . b reports gaps 0, 2, 2, 2 and qualifiedIdentifiers 1, 0, 0, 0; all four parse with 0 errors, so half-spaced dots are silently accepted today and rejecting them in half_spaced_dot would be a behavior change.
  >>[2026-10-12 15:00] note — scripts/analyzers/spw-gap-census.ts is a planned NEW file in PLAN.md, so only the corpus probe ordering is off; opened ?[probe_order]; routed from lukewarm-backlog ?[gap_probe_order].
  >>[2026-10-12 15:37] revise — Commits named per the convention in 90c58bbc: 15 landed, 6 planned, 0 dropped.
+ >>[2026-12-21 18:55] observe — 96e64949 bears on ?[newline_scope]: an episode is a blank line, not any two line breaks, and a name stops where a glued arrow starts, so a->b is three tokens. The per-dialect table is still open.
+ >>[2026-12-21 18:55] verify — Planned lines read against main@f0fb9695. Blocked: association_semantics on ?[half_spaced_dot], association_spacing_format on ~[association_semantics], lsp_spacing_formatting on ~[association_semantics], invariant_proofs on ~[association_spacing_format], handoff_guidance on ~[invariant_proofs]. Open, with no landing commit found: gap_census_bench.
 }
 
 ^["open"]{
@@ -211,6 +213,7 @@
  ~[gap_census_bench]: "#[measure] — add the gap census script and benchmark product and event policy costs" ~#note: "the PLAN.md corpus probe names scripts/analyzers/spw-gap-census.ts, which does not exist"
  ~[invariant_proofs]: "![seed,format,lsp] — prove round-trip, profile, migration, and negative-control invariants" ~#needs: "~[association_spacing_format]"
  ~[handoff_guidance]: ".[theory] — publish capability, formatter, and projection handoff guidance" ~#needs: "~[invariant_proofs]"
+ .[glued_arrow_and_episode](96e64949): "&[seed,theory,plans] — a name stops where a glued arrow starts, so a->b is a, the arrow, b; and an episode is a blank line, not any two line breaks, so a comment on a line of its own stays a cadence"
 }
 
 ^["cache"]{
@@ -221,7 +224,7 @@
  ~#files_hot: "packages/spw-cli/src/inspect.ts, packages/spw-cli/src/inspect-source.ts, packages/spw-cli/src/analyze.ts, packages/spw-cli/src/inventory.ts, packages/spw-cli/src/map.ts, packages/spw-cli/src/formula.ts, packages/spw-cli/src/taste.ts, packages/spw-cli/src/lattice.ts, docs/runtime/md/spacing-and-progressive-inspection.md, .spw/conventions/cli.spw, .agents/plans/gap-affinity-tooling/wip.spw"
  ~#next_commit: "association_semantics"
  ~#open_count: "12"
- ~#last_stream: "2026-10-12 15:37"
+ ~#last_stream: "2026-12-21 18:55"
  ~#taste_debt: "Half-spaced dot meaning, semantic AssociationIR, notation products, typed relations, signed numerics, collection/choice migration, sparse-index ownership, generator-cost suppression, workspace format-policy authority, protocol adoption beyond source inspection, spread/resolution separation, block-local cache identity, bundle entry points, alias retirement, and multi-run performance budgets remain deliberately unresolved until corpus and benchmark evidence exist."
 }
 

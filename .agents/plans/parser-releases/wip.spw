@@ -10,7 +10,7 @@
  gist: "Every release day cuts a dated, immutable set of browser parser builds with a manifest, and spw.quest serves them for other sites to import"
  touches: [~"scripts/release", ~"docs/runtime/md"]
  entry: ~"./PLAN.md"
- next: "Answer ?[recut_in_place] so the rule says what 2026.10.13 did, then ?[lite_carries_roles] with the consumer's one-bundle evidence; then ~[reader_is_browser_build] and a second cut, which the consumer's two-release specimen waits on."
+ next: "~[release_readings]: reading-drift has the unit (7ac16434) and four published cuts now wait to be compared. ?[recut_in_place] and ?[lite_carries_roles] still wait on the owner; the second gates ~[reader_is_browser_build]."
 }
 
 ^["edges"]{
@@ -54,7 +54,6 @@
  ?[import_integrity]: "Integrity covers script and modulepreload tags but not import statements; should the release page recommend an import map, and which browsers honor its integrity section?"
  ?[recut_in_place]: "2026.10.13 was published from 76e17bd and cut again under the same name from 0eb1d1c0 the same day, at the owner's word, because nobody had fetched it. Is a re-cut allowed before the first fetch, or should it have been 2026.10.13-patch.1, and should the builder refuse it either way?"
  ?[lite_carries_roles]: "Does the reader's extra 12 KB earn its place on pages that only parse, or should lite carry roles and outline? Answer before reader_is_browser_build makes the reader the default browser build."
- ?[reader_includes_pivots]: "Should reader.min.js export spw.pivots/1 (with interstitial separator turns and fragment spans) alongside readLine, writeLine and slotHash so factshift.center and spw.quest share one pivot engine from dated releases?"
 }
 
 ^["commits"]{
@@ -72,6 +71,11 @@
  ~[reader_is_browser_build]: "#[release] — the reader is the browser build; full.min stays an alias for one release, then goes (consumer rank 14)"
  ~[release_readings]: "#[release] — the manifest carries the readings of a fixed specimen set, so two releases compare by diff; built by reading-drift release_readings, and the view spw.quest's two-release specimen comparison waits on"
  .[typed_variants](49975b84): "#[release] — each variant ships types generated from its own entry by the same cut, listed in the manifest with bytes and sha256; a release test typechecks a small consumer against them, so the types cannot drift from the bundle (after ?[types_how] for the form)"
+ .[release_named_modules](c5c721f4): "&[release,plans] — name each cut's type modules for its release"
+ .[reader_bias_edges](f61793d6): "&[seed,lsp,release] — expose bias edges in the browser reader"
+ .[reader_reactants](94686f3d): "&[lsp,reader] — carry readReactant and keyAffinity into the reader bundle"
+ .[no_audio_in_release](df8db1f7): "![release,plans] — hold that the parser release ships code that renders sound and never sound itself: nothing written is audio, listed or not, and no bundle inlines it"
+ .[release_2026_12_17](28c4e2257): "(site repo) carry release 2026.12.17, cut from f0fb9695, into the spw.quest assets; the first release with generated types"
 }
 
 ^["cache"]{
@@ -80,13 +84,14 @@
  ~#rebased_at: "2026-10-12"
  ~#files_hot: "scripts/release/build-parser-release.ts, package.json"
  ~#next_commit: "reader_is_browser_build"
- ~#open_count: "8"
- ~#last_stream: "2026-12-17 22:46"
+ ~#open_count: "6"
+ ~#last_stream: "2026-12-21 18:55"
 }
 
 ^["done"]{
  # Local history: written incrementally, finalized at merge.
  ~#resolved(types_how): "One bundled ambient file per variant (<variant>.types.d.ts, modules named spw-release:<release>/<variant>/…) and a facade beside each script (<variant>.<form>.d.ts), emitted by the TypeScript compiler the repo already has; flat files because spw.quest serves no subfolders"
+ ~#resolved(reader_includes_pivots): "Should reader.min.js export spw.pivots/1? — it does (pivotsOf, readFragments, pivotReadCounts in packages/spw-lsp/src/reader.ts); evidence: 339728cf, 94686f3d. Separator turns are still planned as line-kit interstitial_pivot_turns"
 }
 
 ^["stream"]{
@@ -121,4 +126,8 @@
  >>[2026-12-17 08:20] revise — Review on the typed-variants PR found that two cuts of one variant collide in one host (TS6200 on every lite and reader name with library checks on). Module names now carry the release as well as the variant, so a host can carry 2026.10.13 and 2026.10.13-pre.1 side by side to compare them; test:parser-release compiles that host.
  >>[2026-12-17 22:46] observe — 2026.12.13 was cut at 0ecd2af8 and is published: the site repository's /parser/index.json lists it first, and Factshift and spwashi.com vendor its reader with their submodules pinned at that revision. No workbench stream or changelog recorded it; the changelog now has its section, and Unreleased lists only what landed after it.
  >>[2026-12-17 22:46] implement — Before the next cut: typed_variants is landed (49975b84, release-named modules in c5c721f4). reader.min.js now re-exports readReactant, keyAffinity, KeyHole and the schema ids its slice already had; reader.test.ts fails when packages/spw-lsp/src/reader.ts leaves out a value of seed's reader slice other than the lexer's plumbing. A checks workflow runs build, typecheck:refs, lint, test:run, test:lsp, test:vscode and test:parser-release on every push to main and every pull request.
+ >>[2026-12-21 18:55] observe — 2026.12.17 is published: cut from f0fb9695, which is main today, and carried by site commit 28c4e2257 on 2026-12-18. No plan or changelog here recorded it, and the changelog still said nothing since 2026.12.13 was released; its Unreleased section is now the 2026.12.17 section.
+ >>[2026-12-21 18:55] verify — Generated types are done (49975b84, pull request 3), and so is the clash between two releases: c5c721f4 names each module for its release and variant, and release-types.test.ts compiles one host that holds two cuts. test:parser-release passes on f0fb9695. Only 2026.12.17 carries types among the published cuts; 2026.10.13, 2026.11.13 and 2026.12.13 have none.
+ >>[2026-12-21 18:55] observe — Factshift can now drop its hand-written declarations: it vendors the 2026.12.17 reader but kept a 402-line reader.min.d.ts written by hand. Tracked in host-receipts as canvas_generated_types.
+ >>[2026-12-21 18:55] verify — Planned lines read against main@f0fb9695. Open, with no landing commit found: reader_is_browser_build, release_readings.
 }

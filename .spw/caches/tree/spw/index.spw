@@ -21,9 +21,9 @@
 }
 
 ^"provenance"{
- as_of: "2026-10-03"
+ as_of: "2026-12-21"
  generator: "claude-opus-5.5"
- revised_by: "claude-opus-5.5 writer"
+ revised_by: "claude-opus-5.6"
  lineage: #[ "new" ]
  method: #authored
  evidence: #[ "the spw-branch package of the cut plan, its critic, and the claim anchors the sibling packages published" ]
@@ -38,6 +38,11 @@
    care: #adversarial, outcome: #corrected
   }
   ^["r7"]{ event: #gated, at: "2026-10-03", agent: "spw-cut-gate", care: #skim, outcome: #pass }
+  ^["r8"]{
+   event: #revised, at: "2026-12-21", agent: "claude-opus-5.6", care: #read, outcome: #pass
+   note: "wonder craft and reasons to play routed, and the theory gap restated"
+  }
+  ^["r9"]{ event: #gated, at: "2026-12-21", agent: "spw-cut-gate", care: #skim, outcome: #pass }
  }
  corrections: #[
   "the plan once filed the CLI readings under editor hosts; they live in inspection and IR and in rendering and the CLI",
@@ -61,6 +66,8 @@
  voice: ~"./voice.spw"
  tokens: ~"./tokens-and-roles.spw"
  practice: ~"./practice-modes.spw"
+ wonder_craft: ~"./wonder-craft.spw"
+ reasons: ~"./reasons-to-play.spw"
  transforms: ~"./transforms.spw"
  recipes: ~"./recipes.spw"
  arcs: ~"./arcs-and-readings.spw"
@@ -87,16 +94,19 @@
  ={ ~"./inspection-and-ir.spw#spw_inspection_and_ir" }
  ={ ~"./graph-idioms.spw#spw_graph_idioms" }
  ={ ~"./open-questions.spw#spw_open_questions" }
+ ={ ~"./wonder-craft.spw#spw_wonder_craft" }
+ ={ ~"./reasons-to-play.spw#spw_reasons_to_play" }
 }
 
 ^["ladder"]{
  rungs: << "intro" ; "foundation" ; "advanced" ; "graduate" ; "practitioner" >>
- intro: [ ~"./familiarity-matrix.spw#spw_familiarity_matrix", ~"./perspectives/index.spw#spw_perspectives_index", ~"./history/index.spw#workbench_history_index" ]
+ intro: [ ~"./reasons-to-play.spw#spw_reasons_to_play", ~"./familiarity-matrix.spw#spw_familiarity_matrix", ~"./perspectives/index.spw#spw_perspectives_index", ~"./history/index.spw#workbench_history_index" ]
  foundation: [
   ~"./glossary/index.spw#spw_glossary",
   ~"./specimens/index.spw#spw_specimens",
   ~"./voice.spw#spw_voice",
-  ~"./lineage.spw#spw_lineage"
+  ~"./lineage.spw#spw_lineage",
+  ~"./wonder-craft.spw#spw_wonder_craft"
  ]
  advanced: [
   ~"./tokens-and-roles.spw#spw_tokens_and_roles",
@@ -142,7 +152,7 @@
 ^["gaps"]{
  perspectives: "musicians and sound designers, lawyers and policy drafters, game designers, and accessibility readers who use screen readers or plain language have no perspective yet"
  hosts: "Neovim and Obsidian columns in the host parity matrix stay empty until each is read from its own source"
- theory: "no formal semantics for the operators or for the case and mood pair product"
+ theory: "no formal semantics for the operators or for the case and mood pair product; since 2026-12-21 what each mark answers and writes is measured on short lines, which is evidence and not a definition"
  reviews: "the perspective surfaces describe fields the writers do not belong to and stay unreviewed until a member reads them"
 }
 

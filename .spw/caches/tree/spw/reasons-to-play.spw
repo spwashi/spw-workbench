@@ -1,0 +1,206 @@
+# Reasons to Play
+#
+# Why a few marks and a held word are worth an evening with someone new: each reason comes with a move that takes under a minute, what comes back, and where the reason stops.
+
+#>spw_reasons_to_play
+#:layer #!creative
+#:domain #!spw
+#:form #!field_guide
+#:level #!intro
+#:review #!sourced
+#:valence #!honk
+
+^"emit"{
+ ~#title: "Reasons to Play"
+ ~#claim: "A handful of marks and one held word make a game small enough for a card, where every move answers, order matters just often enough, and some of the questions are still open."
+ ~#proof: "Every short line was run and counted at f0fb9695, and each reason below names the move that shows it."
+ ~#door: "Hold a word, pick two marks, say what will come back, and look."
+ ~#audience: "anyone who has never seen Spw, and the people who will show it to them"
+ continuity: "Reasons to Play | every move answers"
+ cold_open: "Take a word, hold it, and send it through a few marks; every move answers, and sooner or later one of them surprises you."
+}
+
+^"provenance"{
+ as_of: "2026-12-21"
+ generator: "claude-opus-5.6"
+ lineage: #[ "new", "the owner asked on 2026-12-21 for the reasons Spw is worth playing with to be made tangible" ]
+ method: #authored
+ evidence: #[
+  "every move quoted here was run at f0fb9695 on 2026-12-21, and the counts cover every line they name",
+  "the two studies were read as abstracts; no one new to Spw has been watched at play yet, and this page says so"
+ ]
+ ^["receipts"]{
+  ^["r1"]{ event: #generated, at: "2026-12-21", agent: "claude-opus-5.6", care: #read, outcome: #raw }
+  ^["r2"]{ event: #sourced, at: "2026-12-21", agent: "claude-opus-5.6", care: #read, outcome: #pass }
+  ^["r3"]{ event: #gated, at: "2026-12-21", agent: "spw-cut-gate", care: #skim, outcome: #pass }
+ }
+}
+
+^["edges"]{
+ needs: [ ~"./contraptions/mark-lever.spw#spw_lab_mark_lever" ]
+ grounds: [ ~"docs/theory/spw/exhibit-floor.spw#exhibit_floor" ]
+ see: [ ~"./wonder-craft.spw#spw_wonder_craft", ~"./dialects-and-play.spw#spw_dialects_and_play" ]
+}
+
+^["concepts"]{
+ primary: [ #audience_participation, #prediction ]
+ transfers: [ #visible_gap, #active_learning ]
+ tensions: [ #overclaim, #silent_failure ]
+}
+
+^["the_game"]{
+ #>spw_play_few_parts
+ ^["small_enough_to_hold"]{
+  #:claim #!settled
+  statement: "Twelve marks and nine rules are enough to call any line of up to four marks before it runs, so the whole game fits on one card."
+  reads: %[contrap.marks.rules_n, contrap.marks.lines_1_to_4]
+  source: ~"../registries/sources/spw-contraptions.spw#src_contrap_mark_runs"
+  move: "~{x} -> = -> !"
+  comes_back: "x; the card said so"
+  stops: "the rules name the kind of answer and not each detail, and a few longer lines that pass through $ escape them"
+ }
+ #>spw_play_every_move
+ ^["every_move_answers"]{
+  #:claim #!settled
+  statement: "Every line of up to four marks gave an answer, and every swap of one mark for another still read whole, so no mark is a wrong move."
+  reads: %[contrap.marks.lines_1_to_4, contrap.marks.mark_swaps_n]
+  sources: [ ~"../registries/sources/spw-contraptions.spw#src_contrap_mark_runs", ~"../registries/sources/spw-contraptions.spw#src_contrap_change_runs" ]
+  move: "turn the first mark of ~night{you <> me} into each of the other eleven"
+  comes_back: "an answer each time, and never an error"
+  stops: "that holds for marks. Change any character at all, and about half the time the line means something new and says nothing."
+ }
+ #>spw_play_fair_call
+ ^["neither_call_is_safe"]{
+  #:claim #!settled
+  statement: "Swap two marks on a held word and the answer changes about one time in three: too often to always call the same, and too seldom to always call a change."
+  reads: %[contrap.marks.pairs_n, contrap.marks.pairs_answer_held]
+  source: ~"../registries/sources/spw-contraptions.spw#src_contrap_mark_runs"
+  move: "~{x} -> = -> % and then ~{x} -> % -> ="
+  comes_back: "1, and then 0"
+ }
+ #>spw_play_rare
+ ^["some_answers_are_rare"]{
+  #:claim #!settled
+  statement: "Of all the ways to send a held word through two marks, one answers 1 and three answer nothing, so there are puzzles here with a known number of solutions."
+  reads: %[
+   contrap.marks.two_mark_lines,
+   contrap.marks.answer_one_lines,
+   contrap.marks.answer_nothing_lines
+  ]
+  source: ~"../registries/sources/spw-contraptions.spw#src_contrap_mark_runs"
+  easy: "make it give the word back"
+  hard: "make it answer nothing"
+  hardest: "make it answer 1"
+ }
+ #>spw_play_hidden_rule
+ ^["a_rule_you_can_find"]{
+  #:claim #!settled
+  statement: "Cover the two rules about the drawer, call every % a 0, and the card misses seventeen of those lines, all for one reason. Find the reason and you have found the rule."
+  source: ~"../registries/sources/spw-contraptions.spw#src_contrap_mark_runs"
+  move: "x -> ~ -> = -> % -> ?"
+  comes_back: "yes, where the covered card says nothing"
+  why: "each missed line asks ? of a % that found the drawer full"
+ }
+}
+
+^["the_hand"]{
+ #>spw_play_way_back
+ ^["trying_costs_nothing"]{
+  #:claim #!settled
+  statement: "While a thing is held, nothing has been written, and ! lets it go when you are ready."
+  source: ~"../registries/sources/spw-contraptions.spw#src_contrap_mark_runs"
+  move: "x -> * -> ~ and then x -> * -> ~ -> !"
+  comes_back: "x held and an empty drawer; then x, and x in the drawer"
+ }
+ #>spw_play_look_inside
+ ^["look_before_it_runs"]{
+  #:claim #!settled
+  statement: "A line can answer with itself: $[form] gives back how it is built, so you can ask what it is without asking it to act."
+  source: ~"../registries/sources/spw-contraptions.spw#src_contrap_mark_runs"
+  move: "x -> ~ -> ! -> $[form] -> .[left.right.mark]"
+  comes_back: "~"
+ }
+ #>spw_play_known_acts
+ ^["acts_you_already_know"]{
+  #:claim #!interpretive
+  statement: "What the marks do is close to what hands do: hold, let go, keep, lift, file, count, ask, leave alone. Twelve slips of paper and a card will do for a first game."
+  shows: ~"./contraptions/mark-lever.spw#spw_lab_mark_lever_try"
+  stops: "these words are one gloss; what a mark does when it runs is the part to trust"
+ }
+}
+
+^["the_company"]{
+ #>spw_play_says_something
+ ^["a_line_can_be_about_people"]{
+  #:claim #!interpretive
+  statement: "The thing you send can be a person or a night, and the line still runs, so a move can carry a feeling as well as an answer."
+  move: "me@{you} and then you@{me}"
+  comes_back: "me, seeing you; then you, seeing me"
+  also: "the same kind of line can be read aloud by the tools here; a line with an arrow cannot yet"
+ }
+ #>spw_play_opens
+ ^["it_opens_at_a_conversations_pace"]{
+  #:claim #!settled
+  statement: "A dense line opens one part at a time, each step is a whole line, and nothing already written has to change."
+  source: ~"../registries/sources/spw-contraptions.spw#src_contrap_mark_runs"
+  move: << "~night" ; "~night{you}" ; "~night{you <> me}" >>
+  comes_back: "night, held; you, held; me, held"
+  stops: "the answer moves as parts arrive, and a scene written before the body, as in ~night(live){you <> me}, leaves only night held"
+ }
+ #>spw_play_still_open
+ ^["still_being_decided"]{
+  #:claim #!interpretive
+  statement: "The language is still being decided. Pairs of lines a character or two apart wait for someone to say which answer feels right, and a visitor can."
+  move: "~{stay | go} and then ~{stay .. go}"
+  comes_back: "stay, held; then both, held"
+  question: "while you hold a choice, should it show which way it leans?"
+  stops: "a visitor gives evidence, and the owner decides"
+ }
+}
+
+^["what_draws_people"]{
+ #>spw_play_gap
+ ^["a_gap_you_can_feel"]{
+  #:claim #!interpretive
+  statement: "Loewenstein reads curiosity as the pull of a gap in what we know. A card that calls nearly every line leaves gaps of the right size: near, and visible."
+  source: ~"../registries/sources/spw-branch.spw#src_spw_loewenstein_1994"
+ }
+ #>spw_play_floor_walls
+ ^["low_floor_wide_walls"]{
+  #:claim #!settled
+  statement: "Resnick and Silverman ask construction kits for children to have a low floor and wide walls: easy to begin, with many different things to make."
+  source: ~"../registries/sources/spw-branch.spw#src_spw_resnick_silverman_2005"
+  floor: "one word and one mark is a whole line"
+  walls: "a line can be a puzzle, a message, a question, or a small program; how far apart those walls are is not measured"
+  ceiling: "low today: a line cannot repeat itself, and each run starts with empty drawers"
+ }
+}
+
+#>spw_play_not_yet
+^["limits"]{
+ holds: "for the marks, on short lines, at one commit: these are reasons a person can check in a minute"
+ fails: "no one new to Spw has been watched at play, so whether any of this is compelling is a hope with reasons and not a finding"
+ would_show_it: "people come back for a second line, and write one that nobody gave them"
+}
+
+^["try"]{
+ #>spw_play_try
+ ^["ten_minutes_two_people"]{
+  materials: [ "the longest-night page, a terminal, or twelve slips of paper and the nine rules", "one other person" ]
+  steps: << "hold a word that matters to one of you" ; "take turns picking two marks and calling the answer" ; "swap the marks and call again" ; "make it give the word back, then nothing, then 1" ; "write one line nobody gave you, and send it to the other" >>
+  time: .{ n: 10, unit: "minutes" }
+  safety: "no hazard worth naming; keep a line about a person between the two of you"
+  shows: ~"./reasons-to-play.spw#spw_play_fair_call"
+ }
+}
+
+#>spw_reasons_to_play_q
+?["What brings someone back for a second line?"]{
+ #:depth #!experiential ~#lens(applied attention)
+ #:claim #!speculative
+ ~#hypothesis: "An answer someone nearly called should bring them back more often than one they called right or one they could not have seen coming."
+ !probe{ "with consenting newcomers, note after each of the first ten calls whether it was right, near, or far, and whether they asked for another; keep the calls and no names" =id[p_spw_play_second_line] =kind[field] }
+ $%[contrap.marks.pairs_answer_held, contrap.marks.answer_one_lines]
+ ~"./reasons-to-play.spw#spw_play_gap" ~#neighbor(nearest)
+ breaks: "in company people may ask for another line to please the host, so a second visit alone says more than a second line in the room"
+}
