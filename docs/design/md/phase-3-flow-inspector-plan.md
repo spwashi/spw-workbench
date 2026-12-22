@@ -1,5 +1,7 @@
 # Phase 3: Flow Inspector Becomes Real
 
+> **Checked 2026-12-21 against `main@f0fb9695`:** the `src/platform`, `src/app`, `src/ui`, `src/viz` and `src/infra` tree this document describes is not on main; it lives on `lore/main`. It is not ready for implementation on main. Its operator words (`^` tap, `*` branch) are one side of a naming clash recorded in `.agents/plans/audit-ui-data-models/wip.spw`.
+
 **Episode**: 9 (Season 3: Walkthroughs + Flow Unification)
 **Status**: Ready for implementation
 **Date**: 2026-01-18

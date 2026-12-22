@@ -1,5 +1,7 @@
 # Boonhonk Refactor Plan
 
+> **Checked 2026-12-21 against `main@f0fb9695`:** the `src/platform`, `src/app`, `src/ui`, `src/viz` and `src/infra` tree this document describes is not on main; it lives on `lore/main`. Its finished and unfinished tasks both belong to that tree; nothing here is open work on main.
+
 **Baseline commit:** 34c22a0
 **Target:** Fix CSS/JS semantic inconsistencies identified in BOONHONK-AUDIT.md
 **Strategy:** JS semantics → State surface → CSS namespace → Responsiveness

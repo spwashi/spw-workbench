@@ -1,6 +1,6 @@
 # Spw CLI Persistent Cache Design
 
-> Status: proposed; no persistent cache or `spw cache` command is implemented.
+> Status: partly built, checked 2026-12-21. `spw form` keeps parse columns on disk under `.spw/gen/session/columns` (91e05b57, `columns-cache.ts`). There is still no `spw cache` command, and no other command reads that tier.
 
 ## Intent
 

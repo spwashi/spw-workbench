@@ -1,5 +1,7 @@
 # Phase 3: Flow Inspector & Unified Visual Language - Demo Guide
 
+> **Checked 2026-12-21 against `main@f0fb9695`:** the `src/platform`, `src/app`, `src/ui`, `src/viz` and `src/infra` tree this document describes is not on main; it lives on `lore/main`. The demo cannot be run from main.
+
 **Date**: 2026-01-18
 **Status**: 🟢 **READY FOR TESTING**
 **Scope**: Breadcrumbs, Cross-Highlighting, Projection Indicators, Unified Visual Language

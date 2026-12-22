@@ -1,5 +1,7 @@
 # Research-Oriented Development Episodes (Workbench)
 
+> **Checked 2026-12-21 against `main@f0fb9695`:** the `src/platform`, `src/app`, `src/ui`, `src/viz` and `src/infra` tree this document describes is not on main; it lives on `lore/main`. The episodes that build on it are not open work on main.
+
 This document outlines a paced development plan structured as “episodes” suitable for research audiences and for producing screen recordings where visual semantics make both learning and video editing easier.
 
 The immediate target is **Vim Geology + layered navigation**: auditable key combinations, progressive disclosure, undo/redo foundations, and theming hooks that remain legible under motion and compression.

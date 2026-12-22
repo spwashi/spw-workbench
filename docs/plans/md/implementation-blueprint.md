@@ -1,5 +1,7 @@
 # Spw Workbench - Complete Implementation Blueprint
 
+> **Checked 2026-12-21 against `main@f0fb9695`:** the `src/platform`, `src/app`, `src/ui`, `src/viz` and `src/infra` tree this document describes is not on main; it lives on `lore/main`. The parser and runtime parts continue in `packages/spw-seed` and `packages/spw-runtime`.
+
 **Date**: 2026-01-18
 **Status**: Production-Ready (Phase 3 Complete)
 **Target**: From-scratch reimplementation by another model

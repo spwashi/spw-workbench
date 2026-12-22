@@ -1,5 +1,7 @@
 # Documentation Roadmap: Saturation-Based Semantics
 
+> **Checked 2026-12-21 against `main@f0fb9695`:** its dates have passed and its first target is an archival spec library; the current one is `lib/spw-v0.3.0`. No live plan carries these updates. Whether the saturation model is still the direction is an open question for the owner.
+
 **Status**: 🟢 **DIRECTION COMMITTED** (1ae9a95)
 **Created**: 2026-01-19
 **Scope**: All documentation that needs updating for saturation model
