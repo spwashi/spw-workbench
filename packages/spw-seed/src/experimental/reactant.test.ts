@@ -28,6 +28,14 @@ describe('readReactant', () => {
     expect(readReactant('a[b<c')!.owed).toBe('>]')
   })
 
+  it('reads a bracket left open inside a closed one as a pocket where it stands, not as something owed at the end', () => {
+    const inner = readReactant('{ a(one, b }')!
+    expect(inner).toMatchObject({ verdict: 'open', charge: 1, hands: { left: false, right: false }, owed: '' })
+    expect(inner.pockets).toMatchObject([{ kind: 'close', close: ')', at: { column: 12 }, depth: 1 }])
+    expect(readReactant('{ a(b } c[')!.owed).toBe(']')
+    expect(readReactant('a ) b (')!.hands.right).toBe(true)
+  })
+
   it('reads a key with no value as a right hand and a key hole', () => {
     const key = readReactant('role:')!
     expect(key).toMatchObject({ verdict: 'open', charge: 0, hands: { left: false, right: true } })

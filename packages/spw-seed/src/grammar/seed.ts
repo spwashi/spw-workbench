@@ -17,7 +17,7 @@ import {
 import { annotationNode, appositionNode } from './references'
 import { sequenceNode } from './expressions'
 import { proseNode } from './prose'
-import { openHoleWarning, readOpenHoles } from './open-holes'
+import { openHoleWarnings, readOpenHoles } from './open-holes'
 
 /**
  * Seed: annotation* sequence
@@ -79,14 +79,14 @@ export const seedNode: Parser<SeedNode> = named('seed',
       if (!reachedEOF || !(exprResult.success && exprResult.consumed > 0)) {
         const stop = readStop(stream, stall)
         stream.stop = stop
-        // Brackets still open at the end: read the structure with their closes
-        // supplied and report each open spot as a hole, rather than lose the
-        // structure before it to prose.
+        // Brackets with no close of their own: read the structure with the
+        // owed closes supplied and report each open spot as a hole, rather than
+        // lose the structure around it to prose.
         const opened = readOpenHoles(stream, stop, depth + 1, savedPos)
         if (opened) {
           stream.holes = opened.holes
           exprResult = opened.result
-          yield openHoleWarning(opened.holes, stop, 'seed', 'Structured parse', depth)
+          yield* openHoleWarnings(opened.holes, stop, 'seed', 'Structured parse', depth)
         }
       }
       if (!stream.holes && (!reachedEOF || !(exprResult.success && exprResult.consumed > 0))) {

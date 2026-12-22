@@ -91,6 +91,20 @@ describe('diagnostics — lexer errors reach the editor', () => {
     expect(hole).toMatchObject({ severity: 2, range: { start: { line: 1, character: 9 }, end: { line: 1, character: 10 } } })
     expect(hole.message).toBe('spwashi[ is still open at the end of the surface; read as a hole owed ]}')
   })
+
+  it('warns at each bracket left open inside another, once each', async () => {
+    const text = '^["one"]{ x(1 }\n^["two"]{ y{2\n  z( }'
+    const parseResult = parse(text, { eventPolicy: 'diagnostics' })
+    const deps = makeDeps({ text })
+    ;(deps.serverIndex as any).getDocument = () => ({ text, filePath: '/workspace/test.spw', selectorHits: [], parseResult })
+    await publishDiagnostics('file:///test.spw', deps)
+    const said = deps.diagnostics.map(d => `${d.source} ${d.range.start.line}:${d.range.start.character} ${d.message}`)
+    expect(said).toEqual([
+      'spw 0:11 x( is still open at the } on line 1; read as a hole owed )',
+      'spw 2:3 z( is still open at the } on line 3; read as a hole owed )',
+      'spw 1:8 { is still open at the end of the surface; read as a hole owed }',
+    ])
+  })
 })
 
 // ── Brace physics: unmatched braces ──────────────────────────

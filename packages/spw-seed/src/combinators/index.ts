@@ -30,7 +30,9 @@ export {
   getPosition,
   readStop,
   describeStop,
-  openBrackets,
+  owedCloses,
+  describeMeeting,
+  type OwedClose,
 } from './stream'
 
 // Re-export primitives

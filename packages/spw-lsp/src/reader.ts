@@ -18,7 +18,7 @@ import { outlineFromSource } from './handlers/outline'
 import type { LspDocumentSymbol } from './types'
 
 export { parse, parseExpression } from '@spwashi/spw-seed'
-// A surface ending with brackets open reads as structure; completeness.holes names each open spot to enter.
+// A bracket with no close of its own reads as structure; completeness.holes names each open spot to enter.
 export type { OpenHole, ParseCompletenessReceipt, ParseStop } from '@spwashi/spw-seed'
 // A key with its colon and no value reads as owed its value; completeness.keyHoles lists each one.
 export type { KeyHole } from '@spwashi/spw-seed'

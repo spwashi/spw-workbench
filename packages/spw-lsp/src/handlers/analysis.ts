@@ -9,6 +9,8 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import {
     analyzeParticleField,
+    closesOwed,
+    holesByPlace,
     parse,
     getSyntaxCatalogEntry,
     scanExperimentalRefs,
@@ -51,6 +53,7 @@ export async function publishDiagnostics(uri: string, deps: HandlerDeps): Promis
 
     // 1. Lexer & Parse errors + prose-fallback degradation
     const pr = doc.parseResult
+    const openPlaces = pr?.success ? holesByPlace(pr.completeness?.holes ?? []) : []
     if (pr) {
         for (const err of pr.errors) {
             const errData = (err.data ?? {}) as { message?: string }
@@ -98,20 +101,19 @@ export async function publishDiagnostics(uri: string, deps: HandlerDeps): Promis
             })
         }
 
-        // An open bracket at the end reads as a hole: the structure stands, and
-        // the writer sees where the close is owed.
-        const holes = pr.completeness?.holes
-        if (pr.success && holes?.length) {
-            const inner = holes[holes.length - 1]!
+        // A bracket with no close of its own reads as a hole: the structure
+        // stands, and the writer sees the bracket and where its close is owed.
+        for (const place of openPlaces) {
+            const inner = place[place.length - 1]!
             const line = Math.max(0, inner.open.position.line - 1)
             const character = Math.max(0, inner.open.position.column - 1)
             const named = inner.head ? `${inner.head}${inner.open.value}` : inner.open.value
-            const owed = holes.map(hole => hole.close).reverse().join('')
+            const where = inner.met ? `at the ${inner.met} on line ${inner.at.line}` : 'at the end of the surface'
             diagnostics.push({
                 range: { start: { line, character }, end: { line, character: character + inner.open.value.length } },
                 severity: 2,
                 source: 'spw',
-                message: `${named} is still open at the end of the surface; read as a hole owed ${owed}`,
+                message: `${named} is still open ${where}; read as a hole owed ${closesOwed(place)}`,
             })
         }
 
@@ -221,7 +223,7 @@ export async function publishDiagnostics(uri: string, deps: HandlerDeps): Promis
 
     // 4. Brace physics — unmatched braces + depth budget
     {
-        const braceStack: Array<{ line: number; character: number }> = []
+        const braceStack: Array<{ line: number; character: number; offset: number }> = []
         let maxDepth = 0
         let maxDepthLine = -1
 
@@ -238,7 +240,7 @@ export async function publishDiagnostics(uri: string, deps: HandlerDeps): Promis
             }
 
             if (token.type === 'CONTAINER_OPEN' && token.kind === '{') {
-                braceStack.push(at)
+                braceStack.push({ ...at, offset: token.span.start.offset })
                 if (braceStack.length > maxDepth) {
                     maxDepth = braceStack.length
                     maxDepthLine = at.line
@@ -257,8 +259,11 @@ export async function publishDiagnostics(uri: string, deps: HandlerDeps): Promis
             }
         }
 
-        // Report unclosed braces (innermost first)
+        // Report unclosed braces (innermost first), but not one the hole
+        // report above already names.
+        const named = new Set(openPlaces.map(place => place[place.length - 1]!.open.position.offset))
         for (const open of braceStack.reverse()) {
+            if (named.has(open.offset)) continue
             diagnostics.push({
                 range: { start: { line: open.line, character: open.character }, end: { line: open.line, character: open.character + 1 } },
                 severity: 2,

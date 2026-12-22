@@ -6,7 +6,10 @@ Version-local release records remain under `lib/spw-v*/CHANGELOG.md`. Commit `#[
 
 ## Unreleased
 
-Nothing has landed on main since parser release `2026.12.17`.
+- **Behavior change: a bracket left open inside another reads as a hole** — `{ a(one, b }` used to read as an empty `{ }` and call itself complete, with `a`, `one` and `b` gone. The close of an outer bracket now ends the brackets still open inside it: the line reads as `{ a(one, b) }`, `complete` is false, and `completeness.holes` names the `(`, the `)` it is owed, and the `}` it ran into (`met`, new; absent when the surface ended first). A surface can now hold several such places, and each gets its own `open-hole` warning. `?(` cut short by a missing close fails the same way instead of turning the rest of its line into text. Of the repository's 1,401 `.spw` files three read differently, all of which fell back to prose before; taking one close out of a clean file went unreported 16 times in 461 before and never in 496 now.
+- **A rule that fails puts the cursor back** — Every named grammar rule leaves the stream where it found it when it fails, so an optional slot that does not read can no longer swallow words. Prose fallbacks keep words they used to drop for the same reason.
+- **Experimental: reactants and inner holes** — `owed` holds only the closes owed at the end of the expression, which is what finishes it when written after it. A close owed inside a closed bracket is a pocket where it stands. The right hand is free when a bracket is open at the end, not whenever opens outnumber closes.
+- **Editor** — The language server warns once at each open bracket and says which close it ran into.
 
 ## 2026-12-17 — parser release 2026.12.17
 

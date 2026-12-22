@@ -12,7 +12,7 @@ export { DEFAULT_REVISION_ID_FORMS, REVISION_ID_FORMS, revisionIdForm, type Revi
 export { parse, parseExpression } from './parser'
 // The editor's index and selectors name these types; the reader build's types resolve them here.
 export type { ParseOutput } from './parser'
-// A surface that ends with brackets open reads as structure with holes; a host enters a hole at its open.
+// A bracket with no close of its own reads as structure with a hole; a host enters the hole at its open.
 export type { OpenHole, ParseCompletenessReceipt, ParseStop } from './parser'
 // A key with its colon and no value reads as owed its value; the receipt lists it under keyHoles.
 export type { KeyHole } from './parser'

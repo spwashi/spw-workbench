@@ -150,6 +150,10 @@ export {
   annotationNode,
   modifierChain,
   parameterNode,
+
+  // Brackets with no close of their own
+  holesByPlace,
+  closesOwed,
 } from './grammar'
 
 // Parser

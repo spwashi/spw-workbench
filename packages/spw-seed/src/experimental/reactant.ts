@@ -19,6 +19,8 @@
 
 import { parse } from '../parser'
 import type { KeyHole, OpenHole, ParseOutput } from '../parser'
+import { owedCloses } from '../combinators'
+import { closesOwed } from '../grammar'
 import type { Position, SlotAttachmentKind, Token, TokenType } from '../types'
 import { glyphsOfClass } from './glyphs/classes'
 
@@ -97,14 +99,18 @@ export interface Reactant {
   counts: ReactantCounts
   /** Open bounds less close bounds. */
   charge: number
-  /** A loose mark, a key's colon or an open bound at an edge, free to grip what comes next to it. */
+  /** A loose mark, a key's colon or a bound still open at an edge, free to grip what comes next to it. */
   hands: { left: boolean, right: boolean }
   verdict: ReactantVerdict
-  /** Brackets left open at the end, outermost first, as the parse receipt names them. */
+  /** Brackets with no close of their own, in the order they open, as the parse receipt names them. */
   holes: OpenHole[]
   /** Keys written with their colon and no value, in source order. */
   keyHoles: KeyHole[]
-  /** The closes still owed, innermost first (`]` for `spwashi[29`). */
+  /**
+   * The closes owed at the end, innermost first: what finishes the expression
+   * when written after it (`]` for `spwashi[29`). A close owed inside a closed
+   * bracket (`{ a(one, b }`) is a pocket where it stands, and not here.
+   */
   owed: string
   /**
    * Every place owed something, in source order: key holes wherever they
@@ -261,7 +267,8 @@ export function readReactant(source: string): Reactant | null {
   const last = atoms[atoms.length - 1]!
   const marksOnly = atoms.every((atom) => atom.kind === 'mark' && atom.role !== 'join')
   const left = marksOnly || first.role === 'join' || first.kind === 'close' || ((first.role === 'prefix' || first.role === 'lone') && BOTH.has(first.value))
-  const right = marksOnly || last.kind === 'key' || last.role === 'join' || last.role === 'prefix' || last.role === 'lone' || charge > 0
+  const endsOpen = owedCloses(tokens).some(({ before }) => (tokens[before]?.type ?? 'EOF') === 'EOF')
+  const right = marksOnly || last.kind === 'key' || last.role === 'join' || last.role === 'prefix' || last.role === 'lone' || endsOpen
 
   const receipt = read.completeness
   const holes = receipt.holes ?? []
@@ -284,7 +291,7 @@ export function readReactant(source: string): Reactant | null {
     verdict,
     holes,
     keyHoles,
-    owed: holes.map((hole) => hole.close).reverse().join(''),
+    owed: closesOwed(holes.filter((hole) => !hole.met)),
     pockets,
     modes: own.modes,
     named: own.named,
@@ -305,7 +312,7 @@ function pocketsOf(tokens: readonly Token[], holes: OpenHole[], keyHoles: KeyHol
     else if (CLOSES.has(token.type)) depth = Math.max(0, depth - 1)
     else if (token.type === 'HOLE') pockets.push({ kind: 'hole', at: token.span.start, depth })
   }
-  // Closes are owed at the end, innermost first, so the deepest comes first there.
+  // Closes owed at one place go innermost first, so the deepest comes first there.
   return pockets.sort((a, b) => a.at.offset - b.at.offset || b.depth - a.depth)
 }
 

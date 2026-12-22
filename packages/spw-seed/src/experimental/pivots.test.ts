@@ -174,7 +174,9 @@ describe('pivots', () => {
     }
     // Tight prefix operator chains upgrade parser read-back across the corpus sample,
     // and a mark written against a bracket (`probe!{…}`) now reads back as one thing.
-    expect(hash.digest('hex')).toBe('4812cfbdbfd8d1832c8c568325c036a7f95723b7bc75e5bed3770a8aa8542da0')
+    // An open block turned to `!"entry_points"{` no longer reads back: the parser used
+    // to drop the string and call the lone `!` whole.
+    expect(hash.digest('hex')).toBe('a1bfc6f12ece66420b7bd64836ad7c42ddb2c5b484dca34f21e5993d9d22f6cc')
     expect(keyed).toBe(162)
     expect(gained).toBe(127)
   }, 30_000)

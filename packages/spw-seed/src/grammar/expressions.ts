@@ -27,6 +27,7 @@ import {
   getPosition,
   current,
   peek,
+  readStop,
   advance,
   skipWhitespace,
   literal,
@@ -577,6 +578,11 @@ export const operationNode: Parser<OperationNode> = named('operation',
         if (scopeStep.value.success) {
           subject = scopeStep.value.value!
           consumed += scopeStep.value.consumed
+        } else if (readStop(stream, current(stream)).unclosed) {
+          // Words that do not read as a test stay the question's own text,
+          // below. A test cut short by a missing close is not text: it fails,
+          // so the reader can say what is owed.
+          return { success: false, consumed: 0, error: scopeStep.value.error }
         }
       }
     } else if (!subject && operatorToken.value === '~') {

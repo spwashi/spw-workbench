@@ -32,12 +32,23 @@ export function lazy<T>(fn: () => Parser<T>): Parser<T> {
 }
 
 /**
- * Give a parser a name for traces and error messages.
+ * Give a parser a name for traces and error messages, and hold it to one law:
+ * a rule that fails leaves the cursor where it found it. A caller that tries
+ * an optional slot can then go on as if it had not looked. Without the law,
+ * the `(one, b` in `{ a(one, b }` failed with the cursor on the `}`, and the
+ * body closed over words nobody had read.
+ *
  * When the stream is not keeping a rule trace, the name adds no events.
  */
 export function named<T>(name: string, parser: Parser<T>): Parser<T> {
   return function* namedParser(stream, depth): Generator<ParseEvent, ParseResult<T>, void> {
-    if (!stream.keepRuleTrace) return yield* parser(stream, depth + 1)
+    const start = stream.position
+
+    if (!stream.keepRuleTrace) {
+      const result = yield* parser(stream, depth + 1)
+      if (!result.success) stream.position = start
+      return result
+    }
 
     const pos = getPosition(stream)
 
@@ -56,6 +67,7 @@ export function named<T>(name: string, parser: Parser<T>): Parser<T> {
       yield step.value
       step = gen.next()
     }
+    if (!step.value.success) stream.position = start
 
     yield {
       type: 'exit',

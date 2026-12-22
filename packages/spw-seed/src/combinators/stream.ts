@@ -13,30 +13,33 @@ export interface ParseStop {
   value: string
   /** The top-level form the read fell back from. */
   opener: { position: Position; found: string; value: string }
-  /** At the end of a surface, the innermost bracket still owed a close. */
+  /** Where the read stopped at the end, or at a close that belongs to an outer bracket: the innermost bracket still owed its own. */
   unclosed?: { position: Position; value: string }
 }
 
 /**
- * A bracket left open at the end of a surface, read as a hole: the reader
- * supplies the owed close so what came before stays structure, and reports
- * the spot the close would fill. In `spwashi[29` the hole is the `[` headed
- * by `spwashi`, holding `29`, owing `]`.
+ * A bracket with no close of its own, read as a hole: the reader supplies the
+ * owed close so the words around it stay structure, and reports the spot the
+ * close would fill. In `spwashi[29` the hole is the `[` headed by `spwashi`,
+ * holding `29`, owing `]` at the end. In `{ a(one, b }` it is the `(` headed
+ * by `a`, owing `)` just before the `}` that holds it.
  */
 export interface OpenHole {
   /** The open as written, and where it stands. */
   open: { value: string; position: Position }
-  /** The close the reader supplied at the end of the surface. */
+  /** The close the reader supplied. */
   close: string
-  /** Where the close is owed: the end of the surface. */
+  /** Where the close is owed: just before the close of the bracket that holds it, or the end of the surface. */
   at: Position
+  /** The outer close it ran into (`}` in `{ a(one, b }`). Absent when the surface ended first. */
+  met?: string
   /** The name written tight before the open (`spwashi` in `spwashi[`, `^door` in `^door{`), or null. */
   head: string | null
   /** What stands inside the open so far, read from its tokens with single spaces at gaps; '' when nothing does. */
   body: string
-  /** The source the hole spans, from just after its open to the end of the surface. */
+  /** The source the hole spans, from just after its open to where its close is owed. */
   inside: { start: Position; end: Position }
-  /** Nesting, 0 for the outermost open bracket. The innermost hole is the last and deepest. */
+  /** How many brackets hold it, 0 at the top. Holes are listed as they open, so of those owed at one place the last is the innermost. */
   depth: number
 }
 
@@ -57,9 +60,9 @@ export interface TokenStream {
   furthest: number
   /** True while the cursor reads the body of a capsule-led block, `~<rationale>{…}`, where prose may stand. */
   proseGround: boolean
-  /** Set when a structured read falls back to prose, or ends with brackets still open. */
+  /** Set when a structured read falls back to prose, or meets a bracket still open. */
   stop?: ParseStop
-  /** Set when the read ended with brackets open and was read as structure with their closes supplied. */
+  /** Set when brackets had no close of their own and the surface was read as structure with their closes supplied. */
   holes?: OpenHole[]
   /**
    * When false, combinators build no rule-trace events. Errors and warnings
@@ -137,18 +140,40 @@ const CLOSERS: Record<string, string> = {
   '))': '((',
 }
 
-/** The brackets still owed a close after every token is read, outermost first. */
-export function openBrackets(tokens: readonly Token[]): Token[] {
-  const open: Token[] = []
-  for (const token of tokens) {
-    if (OPEN_TYPES.has(token.type)) open.push(token)
-    else if (CLOSE_TYPES.has(token.type) && open.at(-1)?.value === CLOSERS[token.value]) open.pop()
-  }
-  return open
+/** A bracket the source never closes, and the place its close is owed. */
+export interface OwedClose {
+  open: Token
+  /** Index of the token its close is owed before: the close of a bracket holding it, or the end of the surface. */
+  before: number
+  /** How many brackets hold it. */
+  depth: number
 }
 
-function innermostUnclosed(tokens: readonly Token[]): Token | undefined {
-  return openBrackets(tokens).at(-1)
+/**
+ * The brackets still owed a close, in the order they open. A close that
+ * belongs to an outer bracket ends every bracket still open inside it, so in
+ * `{ a(one, b }` the `(` is owed its close before the `}`. A close with no
+ * open of its own is passed over.
+ */
+export function owedCloses(tokens: readonly Token[]): OwedClose[] {
+  const open: Token[] = []
+  const owed: OwedClose[] = []
+  const owe = (from: number, before: number): void => {
+    for (let depth = from; depth < open.length; depth++) owed.push({ open: open[depth]!, before, depth })
+  }
+  for (let index = 0; index < tokens.length; index++) {
+    const token = tokens[index]!
+    if (OPEN_TYPES.has(token.type)) open.push(token)
+    if (!CLOSE_TYPES.has(token.type)) continue
+    let own = open.length - 1
+    while (own >= 0 && open[own]!.value !== CLOSERS[token.value]) own--
+    if (own < 0) continue
+    owe(own + 1, index)
+    open.length = own
+  }
+  const last = tokens.length - 1
+  owe(0, tokens[last]?.type === 'EOF' ? last : tokens.length)
+  return owed.sort((a, b) => a.open.span.start.offset - b.open.span.start.offset)
 }
 
 /** Read where structured parsing stopped, from the furthest any branch reached. */
@@ -156,7 +181,9 @@ export function readStop(stream: TokenStream, stall: Token): ParseStop {
   let index = stream.furthest
   while (stream.tokens[index]?.type === 'WHITESPACE' || stream.tokens[index]?.type === 'COMMENT') index++
   const deepest = stream.tokens[index] ?? stall
-  const unclosed = deepest.type === 'EOF' ? innermostUnclosed(stream.tokens) : undefined
+  const unclosed = deepest.type === 'EOF' || CLOSE_TYPES.has(deepest.type)
+    ? owedCloses(stream.tokens).filter(({ before }) => before === index).at(-1)?.open
+    : undefined
   return {
     position: deepest.span.start,
     found: deepest.type,
@@ -166,11 +193,16 @@ export function readStop(stream: TokenStream, stall: Token): ParseStop {
   }
 }
 
+/** What a read ran into with a bracket still open: the close of the bracket holding it, or the end of the surface. */
+export function describeMeeting(met: string | undefined, at: Position): string {
+  return met ? `met ${JSON.stringify(met)} on line ${at.line}, column ${at.column}` : 'reached the end of the surface'
+}
+
 /** A stop in words, for the warning a writer reads. */
 export function describeStop(stop: ParseStop, subject: string): string {
   if (stop.unclosed) {
     const { position, value } = stop.unclosed
-    return `${subject} reached the end of the surface with ${JSON.stringify(value)} from line ${position.line}, column ${position.column} still open; surface degraded to prose.`
+    return `${subject} ${describeMeeting(stop.found === 'EOF' ? undefined : stop.value, stop.position)} with ${JSON.stringify(value)} from line ${position.line}, column ${position.column} still open; surface degraded to prose.`
   }
   return `${subject} stopped at ${stop.found} ${JSON.stringify(stop.value)} (line ${stop.position.line}, column ${stop.position.column}); surface degraded to prose.`
 }

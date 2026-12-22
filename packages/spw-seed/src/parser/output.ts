@@ -33,9 +33,11 @@ export interface ParseCompletenessReceipt {
   /** Present on a prose fallback or an open hole: where the structured read stopped, and why it could not go on. */
   stop?: ParseStop
   /**
-   * Present when the surface ended with brackets still open and was read as
-   * structure with their closes supplied: one hole per open bracket, outermost
-   * first. `complete` is false while any hole stands.
+   * Present when brackets had no close of their own and the surface was read
+   * as structure with the owed closes supplied: one hole per bracket, in the
+   * order they open. Each says where its close is owed: at the end, or before
+   * the outer close it ran into (`met`). `complete` is false while any hole
+   * stands.
    */
   holes?: OpenHole[]
   /**

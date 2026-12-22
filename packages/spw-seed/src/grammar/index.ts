@@ -75,4 +75,4 @@ export { seedNode } from './seed'
 export { proseNode, proseTextNode } from './prose'
 
 // Open holes: brackets left open at the end of a surface
-export { readOpenHoles, describeOpenHoles, describeHoles, openHoleWarning, type OpenHoleRead } from './open-holes'
+export { readOpenHoles, describeOpenHoles, describeHoles, holesByPlace, closesOwed, foundAt, openHoleWarnings, type OpenHoleRead } from './open-holes'
