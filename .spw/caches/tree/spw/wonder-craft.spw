@@ -1,0 +1,233 @@
+# Wonder Craft
+#
+# How to wonder so that a question gives something back: what to hold, what to turn, when to guess, where to look, what to keep, and which questions to leave open.
+
+#>spw_wonder_craft
+#:layer #!pragmatics
+#:domain #!spw
+#:form #!field_guide
+#:level #!foundation
+#:review #!sourced
+#:valence #!boon
+
+^"emit"{
+ ~#title: "Wonder Craft"
+ ~#claim: "Wondering well is a handful of habits: hold one thing still, change one thing, guess before you look, try it a second way, and keep the line beside its answer."
+ ~#proof: "Each habit rests on runs made on 2026-12-21 or on a published study, and says where it stops."
+ ~#door: "Do one whole wonder in a minute, then read why each step is there."
+ ~#audience: "anyone with a question, hosts and teachers who ask them aloud, and agents who leave them open"
+ continuity: "Wonder Craft | guess before you look"
+ cold_open: "Hold one thing still, change one thing, and guess before you look; that is most of how a question starts to answer."
+}
+
+^"provenance"{
+ as_of: "2026-12-21"
+ generator: "claude-opus-5.6"
+ lineage: #[ "new", "the owner asked on 2026-12-21 to develop the wisdom of the wonder" ]
+ method: #authored
+ evidence: #[
+  "the runs are in the journal entry of 2026-12-21, whose first pass broke most of these habits and got four findings wrong",
+  "the five studies were matched in Crossref; four were read as abstracts on 2026-12-21, and Kornell was already on the shelf and its abstract reread"
+ ]
+ ^["receipts"]{
+  ^["r1"]{ event: #generated, at: "2026-12-21", agent: "claude-opus-5.6", care: #read, outcome: #raw }
+  ^["r2"]{ event: #sourced, at: "2026-12-21", agent: "claude-opus-5.6", care: #read, outcome: #pass }
+  ^["r3"]{ event: #gated, at: "2026-12-21", agent: "spw-cut-gate", care: #skim, outcome: #pass }
+ }
+}
+
+^["edges"]{
+ needs: [ ~"./doors/wonder.spw#spw_door_wonder" ]
+ grounds: [ ~"docs/theory/spw/wonder-field.spw#wonder_field" ]
+ feeds: [ ~"./reasons-to-play.spw#spw_reasons_to_play" ]
+ see: [ ~"./practice-modes.spw#spw_practice_modes", ~"./contraptions/mark-lever.spw#spw_lab_mark_lever" ]
+}
+
+^["concepts"]{
+ primary: [ #prediction, #hole ]
+ transfers: [ #active_learning, #dated_receipt ]
+ tensions: [ #overclaim, #silent_failure ]
+}
+
+#>spw_craft_minute
+^["one_minute"]{
+ steps: <<
+  "hold a word" ;
+  "turn one mark in the line" ;
+  "say what will come back" ;
+  "run it, and look in the drawers too" ;
+  "write down the line, the answer, and the day"
+ >>
+ line: "~{x} -> = -> !"
+ likely_call: "x"
+ answer: "x"
+ and_in_the_drawer: "x, still held: = filed it before ! let go"
+ ~#(the call was right, and the drawer still held a surprise)
+}
+
+^["set"]{
+ #>spw_craft_hold
+ ^["hold_one_thing_still"]{
+  #:claim #!interpretive
+  statement: "A change shows only against something that did not move. In a line, ~ is that something: it holds the thing sent and every write before it."
+  shows: ~"./contraptions/mark-lever.spw#spw_lab_mark_lever_place"
+ }
+ #>spw_craft_change
+ ^["change_one_thing"]{
+  #:claim #!emerging
+  statement: "Children of seven to ten who were taught to vary one thing at a time designed fair tests and carried the habit to new problems; probing questions alone did not teach it."
+  source: ~"../registries/sources/spw-branch.spw#src_spw_chen_klahr_1999"
+ }
+ #>spw_craft_change_here
+ ^["a_line_allows_it"]{
+  #:claim #!settled
+  statement: "Swapping any mark for any other, in six short lines, always gave a line that still read whole, so one thing can change while the rest stays put."
+  reads: %[contrap.marks.mark_swaps_n]
+  source: ~"../registries/sources/spw-contraptions.spw#src_contrap_change_runs"
+ }
+}
+
+^["call"]{
+ #>spw_craft_guess
+ ^["guess_before_you_look"]{
+  #:claim #!emerging
+  statement: "Students who only watched a physics demonstration understood it no better than students who never saw it; those who predicted the outcome first understood it better."
+  source: ~"../registries/sources/spw-branch.spw#src_spw_crouch_2004"
+ }
+ #>spw_craft_wrong_guess
+ ^["a_wrong_guess_pays"]{
+  #:claim #!emerging
+  statement: "People who tried a question and failed went on to remember the answer better than people who were shown both at once."
+  source: ~"../registries/sources/spw-branch.spw#src_spw_kornell_2009"
+ }
+ #>spw_craft_guess_here
+ ^["guesses_here"]{
+  #:claim #!settled
+  statement: "Written guesses beside a wonder went from fifteen in November to fifty-nine at the solstice, so the habit is taking hold here."
+  reads: %[spw.wonder.guesses_nov, spw.wonder.guesses_dec]
+  source: ~"../registries/sources/spw-branch.spw#src_spw_wonder_census"
+ }
+}
+
+^["look"]{
+ #>spw_craft_second_way
+ ^["try_it_a_second_way"]{
+  #:claim #!settled
+  statement: "An answer about one spelling is only about that spelling. A first pass tried each mark one way, and four of its findings fell to a second."
+  source: ~"../registries/sources/spw-contraptions.spw#src_contrap_mark_runs"
+  one_way: "~{x} -> ? answers yes, as if the thing were gone"
+  second_way: "~{x} -> ?{_} answers x, still held"
+ }
+ #>spw_craft_beside
+ ^["look_beside_the_answer"]{
+  #:claim #!settled
+  statement: "On a held word, about a third of all pairs of marks answer the same in both orders and leave something different written, so the answer alone would miss it."
+  reads: %[contrap.marks.pairs_n, contrap.marks.pairs_writes_held]
+  source: ~"../registries/sources/spw-contraptions.spw#src_contrap_mark_runs"
+ }
+ #>spw_craft_quiet
+ ^["look_where_it_is_quiet"]{
+  #:claim #!settled
+  statement: "About half of all one-character changes to a short line read as something new and report nothing, so silence after a change is a place to look."
+  reads: %[contrap.marks.slips_n, contrap.marks.slips_silent_pct]
+  source: ~"../registries/sources/spw-contraptions.spw#src_contrap_change_runs"
+  quietest: "^[n]{ x: .{a: 1}[reg=facet, y: 2 } reads as a frame with nothing in it, and nothing says so"
+ }
+}
+
+^["keep"]{
+ #>spw_craft_keep_line
+ ^["keep_the_line"]{
+  #:claim #!settled
+  statement: "An answer about code is true at a revision. Of fourteen recorded answers run again, three no longer held, eight days after the change that moved them."
+  reads: %[spw.wonder.claims_rerun, spw.wonder.claims_stale]
+  source: ~"../registries/sources/spw-branch.spw#src_spw_claims_rerun"
+  keep: "the line, what it answered, the revision, and the day"
+ }
+ #>spw_craft_count
+ ^["count_what_you_counted"]{
+  #:claim #!settled
+  statement: "A count is only as good as what was counted. One run of fourteen thousand random lines held about sixteen hundred different ones, because its generator repeated itself."
+  source: ~"../registries/sources/spw-contraptions.spw#src_contrap_mark_runs"
+  ask: "how many different things did you try, and how do you know?"
+ }
+}
+
+^["leave"]{
+ #>spw_craft_hole
+ ^["a_hole_not_a_gap"]{
+  #:claim #!interpretive
+  statement: "A gap says nothing, and a hole says that something is owed and where it goes. A question that ends in _ can be handed to someone."
+  in_a_line: "x -> {_ .. y} puts x where the hole is"
+  on_a_card: "~#answer: _ says the answer is owed"
+ }
+ #>spw_craft_close
+ ^["close_one"]{
+  #:claim #!settled
+  statement: "From November to the solstice this repository gained fifty-five wonders and forty-four guesses, and no answers. Before opening another, see whether one of yours can close tonight."
+  reads: %[
+   spw.wonder.anchors_nov,
+   spw.wonder.anchors_dec,
+   spw.wonder.answers_nov,
+   spw.wonder.answers_dec
+  ]
+  source: ~"../registries/sources/spw-branch.spw#src_spw_wonder_census"
+  worked: "the mark lever bench ended on a wonder about pairs and numbers; running it took a few seconds, so it became a claim before the page was finished"
+ }
+ #>spw_craft_open
+ ^["some_stay_open"]{
+  #:claim #!interpretive
+  statement: "Some questions stay open on purpose, because asking them is the practice or because the answer is someone else to give. Say which, so nobody answers one in passing."
+  instance: "the trial cards here hold a judgment left as _ until the owner makes it"
+ }
+}
+
+^["share"]{
+ #>spw_craft_halfway
+ ^["stop_halfway"]{
+  #:claim #!emerging
+  statement: "Preschoolers who were taught one thing a toy does kept to that one thing; those whose lesson broke off, or whose adult seemed not to know the toy, explored widely."
+  source: ~"../registries/sources/spw-branch.spw#src_spw_bonawitz_2011"
+ }
+ #>spw_craft_teach_asking
+ ^["teach_asking_hold_the_answer"]{
+  #:claim #!interpretive
+  statement: "Set beside the study of fair tests, this suggests a rule for a host: say how to ask, show half a line, and stop before what it does."
+  sources: [ ~"../registries/sources/spw-branch.spw#src_spw_bonawitz_2011", ~"../registries/sources/spw-branch.spw#src_spw_chen_klahr_1999" ]
+ }
+ in_a_room: <<
+  "put a held word on the screen" ;
+  "send it through two marks, and stop before the answer" ;
+  "take calls aloud" ;
+  "run it" ;
+  "swap the two marks and ask again"
+ >>
+ why_the_swap: "on a held word it changes the answer about one time in three, so neither call is safe"
+}
+
+^["limits"]{
+ holds: "for small questions that one sitting can run, read, or count"
+ fails: "the studies are of children, students, and trivia questions, and none used a notation. A question of meaning, taste, or another person may need time and company, and no run will close it."
+}
+
+^["try"]{
+ #>spw_craft_try
+ ^["one_wonder_tonight"]{
+  materials: [ "one question you have carried for a while", "a pencil", "whatever would answer it: a line, a page, or a person" ]
+  steps: << "write the question, and one line for your guess" ; "name the one thing you will change, or the one place you will look" ; "look, once" ; "write what you saw, the day, and whether it closed" >>
+  time: .{ n: 15, unit: "minutes" }
+  safety: "no hazard worth naming; ask before you write down what a person told you"
+  shows: ~"./wonder-craft.spw#spw_craft_close"
+ }
+}
+
+#>spw_wonder_craft_q
+?["Does calling the answer first bring a newcomer to write a line of their own sooner?"]{
+ #:depth #!educational ~#lens(applied attention)
+ #:claim #!speculative
+ ~#hypothesis: "Newcomers who say a guess aloud before each run should write their own first line sooner than those who only watch, because a wrong call leaves them something to test."
+ !probe{ "two consenting groups meet the same five lines, one calling first and one watching, and each notes by hand when they first write a line of their own" =id[p_spw_craft_call_first] =kind[field] }
+ $%[contrap.marks.pairs_answer_held]
+ ~"./wonder-craft.spw#spw_craft_guess" ~#neighbor(nearest)
+ breaks: "a line of marks is not a physics demonstration, and people who enjoy guessing may be the ones who write anyway"
+}

@@ -29,7 +29,10 @@
    care: #adversarial, outcome: #corrected
   }
   ^["r9"]{ event: #gated, at: "2026-10-03", agent: "spw-cut-gate", care: #skim, outcome: #pass }
+  ^["r10"]{ event: #revised, at: "2026-12-21", agent: "claude-opus-5.6", care: #audit, outcome: #pass }
+  ^["r11"]{ event: #gated, at: "2026-12-21", agent: "spw-cut-gate", care: #skim, outcome: #pass }
  }
+ added_december: "the wonder cells were counted on 2026-12-21, one method on two revisions; no earlier cell changed"
  status_legend: "settled cells were counted at the named commit or read from the linked source; verify cells hold a study measurement or vendor fact that must be re-run or re-read before use"
  recount: "code and cut counts are dated stills; rerun the command in at, at the commit it names, before citing a cell in a later revision"
  corrections: #[
@@ -56,6 +59,7 @@
  ^["research"]{ id: spw_research, identifier: spw.research }
  ^["keys"]{ id: spw_keys, identifier: spw.keys }
  ^["probes"]{ id: spw_probes, identifier: spw.probes }
+ ^["wonder"]{ id: spw_wonder, identifier: spw.wonder }
 }
 
 #>q_spw_seed
@@ -229,4 +233,24 @@
   at: "kind field or interview at 651b535b, the same count the working tree held earlier that day", src: ~"../sources/spw-branch.spw#src_spw_cut_gate", status: #settled }
  %spw.probes.census_kind{ value: 93, unit: "probe ids", abs: 0
   at: "kind census at 651b535b, the most common kind, ahead of lit at 81 and field at 80", src: ~"../sources/spw-branch.spw#src_spw_cut_gate", status: #settled }
+}
+
+#>q_spw_wonder
+^"wonder"{
+ %spw.wonder.anchors_nov{ value: 860, unit: "wonder anchors", abs: 0
+  at: "4ec18f3a in November, tracked surfaces outside archives", src: ~"../sources/spw-branch.spw#src_spw_wonder_census", status: #settled }
+ %spw.wonder.anchors_dec{ value: 915, unit: "wonder anchors", abs: 0
+  at: "f0fb9695 on 2026-12-21, the same count", src: ~"../sources/spw-branch.spw#src_spw_wonder_census", status: #settled }
+ %spw.wonder.guesses_nov{ value: 15, unit: "written guesses", abs: 0
+  at: "4ec18f3a, an expect line beside the question", src: ~"../sources/spw-branch.spw#src_spw_wonder_census", status: #settled }
+ %spw.wonder.guesses_dec{ value: 59, unit: "written guesses", abs: 0
+  at: "f0fb9695 on 2026-12-21, the same count", src: ~"../sources/spw-branch.spw#src_spw_wonder_census", status: #settled }
+ %spw.wonder.answers_nov{ value: 22, unit: "written answers", abs: 0
+  at: "4ec18f3a", src: ~"../sources/spw-branch.spw#src_spw_wonder_census", status: #settled }
+ %spw.wonder.answers_dec{ value: 22, unit: "written answers", abs: 0
+  at: "f0fb9695 on 2026-12-21, the same count", src: ~"../sources/spw-branch.spw#src_spw_wonder_census", status: #settled }
+ %spw.wonder.claims_rerun{ value: 14, unit: "recorded answers", abs: 0
+  at: "the ones run again at f0fb9695 on 2026-12-21", src: ~"../sources/spw-branch.spw#src_spw_claims_rerun", status: #settled }
+ %spw.wonder.claims_stale{ value: 3, unit: "recorded answers", abs: 0
+  at: "those of the 14 that no longer held, all since cfdb47aa on 2026-12-13", src: ~"../sources/spw-branch.spw#src_spw_claims_rerun", status: #settled }
 }

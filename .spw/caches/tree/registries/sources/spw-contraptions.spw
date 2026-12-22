@@ -28,7 +28,10 @@
    event: #fact_checked, at: "2026-10-03", agent: "claude-opus-5.5 fact-checker"
    care: #adversarial, outcome: #corrected
   }
+  ^["r9"]{ event: #revised, at: "2026-12-21", agent: "claude-opus-5.6", care: #audit, outcome: #pass }
+  ^["r10"]{ event: #gated, at: "2026-12-21", agent: "spw-cut-gate", care: #skim, outcome: #pass }
  }
+ added_december: "on 2026-12-21 two observation entries were added at f0fb9695, mark runs and change runs, and Heath's Archimedes for the lever; no earlier row changed"
  checked: "journal entries marked crossref were matched against Crossref metadata on 2026-10-02; web entries were fetched that day; books marked writer come from the writer and keep this registry at spot_checked"
  code_pin: "code and canon entries quote path:line at commit 1aa1dc23; line numbers drift with edits, so recheck them against that commit"
  fact_check: "on 2026-10-03 an adversarial pass refetched Grunbaum, the Leipzig rules, Barina, Media Queries, and the Met Office page, matched Bruns, Thomas, and Robinson and Goforth in Crossref, and read every code and canon line at 1aa1dc23; the other books were checked from reviewer knowledge only, so the registry stays spot_checked"
@@ -96,6 +99,20 @@
   pin: "runs on 2026-10-03 used a working tree at 651b535b whose seed grammar, lexer, and AST types match 1aa1dc23, so they pin to 1aa1dc23; interpretSeed runs and claim-frame counts live under the bench runs"
   note: "each observation names its input string; rerun it before trusting it at a later commit"
  }
+ #>src_contrap_mark_runs
+ ^["mark_runs"]{
+  title: "Runs of marks on one word"
+  cites: "runSpw from packages/spw-runtime over every line of one to four marks, begun from a plain word and from a held one, with time stamps and the record of the spelling set aside"
+  commit: "f0fb9695", at: "2026-12-21", kind: #observation, see: ~"../../../journal/2026-12-21-longest-night.spw#journal_2026_12_21_longest_night"
+  note: "the journal entry keeps the method, the lines, and what a first pass got wrong; the mark-effects plan holds the table that would rerun them"
+ }
+ #>src_contrap_change_runs
+ ^["change_runs"]{
+  title: "One character changed, and one bracket taken out"
+  cites: "parse from packages/spw-seed over every one-character change to six short lines, and over clean surfaces with one closing bracket removed"
+  commit: "f0fb9695", at: "2026-12-21", kind: #observation, see: ~"../../../journal/2026-12-21-longest-night.spw#longest_night_quiet"
+  note: "a change counts as reported when the read has an error, a warning, a hole, or falls to prose"
+ }
  #>src_contrap_cut_contract
  ^["cut_contract"]{ title: "Cut contract 2026-09-30: size, claim length, and review honesty rules", cites: ".spw/caches/2026-09-30/contract.spw:47,118,161,171", commit: "651b535b", kind: #cut, see: ~"../../contract.spw#cut_contract" }
  #>src_contrap_canon_register_geometry
@@ -119,6 +136,10 @@
 }
 
 ^["dimension_and_symmetry"]{
+ #>src_contrap_heath_archimedes
+ ^["heath_archimedes"]{ title: "The Works of Archimedes", authors: "Archimedes; edited by T. L. Heath", year: 1897, publisher: "Cambridge University Press",
+  note: "On the Equilibrium of Planes, Book I, Propositions 6 and 7, gives the law of the lever",
+  checked: "crossref lists the 2009 reissue, doi 10.1017/cbo9780511695124; the propositions come from the writer", kind: #primary }
  #>src_contrap_buckingham_1914
  ^["buckingham_1914"]{ title: "On Physically Similar Systems; Illustrations of the Use of Dimensional Equations", authors: "E. Buckingham", year: 1914, venue: "Physical Review 4(4):345-376", checked: "crossref", kind: #article }
  #>src_contrap_bridgman_1922

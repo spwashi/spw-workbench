@@ -28,7 +28,10 @@
    event: #fact_checked, at: "2026-10-03", agent: "claude-opus-5.5 fact-checker"
    care: #adversarial, outcome: #corrected
   }
+  ^["r9"]{ event: #revised, at: "2026-12-21", agent: "claude-opus-5.6", care: #audit, outcome: #pass }
+  ^["r10"]{ event: #gated, at: "2026-12-21", agent: "spw-cut-gate", care: #skim, outcome: #pass }
  }
+ added_december: "the marks cells were counted at f0fb9695 on 2026-12-21 over every line named, and hold for that runtime only; no earlier cell changed"
  status_legend: "settled cells were read from the linked source or follow from a stated exact derivation; verify cells hold a reported value no one on this bench has read in its source yet"
  derivations: "a cell with a derivation field states how its value follows from definitions; the derivation checker contraption reads these fields, and no gate evaluates them yet"
  review_note: "every cell links a source; the 2x2 game count now carries its derivation and is settled; on 2026-10-03 an adversarial pass rechecked the derivations and counts the bench cites, corrected the drift direction, and found no other error"
@@ -50,6 +53,7 @@
  ^["num"]{ id: contrap_num, identifier: contrap.num }
  ^["games"]{ id: contrap_games, identifier: contrap.games }
  ^["band"]{ id: contrap_band, identifier: contrap.band }
+ ^["marks"]{ id: contrap_marks, identifier: contrap.marks }
 }
 
 ^["keys"]{
@@ -59,6 +63,7 @@
  num: #[ collatz_verified_log2, eca_rule_count, primes_below_100, collatz_27_steps ]
  games: #[ strict_ordinal_2x2_count ]
  band: #[ beaufort_force_count, beaufort_mps_shared_n ]
+ marks: #[ told_apart_held, told_apart_word, lines_1_to_4, rules_n, two_mark_lines, answer_one_lines, answer_nothing_lines, answer_word_lines, pairs_n, pairs_answer_held, pairs_writes_held, turn_last_pct, turn_first_pct, turn_first_writes_pct, turn_nothing_pct, mark_swaps_n, slips_n, slips_silent_pct, brackets_removed_n, brackets_silent_n ]
 }
 
 #>q_lab_dim
@@ -167,5 +172,89 @@
  %contrap.band.beaufort_mps_shared_n{
   value: 5, unit: "whole m/s readings listed under two forces", abs: 0
   at: "Met Office limits in m/s, read 2026-10-03: 2, 11, 14, 17, and 21 each close one band and open the next", src: ~"../sources/spw-contraptions.spw#src_contrap_metoffice_beaufort", status: #settled
+ }
+}
+
+#>q_contrap_marks
+^"marks"{
+ %contrap.marks.told_apart_held{
+  value: 12, unit: "marks", abs: 0
+  at: "marks a held word tells apart by answer and writes together", src: ~"../sources/spw-contraptions.spw#src_contrap_mark_runs", status: #settled
+ }
+ %contrap.marks.told_apart_word{
+  value: 10, unit: "marks", abs: 0
+  at: "marks a plain word tells apart, since ! matches . and * matches = there", src: ~"../sources/spw-contraptions.spw#src_contrap_mark_runs", status: #settled
+ }
+ %contrap.marks.lines_1_to_4{
+  value: 22620, unit: "lines", abs: 0, derivation: "12 + 12^2 + 12^3 + 12^4"
+  at: "every arrow line of one to four marks from one starting word", src: ~"../sources/spw-contraptions.spw#src_contrap_mark_runs", status: #settled
+ }
+ %contrap.marks.rules_n{
+  value: 9, unit: "rules", abs: 0
+  at: "the short rules that named the kind of answer of all of those lines", src: ~"../sources/spw-contraptions.spw#src_contrap_mark_runs", status: #settled
+ }
+ %contrap.marks.two_mark_lines{
+  value: 144, unit: "lines", abs: 0, derivation: "12^2"
+  at: "every arrow line of two marks from one starting word", src: ~"../sources/spw-contraptions.spw#src_contrap_mark_runs", status: #settled
+ }
+ %contrap.marks.answer_one_lines{
+  value: 1, unit: "lines", abs: 0
+  at: "two-mark lines from a held word that answer 1", src: ~"../sources/spw-contraptions.spw#src_contrap_mark_runs", status: #settled
+ }
+ %contrap.marks.answer_nothing_lines{
+  value: 3, unit: "lines", abs: 0
+  at: "two-mark lines from a held word that answer nothing", src: ~"../sources/spw-contraptions.spw#src_contrap_mark_runs", status: #settled
+ }
+ %contrap.marks.answer_word_lines{
+  value: 20, unit: "lines", abs: 0
+  at: "two-mark lines from a held word that answer the word itself", src: ~"../sources/spw-contraptions.spw#src_contrap_mark_runs", status: #settled
+ }
+ %contrap.marks.pairs_n{
+  value: 66, unit: "pairs of marks", abs: 0, derivation: "12 x 11 / 2"
+  at: "unordered pairs of two different marks", src: ~"../sources/spw-contraptions.spw#src_contrap_mark_runs", status: #settled
+ }
+ %contrap.marks.pairs_answer_held{
+  value: 23, unit: "pairs of marks", abs: 0
+  at: "pairs whose order changes the answer on a held word", src: ~"../sources/spw-contraptions.spw#src_contrap_mark_runs", status: #settled
+ }
+ %contrap.marks.pairs_writes_held{
+  value: 24, unit: "pairs of marks", abs: 0
+  at: "pairs whose order changes only what is written, on a held word", src: ~"../sources/spw-contraptions.spw#src_contrap_mark_runs", status: #settled
+ }
+ %contrap.marks.turn_last_pct{
+  value: 75, unit: "percent of turns", abs: 0
+  at: "turning the last of four marks changes the answer, from a plain word", src: ~"../sources/spw-contraptions.spw#src_contrap_mark_runs", status: #settled
+ }
+ %contrap.marks.turn_first_pct{
+  value: 47, unit: "percent of turns", abs: 0
+  at: "turning the first of four marks changes the answer, from a plain word", src: ~"../sources/spw-contraptions.spw#src_contrap_mark_runs", status: #settled
+ }
+ %contrap.marks.turn_first_writes_pct{
+  value: 30, unit: "percent of turns", abs: 0
+  at: "turning the first of four marks changes only what is written, from a plain word", src: ~"../sources/spw-contraptions.spw#src_contrap_mark_runs", status: #settled
+ }
+ %contrap.marks.turn_nothing_pct{
+  value: 15, unit: "percent of turns", abs: 0
+  at: "turning any one of four marks changes neither, from a plain word", src: ~"../sources/spw-contraptions.spw#src_contrap_mark_runs", status: #settled
+ }
+ %contrap.marks.mark_swaps_n{
+  value: 88, unit: "one-mark swaps", abs: 0
+  at: "every swap of a mark for another mark in six short lines, all read whole", src: ~"../sources/spw-contraptions.spw#src_contrap_change_runs", status: #settled
+ }
+ %contrap.marks.slips_n{
+  value: 2013, unit: "one-character changes", abs: 0
+  at: "every other mark, letter, or bracket in place of one character, in the same six lines", src: ~"../sources/spw-contraptions.spw#src_contrap_change_runs", status: #settled
+ }
+ %contrap.marks.slips_silent_pct{
+  value: 48, unit: "percent of changes", abs: 0
+  at: "changes that read as something new with no report", src: ~"../sources/spw-contraptions.spw#src_contrap_change_runs", status: #settled
+ }
+ %contrap.marks.brackets_removed_n{
+  value: 1500, unit: "removals", abs: 0
+  at: "one closing bracket taken out of a surface that read whole and clean", src: ~"../sources/spw-contraptions.spw#src_contrap_change_runs", status: #settled
+ }
+ %contrap.marks.brackets_silent_n{
+  value: 59, unit: "removals", abs: 0
+  at: "those that said nothing", src: ~"../sources/spw-contraptions.spw#src_contrap_change_runs", status: #settled
  }
 }
