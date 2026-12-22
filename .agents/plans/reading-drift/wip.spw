@@ -34,6 +34,7 @@
 ^["open"]{
  # Unresolved questions. When resolved: log in stream, then move to ^["done"] as ~#resolved(label).
  ?[reading_noun]: "Does the gate keep the word readings? Seed already has LineReading and SlotReading for a line's slots, and spw readings is an alias of spw lattice for appositions; this is a third use, in a schema name (spw.readings/1) and a flag (--readings) that are cheap to rename only before they land."
+ ?[answers_too]: "The gate keeps how a line reads, not what it answers. A runtime change can move an answer and leave every reading as it was, and nothing lists it. Does the gate keep the answers of a small fixed set of lines too, or is that the job of the table mark-effects plans?"
 }
 
 ^["commits"]{
@@ -60,6 +61,7 @@
  >>[2026-12-21 18:55] implement — The four slices the 2026-11-12 entries call uncommitted are in 7ac16434; fingerprint-readings.test.ts and the seed readings tests hold them.
  >>[2026-12-21 18:55] observe — Reading changes have outrun ~[grammar_receipt]. Pull requests 4 to 13 (2026-12-17 and 18) changed how open brackets, valueless keys, marks before brackets and spaced marks read; the changelog counts 349 lines in 37 files for one of them (0bff5f7b), and no commit cites a readings check. The gate still has no slot column, so it cannot see a slot change.
  >>[2026-12-21 18:55] verify — Planned lines read against main@f0fb9695. Landed: line_reading_fingerprint (7ac16434), readings_snapshot (7ac16434), readings_check (7ac16434), corpus_by_path (7ac16434). Open, with no landing commit found: release_readings, grammar_receipt.
+ >>[2026-12-21 20:14] observe — Three recorded answers moved with cfdb47aa and were found by hand eight days later (journal 2026-12-21-longest-night). ?[answers_too] asks where that watch belongs.
 }
 
 ^["cache"]{
@@ -68,8 +70,8 @@
  ~#rebased_at: ""
  ~#files_hot: "packages/spw-seed/src/experimental/columns/readings.ts, packages/spw-cli/src/fingerprint-readings.ts"
  ~#next_commit: "release_readings"
- ~#open_count: "1"
- ~#last_stream: "2026-12-21 18:55"
+ ~#open_count: "2"
+ ~#last_stream: "2026-12-21 20:14"
 }
 
 ^["done"]{

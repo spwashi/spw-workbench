@@ -43,6 +43,7 @@
  # Unresolved questions. When resolved: log in stream, then move to ^["done"] as ~#resolved(label).
  ?[capsule_before_pair]: ~"./wip.spw#wonder_brace_slot_reading_capsule_before_pair"
  ?[headless_line]: "Does a line with no word, {chronicles} <of> (narnia), read as one expression whose slots are filled and whose head is empty, as the consumer's reader reads it?"
+ ?[both_sides]: "With marks on both sides of one operand, which acts last? The parser reads $[x]# as # over ($[x]), as operator-combinations wrote on 2026-12-13; act-chains wrote the reverse on 2026-11-14. The two readings and what turns on them are in docs/theory/spw/act-chains.spw, frame both_sides."
 }
 
 #>wonder_brace_slot_reading_capsule_before_pair
@@ -69,6 +70,9 @@
  .[persona_at_binding](cfdb47aa): "&[seed,runtime] — preserve operator placement through inspection and evaluation"
  .[name_glued_postfix](d14dff40): "^seed[seed,cli] — bind marks glued after completed operands as postfix operations"
  ~[consumer_reader_parity]: "![seed] — the consumer's readExpressionSlots and seed agree on its 986 route expressions; the consumer can then retire its scanner into seed's export"
+ ~[prefix_quote_parity]: "&[seed] — a mark before a quoted phrase takes it the same way whichever mark it is; today ^ ~ ? @ # hold it and ! * = & $ . % leave it as a second statement"
+ ~[scene_before_body]: "![seed] — a failing fixture where ~night(live){you} and ~night{you}(live) hold the same thing; today a scene or a <c> written before the body moves the body off the mark, so the first holds night and the second you"
+ ~[both_sides_fixture]: "![seed] — after ?[both_sides]: hold the order of X[x]Y in a test for all pairs, so a grammar change cannot turn it round unseen; today the tests hold only that no mark is lost"
 }
 
 ^["stream"]{
@@ -91,6 +95,8 @@
  >>[2026-12-21 18:55] surprise — ~[capsule_slot_after_word] was to wait on ?[capsule_before_pair], and the owner trial was never recorded as judged. The code reads it as a slot since 07493e66. The question stays open as keep or revert; nothing here answers it.
  >>[2026-12-21 18:55] note — The mark-before-bracket and chain rules of 2026-12-17 and 18 (88088211, fa1ef0a6) changed what name_glued_postfix set up. They are kept in reactant-reading.
  >>[2026-12-21 18:55] verify — Planned lines read against main@f0fb9695. Landed: medial_stays_on_line (07493e66), slot_order_fixtures (07493e66), capsule_slot_after_word (07493e66), slot_order_kept (07493e66), preview_keeps_order (07493e66), name_glued_postfix (d14dff40), persona_at_binding (cfdb47aa). In progress: prefix_body_parity, word, body and frame agree across prefix marks, and ~<c> reads as an Operation; !<c>, ?<c> and *<c> still read as a medial Capsule; capsule_slot_after_operation, the line is one expression, but the capsule sits on the Expression and not in the slot of the operation; only the @ forms of cfdb47aa carry it on the operation. Open, with no landing commit found: consumer_reader_parity.
+ >>[2026-12-21 20:14] observe — Two more places where which mark, or which order, decides what a mark holds. Before a quote, five marks hold and seven stand apart, so 53 of 60 marked lines read as one thing. After a mark's word, a scene written first takes the body with it onto the expression, and the runtime reports both as left out. Both belong beside ~[prefix_body_parity] (journal 2026-12-21-longest-night).
+ >>[2026-12-21 20:32] observe — Two theory pages give opposite orders for marks on both sides of one operand, and no test holds either. It shows when run: ~{x}! answers x and !{x}~ answers x still held.
 }
 
 ^["cache"]{
@@ -99,8 +105,8 @@
  ~#rebased_at: ""
  ~#files_hot: "packages/spw-seed/src/grammar/expressions.ts, packages/spw-seed/src/instrumentation/preview.ts"
  ~#next_commit: "capsule_slot_after_operation"
- ~#open_count: "2"
- ~#last_stream: "2026-12-21 18:55"
+ ~#open_count: "3"
+ ~#last_stream: "2026-12-21 20:32"
 }
 
 ^["done"]{
