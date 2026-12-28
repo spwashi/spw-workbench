@@ -27,8 +27,8 @@ export { readReactant, keyAffinity, REACTANT_SCHEMA } from '@spwashi/spw-seed'
 export type { KeyAffinity, Reactant, ReactantAtom, ReactantCounts, ReactantKind, ReactantRole, ReactantVerdict } from '@spwashi/spw-seed'
 export { readBias, type BiasEdge, type BiasSign, type BiasTarget } from '@spwashi/spw-seed'
 // Slot reading and slot hashing, for pages that lay a line out or rewrite one slot of it
-export { readLine, readAt, writeLine, writeAt, joinParts, slotHash, SLOT_KEYS, SLOT_NAMES, BONDS } from '@spwashi/spw-seed'
-export type { SlotReading, SlotSpan, LineChange, SlotHash, SlotKey, BondName } from '@spwashi/spw-seed'
+export { readLine, readLineGroups, readRange, readAt, writeLine, writeAt, joinParts, slotHash, SLOT_KEYS, SLOT_NAMES, BONDS } from '@spwashi/spw-seed'
+export type { SlotReading, SlotSpan, LinePart, LineCompound, LineGroup, LineGroupJoin, LineGroupsReading, LineChange, SlotHash, SlotKey, PairKey, BondName } from '@spwashi/spw-seed'
 // A line said in names (an accessible name, a text face) and a click for every brace. Experimental.
 export { spokenLine, unsaid, SPOKEN_NAMES, SPOKEN_NAMES_SITE, SPOKEN_SCHEMA } from '@spwashi/spw-seed'
 export { pivotsOf, readFragments, pivotReadCounts, splitMarks, ACT_MARKS, PIVOT_NAMES, PIVOTS_SCHEMA } from '@spwashi/spw-seed'
@@ -173,4 +173,49 @@ export { previewQuestionFold, applyQuestionFold, type QuestionSelection, type Qu
 export {
   formatSpw, inspectForm, produceNormalizedSourceProducts, SOURCE_NORMALIZE_PRODUCT,
   type FormBinding, type FormInspection, type SourceOccurrence,
+} from '@spwashi/spw-seed'
+export {
+  ancestryAtOffset,
+  collectContainers,
+  containerTokens,
+  indexTokenBrackets,
+  readActChain,
+  type ASTAncestry,
+  type ActChainStep,
+  type ActChainView,
+  type BracketSide,
+  type ContainerTokenEdges,
+  type IndexedContainer,
+  type SelectionStep,
+  type TokenBracketIndex,
+} from '@spwashi/spw-seed'
+export {
+  buildLexerDispatch,
+  describeLexerDispatch,
+  type LexDispatchEntry,
+  type LexDispatchRule,
+  type LexerDispatchTable,
+} from '@spwashi/spw-seed'
+export {
+  CONTAINER_BOUNDARIES,
+  asUniformContainer,
+  fillTypedHole,
+  invertPermutation,
+  isContainerNode,
+  permuteShells,
+  readPairedShells,
+  readShellStack,
+  reverseShells,
+  type ContainerBoundaryDescriptor,
+  type ContainerCloseDelimiter,
+  type ContainerJoinSpan,
+  type ContainerNode,
+  type ContainerOpenDelimiter,
+  type ExplicitSpanTarget,
+  type PairedShellsView,
+  type ShellStack,
+  type ShellTextEdit,
+  type ShellTransformResult,
+  type UniformContainer,
+  type UniformContainerKind,
 } from '@spwashi/spw-seed'
