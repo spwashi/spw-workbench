@@ -18,7 +18,7 @@
  * file, so the breadcrumb reports the frame the cursor is actually inside.
  */
 
-import { parse, significantTokens } from '@spwashi/spw-seed'
+import { lex, significantTokens } from '@spwashi/spw-seed'
 import type { Token } from '@spwashi/spw-seed'
 import { SK, type LspDocumentSymbol, type LspRange } from '../types'
 
@@ -109,7 +109,7 @@ function declaredSymbol(line: Token[]): { name: string; kind: number; detail: st
  */
 export function outlineFromSource(text: string, tokensOverride?: readonly Token[]): LspDocumentSymbol[] {
   const lines = text.split('\n')
-  const tokens = tokensOverride ?? parse(text, { eventPolicy: 'none' }).tokens
+  const tokens = tokensOverride ?? lex(text, { eventPolicy: 'none' }).tokens
 
   const roots: LspDocumentSymbol[] = []
   const stack: Array<{ symbol: LspDocumentSymbol; bodyDepth: number }> = []
@@ -151,6 +151,13 @@ export function outlineFromSource(text: string, tokensOverride?: readonly Token[
   }
 
   const significant = significantTokens(tokens)
+  const byLine = new Map<number, Token[]>()
+  for (const token of significant) {
+    const lineNo = token.span.start.line
+    const bucket = byLine.get(lineNo)
+    if (bucket) bucket.push(token)
+    else byLine.set(lineNo, [token])
+  }
 
   for (const token of significant) {
     const line = token.span.start.line
@@ -160,7 +167,7 @@ export function outlineFromSource(text: string, tokensOverride?: readonly Token[
       // waiting for a `{` was a leaf, not a container.
       flushLeaf()
       currentLine = line
-      lineTokens = significant.filter((t) => t.span.start.line === line)
+      lineTokens = byLine.get(line) ?? []
       const declared = declaredSymbol(lineTokens)
       pending = declared ? { ...declared, at: token } : null
     }
