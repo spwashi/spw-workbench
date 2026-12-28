@@ -70,6 +70,11 @@
   keys: #[ ecma262_edition_2026, maglev_chrome_major, abet_math_science_credits ]
   plane: world, scope: corpus, scheme: tol, algorithm: world.registry_lookup, form: scalar
  }
+ ^["hci"]{
+  id: formal_hci, operator: "%", identifier: formal.hci
+  keys: #[ cmn_perceptual_cycle_ms, cmn_cognitive_cycle_ms, cmn_motor_cycle_ms, wcag_aa_large_contrast ]
+  plane: world, scope: corpus, scheme: tol, algorithm: world.registry_lookup, form: scalar
+ }
 }
 
 #>q_formal_fp
@@ -319,6 +324,34 @@
   as_of: "2026-10-03"
   abs: 0
   src: ~"../sources/formal.spw#src_formal_abet_2026"
+  status: #settled
+ }
+}
+
+#>q_formal_hci
+^"hci"{
+ %formal.hci.cmn_perceptual_cycle_ms{
+  value: 100, unit: "ms", abs: 50
+  at: "Model Human Processor perceptual cycle time tau_P, typical 100 ms with reported range 50 to 200 ms"
+  src: ~"../sources/formal.spw#src_formal_cmn_1983"
+  status: #settled
+ }
+ %formal.hci.cmn_cognitive_cycle_ms{
+  value: 70, unit: "ms", abs: 45
+  at: "Model Human Processor cognitive cycle time tau_C, typical 70 ms with reported range 25 to 170 ms"
+  src: ~"../sources/formal.spw#src_formal_cmn_1983"
+  status: #settled
+ }
+ %formal.hci.cmn_motor_cycle_ms{
+  value: 70, unit: "ms", abs: 30
+  at: "Model Human Processor motor cycle time tau_M, typical 70 ms with reported range 30 to 100 ms"
+  src: ~"../sources/formal.spw#src_formal_cmn_1983"
+  status: #settled
+ }
+ %formal.hci.wcag_aa_large_contrast{
+  value: 3.0, unit: "contrast ratio", abs: 0
+  at: "WCAG 2.2 success criterion 1.4.3, level AA minimum luminance contrast for large-scale text"
+  src: ~"../sources/spw-branch.spw#src_spw_wcag_22"
   status: #settled
  }
 }

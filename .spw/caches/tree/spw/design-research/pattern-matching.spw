@@ -1,0 +1,142 @@
+# Pattern Matching and Structural Queries
+#
+# Algebraic destructuring in ML and Rust, match-and-pin in Elixir, bidirectional unification in Prolog, tree-axis selection in CSS Selectors, and Spw.q structural AST queries -- comparing what each system binds, verifies, or leaves open.
+
+#>lang_design_pattern_matching
+#:layer #!reference
+#:domain #!lang_design
+#:form #!comparison
+#:level #!advanced
+#:review #!spot_checked
+#:valence #!bone
+
+^"emit"{
+ ~#title: "Pattern Matching and Structural Queries"
+ ~#claim: "ML and Rust check closed algebraic case splits, Elixir matches or pins dynamic shapes, Prolog unifies bidirectionally, and CSS Selectors plus Spw.q query open trees without exhaustiveness."
+ ~#proof: "Maranget's matrix algorithm proves exhaustiveness and redundancy statically over finite constructors; Rust adds refutability and move-versus-borrow semantics; Elixir separates binding from comparison with the pin operator; Robinson's unification solves bidirectional term equations; Spw.q matches AST sigils, boundaries, and modifiers structurally."
+ ~#door: "Ask four questions of any matching syntax: is the universe of shapes closed, does matching go one way or both ways, can it bind variables, and what happens when nothing matches?"
+ ~#audience: "language designers and Spw contributors deciding where Spw.q belongs between query languages and algebraic pattern matchers"
+ continuity: #new
+ cold_open: "In Elixir the equals sign matches shapes rather than assigning variables, and pinning flips the same symbol into an equality check."
+}
+
+^"provenance"{
+ as_of: "2026-12-28"
+ generator: "spw-workbench-agent"
+ lineage: #[ "new" ]
+ method: #authored
+ ^["receipts"]{
+  ^["r1"]{ event: #generated, at: "2026-12-28", agent: "spw-workbench-agent", care: #audit, outcome: #pass, note: "fills the pattern-matching gap declared in spw/design-research/index.spw; Spw.q claims read directly from packages/spw-seed/src/query at 98228150" }
+ }
+}
+
+^["edges"]{
+ extends: [
+  ~"./type-systems.spw#lang_design_types",
+  ~"./pipelines-and-stacks.spw#lang_design_pipelines"
+ ]
+ needs: [ ~"../../formal/computing/abstract-computation.spw#computing_abstract" ]
+ see: [ ~"../inspection-and-ir.spw#spw_inspection_and_ir" ]
+}
+
+^["comparison_axes"]{
+ ~#lens(formal structure)
+ summary: "Five axes separate pattern-matching families cleanly: universe closure (fixed algebraic constructors vs open trees), directionality (one-way scrutinizing a ground value vs two-way unification), static checking (exhaustiveness and usefulness warnings vs runtime failure), ownership interaction (copy, move, or borrow), and binding semantics (fresh variable, pin, or anonymous wildcard)."
+}
+
+^["ml_algebraic_matching"]{
+ ~#lens(formal structure)
+ #:claim #!settled
+ summary: "In ML-family languages (Standard ML, OCaml, Haskell), pattern matching destructures values of closed algebraic data types by constructor tag, with compilers checking both exhaustiveness (every constructor covered) and usefulness (no unreachable arm)."
+ algorithm: "Luc Maranget (2007, 2008) formalized usefulness checking over pattern matrices and heuristics for compiling nested patterns into compact decision trees that avoid re-testing already-inspected tags."
+ sources: #[
+  ~"../../registries/sources/spw-branch.spw#src_spw_maranget_2007",
+  ~"../../registries/sources/spw-branch.spw#src_spw_maranget_2008",
+  ~"../../registries/sources/spw-design-studies.spw#src_lab_pierce_2002"
+ ]
+ breaks: "Pattern guards carrying arbitrary boolean expressions defeat static exhaustiveness analysis, so compilers treat guarded arms conservatively and may demand a fallback wildcard even when the guards partition the domain."
+}
+
+^["rust_refutability_and_ownership"]{
+ ~#lens(formal structure)
+ #:claim #!settled
+ summary: "Rust couples ML-style exhaustive match arms with linear ownership and explicit refutability: irrefutable patterns (guaranteed to match any value of the type) are required in let bindings and function parameters, whereas refutable patterns belong in match, if let, while let, or let-else."
+ binding_modes: "Matching through a reference in modern Rust uses match ergonomics to propagate shared or mutable borrows into inner bindings, while ref, ref mut, and by-value destructuring control whether matching moves ownership out of a composite value."
+ sources: #[
+  ~"../../registries/sources/spw-branch.spw#src_spw_rust_patterns",
+  ~"../../registries/sources/spw-design-studies.spw#src_lab_klabnik_nichols_2023"
+ ]
+ breaks: "Unlike pure ML, partial moves inside a match arm leave the outer struct partially uninitialized unless the matched fields implement Copy or are bound by reference."
+}
+
+^["elixir_match_and_pin"]{
+ ~#lens(information flow)
+ #:claim #!settled
+ summary: "Elixir and Erlang turn the equals sign (=) into a runtime match operator rather than an imperative assignment: variables on the left bind to match the right-hand structure (tuples, maps, lists, or bitstrings), and failure raises a MatchError."
+ pin_operator: "Because Elixir allows variable rebinding by default, matching against an existing variable's current value requires the pin operator (^x); Erlang takes the inverse default, treating already-bound variables as equality checks and forbidding rebinding."
+ source: ~"../../registries/sources/spw-branch.spw#src_spw_elixir_pattern_matching"
+ breaks: "Without static sum types, Elixir cannot warn at compile time that a case expression forgot a tagged-tuple variant; dynamic shape mismatches surface only when the unmatched term arrives at runtime."
+}
+
+^["prolog_unification"]{
+ ~#lens(formal structure)
+ #:claim #!settled
+ summary: "Prolog generalizes one-way pattern matching into bidirectional unification (Robinson 1965): two terms containing logic variables on both sides are solved simultaneously for a most general unifier, allowing the same predicate to run forward, backward, or with partially instantiated structures."
+ occurs_check: "Sound first-order unification requires an occurs check to forbid binding X to a term containing X (infinite cyclic trees); many Prolog implementations omit it by default for speed and expose unify_with_occurs_check explicitly."
+ source: ~"../../registries/sources/formal.spw#src_formal_robinson_1965"
+ breaks: "Bidirectional unification assumes logic variables and backtracking search; it does not drop cleanly into strict call-by-value expression languages without embedding a relational solver."
+}
+
+^["css_selectors_and_open_trees"]{
+ ~#lens(signal path)
+ #:claim #!settled
+ summary: "CSS Selectors (Level 4) operate on open, heterogeneous document trees rather than closed sum types: selectors predicate over element tags, attributes, pseudo-classes, and axis combinators (descendant, child, sibling) to return a node set without destructuring or binding local variables."
+ specificity_vs_order: "Unlike first-match-wins case arms in ML or Rust, every matching CSS rule applies and conflicts resolve by cascade layer, specificity tuple, and source order."
+ source: ~"../../registries/sources/spw-branch.spw#src_spw_w3c_selectors_4"
+ breaks: "CSS Selectors select elements for styling or DOM lookup; they cannot express arbitrary recursive tree rewrites or carry statically typed capture bindings across branches."
+}
+
+^["spw_q_structural_queries"]{
+ ~#lens(formal structure)
+ #:claim #!settled
+ summary: "Spw's experimental query surface Spw.q (packages/spw-seed/src/query) sits closer to CSS Selectors and AST queries than to ML algebraic matching: a $ envelope wraps sigils, paired boundaries, modifiers, and the anonymous placeholder _ (such as $@_, $![_], $<_>, $_), composed with descendant (/), union (|), spaced conjunction (&), and negation (!)."
+ implemented_vs_open: "At commit 98228150, programmatic SpwSelector combinators in types.ts and match.ts already support captures (capture()) and adjacent term-slot sequences (seq(a, b)), while the closed text parser in selector-expr.ts intentionally fails closed on ?name:$atom captures, comma-driven (A, B) sequences, composite marks ($~#name, $#>name), and the child combinator (A > B) until semantic fingerprints and compatibility gates exist."
+ source: ~"../../registries/sources/spw-branch.spw#src_spw_query_seed"
+ limits: "Spw.q matches AST syntax shape, boundary provenance, and normalized product names over open documents; it does not enforce closed-world exhaustiveness, and treating $_ as proof of an empty slot is explicitly warned against in types.ts (placeholder marks query provenance, not node emptiness)."
+}
+
+^["design_tradeoffs"]{
+ ~#lens(formal structure)
+ table: #[
+  .{ family: "ML / OCaml / Haskell", universe: "closed ADT", direction: "one-way", static_check: "exhaustiveness + usefulness", binds: "yes" },
+  .{ family: "Rust", universe: "closed enum / struct", direction: "one-way + borrow", static_check: "exhaustiveness + refutability + ownership", binds: "yes (move/ref)" },
+  .{ family: "Elixir", universe: "open dynamic terms", direction: "one-way runtime", static_check: "none by default", binds: "yes (^ to pin)" },
+  .{ family: "Prolog", universe: "open Herbrand terms", direction: "bidirectional", static_check: "runtime backtracking", binds: "logic vars both sides" },
+  .{ family: "CSS Selectors", universe: "open DOM tree", direction: "one-way predicate", static_check: "grammar only", binds: "no (node set)" },
+  .{ family: "Spw.q (experimental)", universe: "open Spw AST", direction: "one-way predicate", static_check: "fail-closed parser + validator", binds: "programmatic capture() only" }
+ ]
+}
+
+^["try"]{
+ task: "Translate one structural question across three families to feel where the abstractions diverge."
+ steps: #[
+  "Take the query: find every hydrate operation (!) carrying a frame ([]) nested inside a body ({}).",
+  "Write it in Spw.q (${_} / $![_]), as a recursive Rust enum match arm with a helper traversal, and as a Prolog predicate over ast(Op, Frame, Body).",
+  "Notice which form gives you exhaustiveness for free, which gives you ancestor search for free, and which forces you to write the tree walk by hand."
+ ]
+}
+
+^["wonders"]{
+ !probe{
+  =id[patmatch_1] =kind[thought]
+  ~#lens(formal structure)
+  ask: "If Spw.q promotes ?name:$atom captures into its text syntax, what prevents a query author from confusing a CSS-style multi-match node set with an Elixir-style single-value destructuring bind?"
+  hint: "Check whether a single capture name can match multiple descendants in one expression and whether repeated names imply equality (unification) or shadowing."
+ }
+ !probe{
+  =id[patmatch_2] =kind[build]
+  ~#lens(formal structure)
+  ask: "In a language with open extensible frames like Spw, what is the closest useful analogue to Maranget's exhaustiveness check -- a closed vocabulary file like vocabulary.spw, or a lint gate over observed corpus shapes?"
+  hint: "Compare static closed-world sum types against schema-driven open-world gates like spw-cut-gate.ts."
+ }
+}

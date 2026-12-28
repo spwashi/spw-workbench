@@ -1,0 +1,133 @@
+# Language Acquisition
+#
+# How children tune into native sound categories, segment words from continuous speech, build morphology and syntax, and learn to read -- separating replicated developmental milestones from contested theories of innate versus usage-based grammar.
+
+#>linguistics_acquisition
+#:layer #!reference
+#:domain #!linguistics
+#:form #!curriculum
+#:level #!foundation
+#:review #!spot_checked
+#:valence #!bone
+
+^"emit"{
+ ~#title: "Language Acquisition"
+ ~#claim: "First-language acquisition unfolds through measurable perceptual narrowing, statistical word segmentation, and productive grammatical generalization; what stays contested is how much abstract syntactic bias must be innate versus learned from rich communicative input."
+ ~#proof: "Infants narrow non-native consonant discrimination by 10 to 12 months, segment artificial streams after 2 minutes of exposure, acquire English grammatical morphemes in a stable order with transient overregularization, and show a steep sensitive-period curve for second-language syntax across 669,498 speakers."
+ ~#door: "No one hands a baby a dictionary or a pause between words; the child builds phonology, lexicon, and grammar out of a continuous stream of speech and shared attention."
+ ~#audience: "linguists, educators, parents, and tool builders trying to separate settled developmental data from ideological grammar wars"
+ continuity: #new
+ cold_open: "A toddler who says goed after months of saying went is not forgetting English; a newly discovered rule has briefly outrun memory."
+}
+
+^"provenance"{
+ as_of: "2026-12-28"
+ generator: "spw-workbench-agent"
+ lineage: #[ "new" ]
+ method: #authored
+ ^["receipts"]{
+  ^["r1"]{ event: #generated, at: "2026-12-28", agent: "spw-workbench-agent", care: #audit, outcome: #pass, note: "fills the acquisition gap declared in linguistics/index.spw and language-and-mind/index.spw" }
+ }
+}
+
+^["edges"]{
+ needs: [
+  ~"./phonetics-and-phonology.spw#linguistics_phonology",
+  ~"../cognition/cognitive-development.spw#cognition_development"
+ ]
+ feeds: [ ~"../../learning/generations/curriculum-wars-matrix.spw#generations_curriculum_wars" ]
+}
+
+^["perceptual_narrowing"]{
+ ~#lens(living system)
+ #:claim #!settled
+ $%[lang.acquisition.werker_tees_narrowing_mo]
+ summary: "Young infants initially discriminate phonetic contrasts absent from their ambient language, then undergo perceptual narrowing over the second half of the first year as their auditory system commits to native phoneme boundaries."
+ landmark: "Werker and Tees (1984) showed that English-learning infants at 6 to 8 months discriminated non-native Hindi retroflex-dental and Salish glottalized velar-uvular contrasts, declined by 8 to 10 months, and largely ceased by 10 to 12 months, while infants raised in Hindi or Salish households retained them."
+ bilingual_caveat: "Bilingual infants maintain sensitivity to both native inventories and follow a slightly extended timeline without long-term phonological delay."
+ source: ~"../../registries/sources/language-and-communities.spw#src_lang_werker_tees_1984"
+ limits: "Narrowing is not total permanent erasure: adults retain sensitivity to acoustic contrasts that do not assimilate into a single native category (such as click consonants) and can re-learn difficult contrasts with high-variability phonetic training."
+}
+
+^["statistical_segmentation"]{
+ ~#lens(information flow)
+ #:claim #!settled
+ $%[lang.acquisition.saffran_1996_exposure_min]
+ summary: "Continuous speech lacks reliable acoustic silences between words; infants exploit transitional probabilities between syllables -- high within words, low across word boundaries -- to carve candidate word forms out of unbroken streams."
+ landmark: "Saffran, Aslin, and Newport (1996) exposed 8-month-olds to 2 minutes of monotone synthesized speech built from four three-syllable nonsense words; infants subsequently listened longer to part-words crossing word boundaries than to intact words, showing sensitivity to distributional statistics alone."
+ cues_in_real_speech: "In natural child-directed speech, transitional probabilities work alongside lexical stress, phonotactic constraints, utterance edges, and caregiver gaze or joint attention."
+ source: ~"../../registries/sources/language-and-communities.spw#src_lang_saffran_1996"
+ limits: "Transitional probability tracks sequence structure across domains (including visual shapes and musical tones); by itself it extracts word-like chunks, not word meanings or hierarchical syntax."
+}
+
+^["morphemes_and_overregularization"]{
+ ~#lens(formal structure)
+ #:claim #!settled
+ $%[lang.acquisition.brown_morphemes_count]
+ summary: "Once children combine words, grammatical morphemes emerge in a remarkably consistent rank order across English-learning children, accompanied by modest U-shaped overregularization errors that reveal productive rule generalization."
+ browns_fourteen: "Roger Brown (1973) tracked 14 English grammatical morphemes in Adam, Eve, and Sarah and found a stable acquisition order -- beginning with present progressive -ing, prepositions in and on, and regular plural -s, and finishing much later with contractible copula and auxiliary forms -- better predicted by semantic and grammatical complexity than by raw parental frequency."
+ u_shaped_curve: "Marcus and colleagues (1992) analyzed over 11,000 spontaneous irregular past-tense utterances and showed that overregularizations like goed or breaked occur at a low median rate (around 2.5 percent of irregular past-tense tokens) and appear after children begin marking tense reliably, reflecting competition between lexical retrieval and a default suffix rule."
+ sources: #[
+  ~"../../registries/sources/language-and-communities.spw#src_lang_brown_1973",
+  ~"../../registries/sources/language-and-communities.spw#src_lang_marcus_1992"
+ ]
+ limits: "Acquisition order depends on the target language's morphological transparency; highly agglutinative languages such as Turkish see rich case and verb inflection mastered earlier than irregular English paradigms."
+}
+
+^["nativist_vs_usage_based"]{
+ ~#lens(formal structure)
+ #:claim #!contested
+ summary: "Two major frameworks explain how children reach adult hierarchical syntax from finite input: nativist accounts posit domain-specific grammatical constraints (Universal Grammar), whereas usage-based accounts derive abstract constructions from item-based schemas, intention-reading, and pattern-finding."
+ nativist_case: "Crain and Nakayama (1987) elicited yes-no questions from 3- to 5-year-olds over relative-clause subjects (such as asking about the boy who is watching Mickey Mouse) and found children never fronted the linearly first auxiliary, supporting structure-dependent operations over simple linear order."
+ usage_based_challenge: "Pullum and Scholz (2002) audited textbook poverty-of-the-stimulus examples and showed that auxiliary-fronting structures do appear in corpora, while Tomasello (2003) documented that early verb syntax starts item-specific (verb islands) and generalizes gradually across frequency and communicative function."
+ sources: #[
+  ~"../../registries/sources/language-and-communities.spw#src_lang_crain_nakayama_1987",
+  ~"../../registries/sources/language-and-communities.spw#src_lang_pullum_scholz_2002",
+  ~"../../registries/sources/language-and-communities.spw#src_lang_tomasello_2003"
+ ]
+ limits: "Modern neural language models reopen this debate empirically by testing what hierarchical generalizations emerge from text distributions alone, though their training token counts exceed a human child's lifetime input by orders of magnitude."
+}
+
+^["sensitive_periods_and_l2"]{
+ ~#lens(historical layer)
+ #:claim #!emerging
+ $%[lang.acquisition.hartshorne_2018_participants]
+ summary: "Second-language outcomes vary strongly with age of onset, especially for phonology and morphosyntax, though the exact shape and biological cause of the sensitive period remain actively modeled."
+ large_sample_curve: "Hartshorne, Tenenbaum, and Pinker (2018) analyzed English syntax judgments from 669,498 native and non-native speakers and estimated that grammar-learning rate stays high through childhood and begins declining around age 17.4 years -- meaning learners who want native-like asymptotic syntax typically need to start by about age 10 to fit enough years before the learning rate drops."
+ confounders: "Age of onset correlates with immersion hours, schooling, identity, and first-language transfer, so cross-sectional syntax quizzes cannot isolate brain maturation from social exposure on their own."
+ source: ~"../../registries/sources/language-and-communities.spw#src_lang_hartshorne_2018"
+ limits: "Adults routinely learn vocabulary, discourse pragmatics, and high functional fluency well past adolescence; sensitive-period curves describe peak asymptotic accuracy, not a brick wall against learning."
+}
+
+^["spoken_language_to_reading"]{
+ ~#lens(craft practice)
+ #:claim #!settled
+ summary: "Unlike spoken or signed language, reading is a cultural invention that must be explicitly mapped onto an existing linguistic system: the Simple View of Reading (Gough and Tunmer 1986) models reading comprehension as the product of decoding and linguistic comprehension."
+ implication: "Because the relation is multiplicative rather than additive, strong oral language cannot compensate for broken print-to-sound decoding, and fluent word-calling without spoken vocabulary or syntax fails comprehension just as cleanly."
+ source: ~"../../registries/sources/learning-and-generations.spw#src_learn_gough_tunmer_1986"
+ limits: "The Simple View is a coarse diagnostic decomposition, not a complete cognitive architecture; orthographic depth, morphology, working memory, and background knowledge mediate both factors."
+}
+
+^["try"]{
+ task: "Audit a short transcript of a two- to four-year-old speaking (or a public CHILDES excerpt) for productive grammar versus rote chunks."
+ steps: #[
+  "List every verb form and noun plural in a 50-utterance stretch, marking regular inflections, correct irregulars, and any overregularizations.",
+  "Check whether each grammatical morpheme appears in obligatory contexts (for instance, plural -s after numerals or two) or is dropped inconsistently.",
+  "Compare two verbs with different corpus frequencies to see whether one carries wider syntactic frames than the other (testing Tomasello's verb-island prediction)."
+ ]
+}
+
+^["wonders"]{
+ !probe{
+  =id[acquisition_1] =kind[thought]
+  ~#lens(information flow)
+  ask: "If transitional probabilities drop at word boundaries inside a stream of syllables, what happens to a learner's segmentation when a language uses frequent productive prefixes and suffixes?"
+  hint: "Compare within-stem syllable transitions against stem-to-affix transitions in an agglutinative language."
+ }
+ !probe{
+  =id[acquisition_2] =kind[lit]
+  ~#lens(living system)
+  ask: "Why does Hartshorne et al. 2018 separate the age at which learning rate drops (around 17) from the starting age needed for native-like syntax (around 10)?"
+  hint: "Distinguish the slope of a learning curve from the total years required to reach asymptote."
+ }
+}

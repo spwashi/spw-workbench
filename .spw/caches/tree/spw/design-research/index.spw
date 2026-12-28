@@ -1,6 +1,6 @@
 # Language Design Research
 #
-# Seven comparisons that set Spw beside other languages: macros, memory, types, pipelines, the mark matrix, the feature lineage, and the registry of script architectures this cut uses.
+# Eight comparisons that set Spw beside other languages: macros, memory, types, pipelines, pattern matching, the mark matrix, the feature lineage, and the registry of script architectures this cut uses.
 
 #>lang_design_index
 #:layer #!reference
@@ -12,12 +12,12 @@
 
 ^"emit"{
  ~#title: "Language Design Research"
- ~#claim: "Seven comparisons read Spw against other languages, each correcting what the raw generation got wrong and citing the language reference that settles it."
- ~#proof: "Every row cites a named reference or paper, and Spw rows cite canon or the seed at commit 1aa1dc23."
- ~#door: "Start with the mark matrix, then the pipeline directions, then the lineage."
+ ~#claim: "Eight comparisons read Spw against other languages, each correcting what the raw generation got wrong and citing the language reference that settles it."
+ ~#proof: "Every row cites a named reference or paper, and Spw rows cite canon or the seed at pinned commits (1aa1dc23 and 98228150)."
+ ~#door: "Start with the mark matrix, then the pipeline directions, then pattern matching and the lineage."
  ~#audience: "language designers and Spw readers who arrive knowing another language"
  continuity: "Language Design Research | read Spw against other languages"
- cold_open: "Seven comparisons read Spw against other languages and fix what the first generation got wrong."
+ cold_open: "Eight comparisons read Spw against other languages and fix what the first generation got wrong."
 }
 
 ^"provenance"{
@@ -43,6 +43,7 @@
  macros: ~"./macros-and-homoiconicity.spw"
  memory: ~"./memory-and-systems.spw"
  types: ~"./type-systems.spw"
+ pattern_matching: ~"./pattern-matching.spw"
  lineage: ~"./feature-lineage.spw"
  architectures: ~"./script-architectures.spw"
 }
@@ -54,13 +55,14 @@
   ~"./macros-and-homoiconicity.spw#lang_design_macros"
   ~"./memory-and-systems.spw#lang_design_memory"
   ~"./type-systems.spw#lang_design_types"
+  ~"./pattern-matching.spw#lang_design_pattern_matching"
   ~"./feature-lineage.spw#lang_design_lineage"
   ~"./script-architectures.spw#lang_design_script_architectures"
  }
 }
 
 ^["order"]{
- reading: << "mark matrix" ; "pipelines and stacks" ; "macros" ; "types" ; "memory" ; "feature lineage" ; "script architectures" >>
+ reading: << "mark matrix" ; "pipelines and stacks" ; "macros" ; "types" ; "pattern matching" ; "memory" ; "feature lineage" ; "script architectures" >>
 }
 
 ^["rule"]{
@@ -74,5 +76,4 @@
 
 ^["gaps"]{
  concurrency: "actor models and supervision trees from the raw generation are not carried; no surface here covers concurrency"
- pattern_matching: "multi-clause pattern matching is not compared yet"
 }

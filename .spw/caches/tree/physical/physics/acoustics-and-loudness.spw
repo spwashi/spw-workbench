@@ -1,0 +1,134 @@
+# Acoustics and Loudness
+#
+# Longitudinal pressure waves, specific acoustic impedance, decibel scales, room reverberation, equal-loudness contours, and broadcast loudness metering, bridging physical acoustics to film, broadcast, and live streaming craft.
+
+#>physics_acoustics
+#:layer #!reference
+#:domain #!physics
+#:form #!field_guide
+#:level #!foundation
+#:review #!spot_checked
+#:valence #!bone
+
+^"emit"{
+ ~#title: "Acoustics and Loudness"
+ ~#claim: "Sound in a room or a broadcast chain separates into two coupled problems: linear pressure propagation governed by medium impedance and boundary absorption, and non-linear human loudness perception approximated by frequency-weighted, gated meters."
+ ~#proof: "Sound travels at 343 m/s in dry air at 20 C against a 20 uPa pressure reference; Sabine links room decay time to volume over absorption; ITU-R BS.1770 and EBU R 128 translate K-weighted power into programme loudness targets so broadcasts stop jumping in level between segments."
+ ~#door: "A sound wave is a traveling pressure ripple in air; a loudness meter is a model of how a human ear weights that ripple over time."
+ ~#audience: "physicists, audio engineers, filmmakers, and streamers who need one bridge from wave equations to LUFS targets"
+ continuity: #new
+ cold_open: "A quiet dialogue track and a loud commercial can hit the same peak ceiling because peak voltage is not perceived loudness."
+}
+
+^"provenance"{
+ as_of: "2026-12-28"
+ generator: "spw-workbench-agent"
+ lineage: #[ "new" ]
+ method: #authored
+ ^["receipts"]{
+  ^["r1"]{ event: #generated, at: "2026-12-28", agent: "spw-workbench-agent", care: #audit, outcome: #pass, note: "fills the acoustics gap shared by the physical and making classes; loudness targets read directly from film-stage-visual cells" }
+ }
+}
+
+^["edges"]{
+ needs: [ ~"../engineering/control-and-signals.spw#engineering_control_signals" ]
+ feeds: [
+  ~"../../making/broadcast/index.spw#broadcast_index",
+  ~"../../making/film/index.spw#film_index",
+  ~"../../making/streaming/index.spw#streaming_index"
+ ]
+}
+
+^["wave_physics"]{
+ ~#lens(signal path)
+ #:claim #!settled
+ $%[phys.acoustics.sound_speed_air_20c_m_per_s, phys.acoustics.air_impedance_20c_rayl]
+ summary: "In air, small-amplitude sound propagates as a longitudinal compression wave whose speed scales with the square root of absolute temperature (about 343 m/s at 20 C, near 0.6 m/s per degree Celsius) and whose characteristic specific acoustic impedance rho c is about 415 Pa s/m."
+ boundary_reflection: "Whenever a wave meets a boundary between media of impedance z1 and z2, the normal-incidence pressure reflection coefficient is (z2 - z1) / (z2 + z1). Air-to-concrete or air-to-water interfaces reflect nearly all incident acoustic energy because their impedances differ by more than three orders of magnitude."
+ wavelength_rule: "Wavelength lambda = c / f spans roughly 17 m at 20 Hz down to 1.7 cm at 20 kHz, which is why thin porous foam absorbs treble while bass requires deep traps or tuned resonators."
+ source: ~"../../registries/sources/physical-sciences-and-image.spw#src_phys_kinsler_2000"
+ limits: "Linear acoustics assumes excess pressure is tiny compared to ambient atmospheric pressure; shock waves and horn throats enter nonlinear regimes."
+}
+
+^["decibels_and_scales"]{
+ ~#lens(scale and dimension)
+ #:claim #!settled
+ $%[phys.acoustics.ref_pressure_upa]
+ summary: "Decibels are logarithmic ratios, never bare units: intensity level uses 10 log10(I / I0) while sound pressure level uses 20 log10(p_rms / p0) because plane-wave intensity scales with pressure squared."
+ reference_air: "In air, 0 dB SPL is fixed by convention at p0 = 20 uPa rms, roughly matching the average young adult hearing threshold near 1 kHz; doubling sound pressure adds 6.02 dB, whereas summing two uncorrelated equal sources doubles intensity and adds 3.01 dB."
+ digital_vs_acoustic: "dBFS measures sample amplitude relative to digital full scale (0 dBFS ceiling) with no fixed acoustic pressure until a calibrated playback chain sets the reference, such as cinema pink noise at 85 dBC SPL per screen channel."
+ $%[film.loudness.cinema_ref_dbc]
+ sources: #[
+  ~"../../registries/sources/physical-sciences-and-image.spw#src_phys_kinsler_2000",
+  ~"../../registries/sources/film-stage-visual.spw#src_film_holman_2010"
+ ]
+ limits: "Underwater acoustics uses a 1 uPa pressure reference instead of 20 uPa and a much higher medium impedance, so dB SPL numbers in air and water cannot be compared directly."
+}
+
+^["room_acoustics"]{
+ ~#lens(material grain)
+ #:claim #!settled
+ $%[phys.acoustics.sabine_coeff_si]
+ summary: "Sabine modeled reverberation time T60 -- the time for diffuse sound energy density to decay by 60 dB after a source stops -- as T60 = 0.161 V / A in SI units, where V is room volume in cubic meters and A is total equivalent absorption area in square meters (sum of surface areas times absorption coefficients)."
+ regimes: "Below the Schroeder frequency, a room behaves like a set of discrete standing-wave modes (axial, tangential, oblique) rather than a diffuse field; small untreated rooms suffer modal boom in the bass even when high-frequency clap flutter is damped."
+ eyring_correction: "Sabine breaks down in heavily damped spaces because it predicts nonzero T60 even when mean absorption reaches 1; the Eyring-Norris formula replaces average alpha with -ln(1 - alpha)."
+ sources: #[
+  ~"../../registries/sources/physical-sciences-and-image.spw#src_phys_sabine_1922",
+  ~"../../registries/sources/physical-sciences-and-image.spw#src_phys_kinsler_2000"
+ ]
+ limits: "Both Sabine and Eyring assume a uniformly diffuse field; coupled rooms, deep alcoves, and highly directional arrays depart from a single exponential decay."
+}
+
+^["psychoacoustics_and_ears"]{
+ ~#lens(bodily rhythm)
+ #:claim #!settled
+ summary: "Human loudness sensitivity varies sharply with frequency and level: ISO 226 equal-loudness contours (measured in phons, anchored to dB SPL at 1 kHz) show peak sensitivity around 2 to 5 kHz from ear-canal resonance and steep roll-off at low frequencies, which flattens as playback gets louder."
+ critical_bands: "The cochlea acts as an overlapping bank of bandpass filters whose bandwidths widen with frequency (Bark and ERB scales). A loud tone masks weaker sounds inside and slightly above its critical band -- the physical basis of perceptual audio codecs."
+ weighting_curves: "A-weighting approximates the 40-phon equal-loudness contour for low-level noise checks; C-weighting stays nearly flat across the audible band for high-level measurement; neither models temporal integration or multi-channel summation on its own."
+ sources: #[
+  ~"../../registries/sources/physical-sciences-and-image.spw#src_phys_iso_226_2023",
+  ~"../../registries/sources/physical-sciences-and-image.spw#src_phys_fastl_zwicker_2007"
+ ]
+ limits: "Equal-loudness contours are population medians for pure tones in free frontal sound fields; broadband speech, headphone coupling, and hearing loss shift individual curves."
+}
+
+^["loudness_metering"]{
+ ~#lens(signal path)
+ #:claim #!settled
+ $%[film.loudness.ebu_r128_lufs, film.loudness.atsc_a85_lkfs]
+ $%[phys.acoustics.ebu_r128_true_peak_dbtp]
+ summary: "Modern broadcast loudness metering (ITU-R BS.1770) replaces simple peak or VU needles with a two-stage K-weighting filter (high-shelf head acoustics plus low-frequency roll-off), channel power summation, and dual-stage gating (an absolute gate at -70 LKFS plus a relative gate 10 LU below ungated loudness) so silence does not drag down a programme reading."
+ delivery_targets: "EBU R 128 v4.0 specifies -23.0 LUFS integrated (+/- 0.5 LU) with a -1 dBTP maximum true peak measured via 4x oversampling to catch inter-sample peaks that clip digital-to-analog converters; ATSC A/85 specifies -24 LKFS (+/- 2 LU) for US television, while streaming platforms publish separate dialogue-gated or integrated targets."
+ $%[film.loudness.netflix_dialog_lkfs]
+ loudness_range: "Programme loudness alone hides dynamic shape: EBU R 128 pairs integrated LUFS with Loudness Range (LRA, the spread between the 10th and 95th percentiles of short-term 3-second blocks) so cinema-like dynamics and speech-heavy podcasts can be budgeted differently."
+ sources: #[
+  ~"../../registries/sources/physical-sciences-and-image.spw#src_phys_itu_bs1770_4",
+  ~"../../registries/sources/film-stage-visual.spw#src_film_ebu_r128",
+  ~"../../registries/sources/film-stage-visual.spw#src_film_atsc_a85"
+ ]
+ limits: "LUFS and LKFS are numerically identical units; ITU-R BS.1770-5 (2023) updated weighting details for immersive channel layouts, so check the delivery spec version before mastering."
+}
+
+^["try"]{
+ task: "Estimate the Sabine T60 of the room you are sitting in and compare a spoken recording before and after loudness normalization."
+ steps: #[
+  "Measure length, width, and height in meters; compute volume V and approximate surface areas (painted drywall alpha near 0.05 at 500 Hz, heavy carpet near 0.25, open window 1.0).",
+  "Compute T60 = 0.161 * V / A, then clap once in the center of the room and notice whether flutter echo between parallel walls dominates the tail.",
+  "Measure a 30-second voice clip with an ITU-R BS.1770 / EBU R 128 meter (for example ffmpeg ebur128); compare sample peak, true peak (dBTP), and integrated LUFS before and after normalizing to -23 LUFS."
+ ]
+}
+
+^["wonders"]{
+ !probe{
+  =id[acoustics_1] =kind[calc]
+  ~#lens(scale and dimension)
+  ask: "At 20 C, why does a 5 cm foam panel absorb a 2 kHz reflection (lambda near 17 cm) effectively while leaving a 100 Hz room mode (lambda near 3.4 m) almost untouched?"
+  hint: "Porous velocity absorbers work best where particle velocity peaks, a quarter-wavelength off a rigid wall."
+ }
+ !probe{
+  =id[acoustics_2] =kind[field]
+  ~#lens(signal path)
+  ask: "If you mix a live stream on quiet desktop monitors without consulting an integrated LUFS meter, which frequencies will you systematically over-boost according to ISO 226?"
+  hint: "Compare the slope of low-phon versus high-phon equal-loudness contours below 200 Hz."
+ }
+}

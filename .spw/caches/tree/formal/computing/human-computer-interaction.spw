@@ -1,0 +1,133 @@
+# Human-Computer Interaction
+#
+# Quantitative motor and choice laws, cognitive timing models, affordances versus signifiers, direct manipulation, heuristic evaluation, and accessibility invariants -- grounding interface design in measurable human limits rather than folklore.
+
+#>computing_hci
+#:layer #!reference
+#:domain #!computing
+#:form #!field_guide
+#:level #!foundation
+#:review #!spot_checked
+#:valence #!bone
+
+^"emit"{
+ ~#title: "Human-Computer Interaction"
+ ~#claim: "An interface is a closed control loop between a human perceptual-motor system and a stateful machine; its failure modes follow predictable motor, decision, vocabulary, and feedback bottlenecks."
+ ~#proof: "Fitts and Hick-Hyman bound pointing and choice time logarithmically; Card, Moran, and Newell put perceptual, cognitive, and motor cycles at 100, 70, and 70 ms; Furnas measures naming mismatch; WCAG 2.2 sets 4.5:1 and 3:1 luminance floors that catch unreadable themes before users see them."
+ ~#door: "Before arguing over aesthetics, measure how far the hand travels, how many choices compete, whether the state is visible, and whether the eye can read the contrast."
+ ~#audience: "interface designers, editor and CLI authors, and researchers who want testable HCI foundations instead of generic UX slogans"
+ continuity: #new
+ cold_open: "Flush against the top screen edge, a thin menu bar becomes infinitely deep to a mouse cursor because the pointer cannot overshoot."
+}
+
+^"provenance"{
+ as_of: "2026-12-28"
+ generator: "spw-workbench-agent"
+ lineage: #[ "new" ]
+ method: #authored
+ ^["receipts"]{
+  ^["r1"]{ event: #generated, at: "2026-12-28", agent: "spw-workbench-agent", care: #audit, outcome: #pass, note: "fills the HCI gap declared in formal/computing/index.spw and formal/index.spw; reuses existing Norman, Furnas, Molich-Nielsen, and WCAG 2.2 anchors" }
+ }
+}
+
+^["edges"]{
+ needs: [
+  ~"../../language-and-mind/cognition/perception-and-attention.spw#cognition_perception",
+  ~"../../language-and-mind/cognition/memory-and-representation.spw#cognition_memory"
+ ]
+ feeds: [
+  ~"../../spw/inspection-and-ir.spw#spw_inspection_and_ir",
+  ~"../../spw/machine-empathy.spw#spw_machine_empathy"
+ ]
+}
+
+^["fitts_and_motor_pointing"]{
+ ~#lens(bodily rhythm)
+ #:claim #!settled
+ summary: "Fitts's law (1954) models rapid aimed movement time as linear in the logarithmic index of difficulty: MT = a + b log2(2D / W) (or the Shannon formulation log2(D / W + 1)), where D is distance to target center and W is target width along the axis of motion."
+ design_consequences: "Screen edges and corners act as infinite-width stops for mouse pointers; pie menus place equidistant targets close to the cursor; tiny icon hitboxes far from the focus point multiply both travel time and slip rates."
+ source: ~"../../registries/sources/formal.spw#src_formal_fitts_1954"
+ limits: "Fitts models ballistic one-dimensional pointing, not visually guided steering through narrow corridors (governed by the Accot-Zhai steering law), nor touch screens where finger occlusion adds a hard minimum target size."
+}
+
+^["hick_hyman_choice"]{
+ ~#lens(information flow)
+ #:claim #!settled
+ summary: "Hick (1952) and Hyman (1953) showed that choice reaction time grows linearly with the Shannon entropy of the stimulus-response set: for n equiprobable alternatives, RT = a + b log2(n + 1), and for unequal probabilities it tracks the weighted information sum."
+ design_consequences: "Flattening a 64-item list into a single unstructured menu slows visual selection, whereas grouping ordered items lets users prune categories -- yet over-nesting hides options and adds navigation clicks, so breadth versus depth must be balanced against familiarity."
+ sources: #[
+  ~"../../registries/sources/formal.spw#src_formal_hick_1952",
+  ~"../../registries/sources/formal.spw#src_formal_hyman_1953"
+ ]
+ limits: "Hick-Hyman weakens sharply for over-learned spatial layouts (such as a fixed keyboard or practiced toolbar) and fails when users search an unfamiliar alphabetical list linearly rather than by direct stimulus-response mapping."
+}
+
+^["model_human_processor_and_goms"]{
+ ~#lens(applied attention)
+ #:claim #!settled
+ $%[formal.hci.cmn_perceptual_cycle_ms, formal.hci.cmn_cognitive_cycle_ms]
+ $%[formal.hci.cmn_motor_cycle_ms]
+ summary: "Card, Moran, and Newell (1983) unified early cognitive engineering in the Model Human Processor -- assigning nominal cycle times of 100 ms perceptual (range 50 to 200 ms), 70 ms cognitive (25 to 170 ms), and 70 ms motor (30 to 100 ms) -- alongside GOMS (Goals, Operators, Methods, Selection rules) to predict skilled task times before building software."
+ keystroke_level_model: "Their simplified Keystroke-Level Model sums physical operators (keystroke, pointing, homing hands between keyboard and mouse) plus mental preparation pauses to compare rival workflows for expert users."
+ source: ~"../../registries/sources/formal.spw#src_formal_cmn_1983"
+ limits: "GOMS assumes error-free routine execution by a practiced user; it does not predict learning difficulty, interruptions, fatigue, or novel problem solving."
+}
+
+^["affordances_signifiers_and_gulfs"]{
+ ~#lens(craft practice)
+ #:claim #!settled
+ summary: "Gibson (1979) defined an affordance as an action possibility arising from the physical relation between an agent and an environment; Norman (2013) separated true affordances from signifiers -- the perceptible cues that communicate where and how to act -- and diagnosed breakdowns across the Gulf of Execution (how do I act?) and the Gulf of Evaluation (what just happened?)."
+ vocabulary_problem: "Furnas and colleagues (1987) demonstrated that spontaneous command naming rarely converges: two people choose the same main keyword for a task less than 20 percent of the time, so command-line tools and search indexes need rich aliases and discoverable prompts rather than one clever canonical verb."
+ sources: #[
+  ~"../../registries/sources/formal.spw#src_formal_gibson_1979",
+  ~"../../registries/sources/film-stage-visual.spw#src_film_norman_2013",
+  ~"../../registries/sources/spw-branch.spw#src_spw_furnas_1987"
+ ]
+ limits: "Calling every clickable widget an affordance blurs whether the action is actually possible (affordance) or merely advertised (signifier); flat minimalist themes often preserve affordances while erasing signifiers."
+}
+
+^["direct_manipulation_and_heuristics"]{
+ ~#lens(craft practice)
+ #:claim #!settled
+ summary: "Shneiderman (1983) defined direct manipulation around three properties: continuous representation of objects of interest, physical actions or labeled buttons instead of opaque syntax, and rapid, incremental, reversible operations whose impact is immediately visible."
+ heuristic_inspection: "Molich and Nielsen (1990) introduced heuristic evaluation -- small groups of evaluators auditing an interface against concise usability principles such as system-status visibility, error prevention, consistency, and clear recovery -- finding many high-severity defects cheaply before formal lab tests."
+ sources: #[
+  ~"../../registries/sources/formal.spw#src_formal_shneiderman_1983",
+  ~"../../registries/sources/spw-branch.spw#src_spw_molich_nielsen_1990"
+ ]
+ limits: "Direct manipulation scales poorly to repetitive batch operations, abstraction, and history-based workflows -- which is why power tools pair direct views with command languages, scripts, and keyboard palettes."
+}
+
+^["accessibility_invariants"]{
+ ~#lens(applied attention)
+ #:claim #!settled
+ $%[spw.research.wcag_text_contrast, formal.hci.wcag_aa_large_contrast]
+ summary: "Accessibility is a baseline engineering invariant, not a cosmetic overlay: WCAG 2.2 organizes web and UI requirements under Perceivable, Operable, Understandable, and Robust, setting Level AA luminance contrast floors of 4.5:1 for normal text and 3.0:1 for large text alongside full keyboard operability and visible focus."
+ machine_checkable_vs_human: "Automated checks reliably catch contrast failures, missing labels, and broken ARIA roles, while keyboard trap checks, reading order, and cognitive clarity require task walkthroughs with assistive technology."
+ source: ~"../../registries/sources/spw-branch.spw#src_spw_wcag_22"
+ limits: "Meeting WCAG 2.2 AA is a legal and technical floor, not proof of high usability; relative-luminance contrast formulas also diverge slightly from perceptual uniformity in dark modes."
+}
+
+^["try"]{
+ task: "Run a five-minute quantitative and heuristic audit on an editor or CLI workflow you used today."
+ steps: #[
+  "Time one repeated 5-step editing sequence with keyboard shortcuts versus mouse menus, noting every hand-homing transition between keyboard and pointer (KLM).",
+  "Tab through one dialog or side panel without touching the mouse; mark any unreachable control, invisible focus ring, or ambiguous label (WCAG 2.2 + Norman's Gulfs).",
+  "Check the foreground-to-background luminance ratio of the dimmest status or comment text in your theme against 4.5:1."
+ ]
+}
+
+^["wonders"]{
+ !probe{
+  =id[hci_1] =kind[thought]
+  ~#lens(craft practice)
+  ask: "When a developer switches from a direct-manipulation GUI to a terse command language like Spw or a Unix shell, which half of Norman's two gulfs gets wider first, and what tool surface closes it?"
+  hint: "Compare discoverability before action (Gulf of Execution) against inspectable intermediate state after action (Gulf of Evaluation)."
+ }
+ !probe{
+  =id[hci_2] =kind[calc]
+  ~#lens(bodily rhythm)
+  ask: "Using the Model Human Processor nominal cycle times (100 ms perceptual, 70 ms cognitive, 70 ms motor), what is the minimum latency for a single perceive-decide-act response, and why does UI feedback feel sluggish once round-trip latency crosses 100 ms?"
+  hint: "Notice which cycle already sits right at the 100 ms perceptual fusion threshold."
+ }
+}

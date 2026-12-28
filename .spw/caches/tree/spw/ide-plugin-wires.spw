@@ -1,0 +1,188 @@
+# IDE plugin wires
+#
+# Two kinds of plugin, and the host wires a later note can extend.
+# The hosts ledger says what the current editors do. This surface says
+# which protocol each kind of plugin may use, and which plan owns the cost.
+
+#>spw_ide_plugin_wires
+#:layer #!semantics
+#:domain #!spw
+#:form #!ledger
+#:level #!practitioner
+#:review #!spot_checked
+#:valence #!bone
+
+^"emit"{
+ ~#title: "IDE plugin wires"
+ ~#claim: "A language plugin selects and emits; an editor plugin paints what the server already knows; a new host is one wire with a plan and a cost."
+ ~#proof: "Each wire below names the document it was read from on 2026-12-28 and the plan that already owns that cost."
+ ~#door: "Read the two kinds, then the wire whose plan you are in, then the extend rule."
+ ~#audience: "someone adding a host or a plugin plan"
+ continuity: "IDE plugin wires | one wire, one cost"
+ cold_open: "One wire, one cost: copy a wire, name its plan, and say what fails if the host reads Spw itself."
+}
+
+^"provenance"{
+ as_of: "2026-12-28"
+ generator: "grok"
+ lineage: #[ "new" ]
+ method: #authored
+ evidence: #[
+  "LSP 3.17 specification, server lifecycle, read 2026-12-28",
+  "Microsoft Learn, Language Server Protocol overview, updated 2026-12-11",
+  "VS Code semantic highlight guide, TextMate plus semantic tokens",
+  "redhat-developer/lsp4ij README, IntelliJ 2025.3 and JDK 21, read 2026-12-28",
+  "Neovim lsp.txt, vim.lsp client, read 2026-12-28",
+  "Zed developing-extensions, wasm32-wasip2 and language_server_command, read 2026-12-28",
+  "Helix plugin FAQ, Steel still a draft pull request, read 2026-12-28"
+ ]
+}
+
+^"edges"{
+ needs: [ ~"./plugin-theory.spw#spw_plugin_theory", ~"../../../../.agents/plans/first-plugin/wip.spw#plan_first_plugin", ~"../../../../.agents/plans/plan-plugin-integration/wip.spw#plan_plan_plugin_integration" ]
+ see: [ ~"./hosts/index.spw#editor_hosts_index", ~"../../../tooling/editor-instruments.spw#spw_tooling_editor_instruments", ~"../../journal/2026-11-08-extension-sockets.spw#journal_2026_11_08_extension_sockets", ~"../../../../.agents/plans/neovim-spw-surfaces/wip.spw#plan_neovim_spw_surfaces", ~"../../../../.agents/plans/intellij-lsp4ij/wip.spw#plan_intellij_lsp4ij", ~"../../../../.agents/plans/editor-reading-hierarchy/wip.spw#plan_editor_reading_hierarchy" ]
+ extends: [ ~"../../../../.agents/plans/scholarly-genre-lsp-plugins/wip.spw#plan_scholarly_genre_lsp_plugins" ]
+}
+
+^"kinds"{
+ #>spw_ide_plugin_wires_kinds
+ ^["two"]{
+  #:claim #!interpretive
+  language: "A .spw plugin selects, emits, and fails closed when a selector matches nothing or a field it writes has no reader. first-plugin owns the runner. It is not an editor extension."
+  editor: "An editor plugin paints what the language server knows. plugin-theory owns that split. plan-plugin-integration owns plan facts that arrive as ordinary LSP products, so a client adds no second reader."
+  sockets: "The 2026-11-08 sockets note is the language side: line, vocabulary, register, plugin. This surface is the editor side of the same rule: attach at a named wire."
+ }
+}
+
+^"wires"{
+ #>spw_ide_plugin_wires_lsp
+ ^["lsp"]{
+  #:claim #!settled
+  statement: "The client starts and stops the server. Capabilities are exchanged at initialize. A request the peer does not implement is ignored, not a failed startup. One server serves one tool."
+  source: "LSP 3.17 specification, Server lifecycle; Microsoft Learn Language Server Protocol overview, 2026-12-11"
+  carries: "textDocument/definition, publishDiagnostics, and any later standard method"
+  owns: ~"../../../tooling/editor-instruments.spw#spw_tooling_editor_instruments"
+  cost: "A custom method the client never advertised stays invisible. plan-plugin-integration therefore ships plan facts as standard products."
+ }
+ #>spw_ide_plugin_wires_vscode
+ ^["vscode"]{
+  #:claim #!settled
+  statement: "TextMate colors one file from regular expressions in the renderer. Semantic tokens from a language server lay over that coloring and can arrive later."
+  source: "VS Code semantic highlight guide; VS Code language-features ExtHost and MainThread split"
+  carries: "grammars, semantic tokens, code lens as provide then resolve; extension code runs off the UI thread"
+  owns: ~"../../../../.agents/plans/editor-reading-hierarchy/wip.spw#plan_editor_reading_hierarchy"
+  cost: "A plugin that retokenizes Spw in the extension repeats the client-side defects in the hosts ledger. plan-plugin-integration still waits on an extension-host test runner for one VS Code test."
+ }
+ #>spw_ide_plugin_wires_jetbrains
+ ^["jetbrains"]{
+  #:claim #!settled
+  statement: "LSP4IJ is an LSP and DAP client for the JetBrains IDEs, over stdio or TCP, as a plugin or a user-defined server. It asks for IntelliJ 2025.3 or newer and JDK 21."
+  source: "https://github.com/redhat-developer/lsp4ij read 2026-12-28"
+  carries: "stdio or TCP server, languageMapping, LSP console"
+  owns: ~"../../../../.agents/plans/intellij-lsp4ij/wip.spw#plan_intellij_lsp4ij"
+  cost: "The workbench contour still sends IntelliJ through the CLI for saved files. LSP4IJ is how a dirty buffer can reach the same server VS Code and Neovim already use. A gutter marker is still not navigation until it has a target, which plugin-theory already states."
+ }
+ #>spw_ide_plugin_wires_neovim
+ ^["neovim"]{
+  #:claim #!settled
+  statement: "Neovim is the LSP client. vim.lsp.config defines a server and vim.lsp.enable attaches it. The editor ships no language servers and no separate extension host."
+  source: "Neovim lsp.txt, vim.lsp, read 2026-12-28"
+  carries: "didOpen, didChange, and the standard requests the client enables"
+  owns: ~"../../../../.agents/plans/neovim-spw-surfaces/wip.spw#plan_neovim_spw_surfaces"
+  cost: "Treesitter and the server can both paint one buffer. The reading-hierarchy census is the check that those two colors stay one role stream."
+ }
+ #>spw_ide_plugin_wires_zed
+ ^["zed"]{
+  #:claim #!settled
+  statement: "A Zed language-server extension is Rust compiled to wasm32-wasip2. It returns the command that starts the server. Most other extensions need no Rust."
+  source: "https://zed.dev/docs/extensions/developing-extensions read 2026-12-28"
+  carries: "language_server_command and initialization options"
+  owns: "no plan"
+  cost: "Unplanned. Open a plan only when a mounted consumer asks, and give the plan this wire plus one failing receipt."
+ }
+ #>spw_ide_plugin_wires_helix
+ ^["helix"]{
+  #:claim #!settled
+  statement: "Official Helix releases have no plugin system. Steel, a Scheme, is the plugin language on a draft pull request, number 8675, still unmerged when the community FAQ was read."
+  source: "Helix plugin FAQ, steel-event-system branch, read 2026-12-28"
+  carries: "nothing in a release build"
+  owns: "no plan"
+  cost: "Do not add a Helix host plan until Steel is in a release. A fork is not a wire."
+ }
+}
+
+^"language_features"{
+ #>spw_ide_plugin_wires_features
+ ^["one_answer"]{
+  #:claim #!settled
+  statement: "A language feature is one server answer the host paints. Semantic tokens, hover, definition, links, folding, and selection range are that answer. Inlay hints and code lens are the same split."
+  source: "LSP 3.17 adds inlay hints beside semantic tokens; editor-reading-hierarchy owns one role stream"
+  owns: ~"../../../../.agents/plans/editor-reading-hierarchy/wip.spw#plan_editor_reading_hierarchy"
+  cost: "A host that computes the feature from its own regex has forked the reading. FileFactsIR is the fact those features should read."
+ }
+}
+
+^"browser"{
+ #>spw_ide_plugin_wires_highlight
+ ^["highlight"]{
+  #:claim #!settled
+  statement: "CSS.highlights registers a Highlight of Range objects. The ::highlight() pseudo paints them and does not change the DOM. The API is Baseline since June 2025. The pseudo is Baseline since March 2026."
+  source: "MDN CSS Custom Highlight API, Baseline 2025; ::highlight() Baseline since March 2026; read 2026-12-28"
+  carries: "Range, Highlight, CSS.highlights.set, ::highlight(); Highlight.type is a meaning for assistive technologies"
+  cost: "Only color, background, text-decoration, and text-shadow apply. A role that needs layout cannot live in the highlight."
+ }
+ #>spw_ide_plugin_wires_html
+ ^["highlight_html"]{
+  #:claim #!interpretive
+  statement: "highlightHtml wraps each role in a span and escapes the other text. A page that can use CSS.highlights should paint those same spans as ranges and leave the text node intact."
+  source: "packages/spw-lsp/src/reader.ts highlightHtml; docs/runtime/md/parser-release.md"
+  owns: ~"../../../../.agents/plans/parser-releases/wip.spw#plan_parser_releases"
+  cost: "Span wrapping copies the document. Range highlights keep one text node, which is what a caret and a screen reader already walk."
+ }
+ #>spw_ide_plugin_wires_worker
+ ^["worker"]{
+  #:claim #!settled
+  statement: "The worker note says a worker returns plain data and does not touch the DOM. No current parser-release bundle is that worker."
+  source: "docs/runtime/spw/lsp-dap-workers.spw and docs/runtime/spw/web-apis.spw, preparation notes, read 2026-12-28"
+  carries: "postMessage of tokens, spans, and diagnostics; the page builds Range objects"
+  owns: "no plan"
+  cost: "Anticipation: a slow parse leaves the page thread. Payoff starts when a release variant is that worker and the page only paints."
+ }
+}
+
+^"docs"{
+ #>spw_ide_plugin_wires_doorway
+ ^["doorway"]{
+  #:claim #!interpretive
+  statement: "A doorway is ready when a friend can build from the page alone in an afternoon. A doorway whose reading changed is a failed doc."
+  source: ~"../../journal/2026-11-08-extension-sockets.spw#journal_2026_11_08_extension_sockets"
+  owns: ~"../../../../.agents/plans/reading-drift/wip.spw#plan_reading_drift"
+  cost: "grammar_receipt is the check: a commit that changes a reading cites the doorway it broke. Three examples that differ in one place stay the teaching set."
+ }
+}
+
+^"versions"{
+ #>spw_ide_plugin_wires_anticipation
+ ^["anticipation"]{
+  #:claim #!settled
+  statement: "Before the dated reader, hosts kept their own copies. One site ran six readers. Another paid 300 to 430 ms cold on a 5.6 KB rules file."
+  source: "parser-releases stream 2026-11-08 and 2026-11-09, read from wip.spw"
+  owns: ~"../../../../.agents/plans/parser-releases/wip.spw#plan_parser_releases"
+  cost: "That wait is the anticipation. Each host reader is a second grammar with no receipt."
+ }
+ #>spw_ide_plugin_wires_payoff
+ ^["payoff"]{
+  #:claim #!settled
+  statement: "The reader bundle is the browser build. Types ship from the same entry, so a host drops hand-written declarations. Two cuts can sit side by side."
+  source: "parser-releases .[typed_variants](49975b84) and .[reader_reactants](94686f3d); manifest spw.parser-release/2"
+  owns: ~"../../../../.agents/plans/parser-releases/wip.spw#plan_parser_releases"
+  cost: "The specimen diff is still ~[release_readings]. full.min stays an alias until ~[reader_is_browser_build]. The payoff is a host that deletes its reader, not a larger bundle."
+ }
+}
+
+^"extend"{
+ #>spw_ide_plugin_wires_extend
+ rule: "Copy one wire block. Name the host, the message or contribution it carries, the plan that owns the cost, and the sentence that fails if the host reads Spw itself. Date the source. Leave owns as no plan until a card exists."
+ do_not: "Do not add a command count or a settings list here. Those belong in the hosts ledger, which is residue and is read from one commit."
+ next_empty: #[ "a fourth shipped host", "one custom request every current client already accepts", "the extension-host test runner", "a release variant that is a worker", "one page that paints CSS.highlights from role spans" ]
+}

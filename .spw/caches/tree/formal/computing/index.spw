@@ -39,6 +39,7 @@
  curriculum_dag: ~"./curriculum-dag.spw"
  spec_lineage: ~"./spec-lineage.spw"
  stream_models: ~"./stream-processing-models.spw"
+ hci: ~"./human-computer-interaction.spw"
 }
 
 ^["bundle"]{
@@ -48,11 +49,12 @@
  ={ ~"./curriculum-dag.spw#computing_curriculum_dag" }
  ={ ~"./spec-lineage.spw#computing_spec_lineage" }
  ={ ~"./stream-processing-models.spw#computing_stream_models" }
+ ={ ~"./human-computer-interaction.spw#computing_hci" }
 }
 
 ^["ladder"]{
  rungs: << "foundation" ; "advanced" ; "graduate" >>
- foundation: [ ~"./spec-lineage.spw#computing_spec_lineage" ]
+ foundation: [ ~"./spec-lineage.spw#computing_spec_lineage", ~"./human-computer-interaction.spw#computing_hci" ]
  advanced: [ ~"./web-and-browser-internals.spw#computing_web", ~"./systems-programming.spw#computing_systems", ~"./curriculum-dag.spw#computing_curriculum_dag", ~"./stream-processing-models.spw#computing_stream_models" ]
  graduate: [ ~"./abstract-computation.spw#computing_abstract" ]
 }
@@ -70,6 +72,5 @@
  logic: "mathematical logic as its own node, between the glossary and year three, instead of scattered through types and Goedel"
  databases: "relational theory, query optimization, and transactions beyond the year-one storage row"
  security: "threat models, cryptographic engineering, and secure design beyond TLS, Spectre, and zero-knowledge rows"
- hci: "human-computer interaction and accessibility, touched by no row"
  machine_learning: "statistical learning and neural networks, which would hang from probability and optimization"
 }

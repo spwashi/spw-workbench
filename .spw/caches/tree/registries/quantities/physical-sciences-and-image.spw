@@ -92,6 +92,14 @@
   id: phys_nmr, operator: "%", identifier: phys.nmr, plane: world, scope: corpus
   keys: #[ noe_range_nm ]
  }
+ ^["acoustics"]{
+  id: phys_acoustics, operator: "%", identifier: phys.acoustics
+  plane: world, scope: corpus
+  keys: #[
+   sound_speed_air_20c_m_per_s, ref_pressure_upa, air_impedance_20c_rayl,
+   sabine_coeff_si, ebu_r128_true_peak_dbtp
+  ]
+ }
 }
 
 #>q_phys_const
@@ -464,6 +472,40 @@
   value: 2.1969811, unit: "microsecond", abs: 0.0000022
   at: "free muon mean life at rest, measured with positive muons; stopped negative muons in matter live shorter because of nuclear capture"
   src: ~"../sources/physical-sciences-and-image.spw#src_phys_pdg_2024"
+  status: #settled
+ }
+}
+
+#>q_phys_acoustics
+^"acoustics"{
+ %phys.acoustics.sound_speed_air_20c_m_per_s{
+  value: 343, unit: "m/s", abs: 1
+  at: "speed of sound in dry air at 20 C and 1 atm; scales as the square root of absolute temperature"
+  src: ~"../sources/physical-sciences-and-image.spw#src_phys_kinsler_2000"
+  status: #settled
+ }
+ %phys.acoustics.ref_pressure_upa{
+  value: 20, unit: "uPa", abs: 0
+  at: "reference rms sound pressure in air for 0 dB SPL, corresponding to 1 pW/m^2 plane-wave intensity near 400 rayl"
+  src: ~"../sources/physical-sciences-and-image.spw#src_phys_kinsler_2000"
+  status: #settled
+ }
+ %phys.acoustics.air_impedance_20c_rayl{
+  value: 415, unit: "Pa s/m", abs: 5
+  at: "characteristic specific acoustic impedance rho c of dry air at 20 C and 1 atm (1.21 kg/m^3 times 343 m/s)"
+  src: ~"../sources/physical-sciences-and-image.spw#src_phys_kinsler_2000"
+  status: #settled
+ }
+ %phys.acoustics.sabine_coeff_si{
+  value: 0.161, unit: "s/m", abs: 0.002
+  at: "SI constant 24 ln(10)/c in Sabine reverberation formula T60 = 0.161 V / A at 20 C"
+  src: ~"../sources/physical-sciences-and-image.spw#src_phys_kinsler_2000"
+  status: #settled
+ }
+ %phys.acoustics.ebu_r128_true_peak_dbtp{
+  value: "-1", unit: "dBTP", abs: 0
+  at: "maximum permitted true peak level under EBU R 128 version 4.0, measured with 4x oversampling per ITU-R BS.1770-4"
+  src: ~"../sources/film-stage-visual.spw#src_film_ebu_r128"
   status: #settled
  }
 }
