@@ -455,5 +455,23 @@ describe('Lexer', () => {
       expect(traced.eventCounts.generated).toBeGreaterThan(10)
       expect(diag.tokens).toEqual(traced.tokens)
     })
+
+    it('steps unknown non-BMP characters by full UTF-16 surrogate-pair width', () => {
+      const src = '<({[🌾]})>,{[(<&>)]}'
+      const res = lex(src)
+      const errors = res.events.filter(e => e.type === 'error')
+      expect(errors).toHaveLength(1)
+      expect(errors[0]!.position.offset).toBe(4)
+      expect((errors[0]!.data as { message?: string; found?: string }).found).toBe('🌾')
+      expect((errors[0]!.data as { message?: string }).message).toBe('Unexpected character: 🌾')
+      const comma = res.tokens.find(t => t.type === 'COMMA')!
+      expect([comma.span.start.offset, comma.span.end.offset]).toEqual([10, 11])
+      expect(src.slice(comma.span.start.offset, comma.span.end.offset)).toBe(',')
+
+      const proseRes = lex('<🌾>', { profile: 'prose' })
+      const textTok = proseRes.tokens.find(t => t.type === 'TEXT')!
+      expect(textTok.value).toBe('🌾')
+      expect([textTok.span.start.offset, textTok.span.end.offset]).toEqual([1, 3])
+    })
   })
 })

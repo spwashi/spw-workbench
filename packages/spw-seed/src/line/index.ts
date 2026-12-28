@@ -4,8 +4,8 @@
  * agreement with it is tracked in brace-slot-reading.
  */
 
-export { readLine, readAt, readRange } from './read'
-export type { SlotReading, SlotSpan, LinePart, LineCompound } from './read'
+export { readLine, readLineGroups, readAt, readRange } from './read'
+export type { SlotReading, SlotSpan, LinePart, LineCompound, LineGroup, LineGroupJoin, LineGroupsReading } from './read'
 export { writeLine, writeAt, joinParts } from './write'
 export type { LineChange } from './write'
 export {

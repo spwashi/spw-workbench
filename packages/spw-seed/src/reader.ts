@@ -23,7 +23,9 @@ export { slotHash } from './canonical/slot-hash'
 export type { SlotHash, SlotHashOptions } from './canonical/slot-hash'
 export {
   readLine,
+  readLineGroups,
   readAt,
+  readRange,
   writeLine,
   writeAt,
   joinParts,
@@ -31,7 +33,7 @@ export {
   SLOT_NAMES,
   BONDS,
 } from './line'
-export type { SlotReading, SlotSpan, LinePart, LineCompound, LineChange, SlotKey, PairKey, BondName } from './line'
+export type { SlotReading, SlotSpan, LinePart, LineCompound, LineGroup, LineGroupJoin, LineGroupsReading, LineChange, SlotKey, PairKey, BondName } from './line'
 // A line said in names, and a click for every brace: for a page that gives a line an accessible name or a sound.
 // Both are experimental (spw.spoken/1, spw.pair-sound/1) and may change.
 export { SPOKEN_NAMES, SPOKEN_NAMES_SITE, SPOKEN_SCHEMA, spokenLine, unsaid } from './experimental/spoken'

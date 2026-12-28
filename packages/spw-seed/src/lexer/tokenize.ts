@@ -135,10 +135,12 @@ export function* tokenize(
 
     if (isAtEnd(state)) return
     const pos = getPosition(state)
-    const char = state.input[state.offset]
+    const codePoint = state.input.codePointAt(state.offset) ?? 0
+    const width = codePoint > 0xffff ? 2 : 1
+    const char = state.input.slice(state.offset, state.offset + width)
 
     if (lexProfile.unknownAsText) {
-      advance(state)
+      advance(state, width)
       yield* push({ type: 'TEXT', value: char, span: { start: pos, end: getPosition(state) } } as Token<'TEXT'>, 'text')
     } else {
       yield errorEvent('tokenize', pos, {
@@ -147,7 +149,7 @@ export function* tokenize(
         recoverable: true,
       }, depth)
 
-      advance(state)
+      advance(state, width)
     }
   }
 

@@ -1296,6 +1296,7 @@ export type { RegisterStamp, RegisterStampSummary, StampedCloser } from './canon
 // Slot reading: one line's word and pair slots, in any order, written back without losing a byte
 export {
   readLine,
+  readLineGroups,
   readAt,
   readRange,
   writeLine,
@@ -1314,6 +1315,9 @@ export type {
   SlotSpan,
   LinePart,
   LineCompound,
+  LineGroup,
+  LineGroupJoin,
+  LineGroupsReading,
   LineChange,
   SlotKey,
   PairKey,

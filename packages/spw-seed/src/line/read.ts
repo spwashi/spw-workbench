@@ -312,3 +312,117 @@ function pushPart(source: string, from: number, to: number, parts: LinePart[]): 
   while (end > start && SPACE.test(source[end - 1]!)) end--
   if (end > start) parts.push({ text: source.slice(start, end), start, end, reading: readRange(source, start, end) })
 }
+
+/** A join separator between adjacent top-level groups in `readLineGroups`. */
+export interface LineGroupJoin {
+  mark: ',' | ';' | '.'
+  start: number
+  end: number
+}
+
+/** One ordered group read by `readLineGroups`, with half-open UTF-16 offsets. */
+export interface LineGroup {
+  text: string
+  start: number
+  end: number
+  reading: SlotReading
+}
+
+/**
+ * Multi-group single-line projection: reads all top-level comma/semicolon
+ * peers and dot-joined container groups (`{...}.{...}`), preserving exact
+ * half-open UTF-16 offsets and reporting any unread suffix explicitly.
+ */
+export interface LineGroupsReading {
+  source: string
+  groups: LineGroup[]
+  joins: LineGroupJoin[]
+  rest: string
+  restStart: number
+  whole: boolean
+}
+
+function isTopLevelGroupJoin(
+  source: string,
+  tokens: LiteToken[],
+  tokenIndex: number,
+  top: (offset: number) => boolean,
+): LineGroupJoin | null {
+  const token = tokens[tokenIndex]!
+  if (!top(token.start)) return null
+  if (token.value === ',' || token.value === ';') {
+    return { mark: token.value, start: token.start, end: token.end }
+  }
+  if (token.kind === 'operator' && token.value === '.') {
+    let prevIdx = tokenIndex - 1
+    while (prevIdx >= 0 && tokens[prevIdx]!.kind === 'space') prevIdx--
+    let nextIdx = tokenIndex + 1
+    while (nextIdx < tokens.length && tokens[nextIdx]!.kind === 'space') nextIdx++
+    const prev = prevIdx >= 0 ? tokens[prevIdx] : undefined
+    const next = nextIdx < tokens.length ? tokens[nextIdx] : undefined
+    if (prev?.kind === 'close' && next?.kind === 'open') {
+      return { mark: '.', start: token.start, end: token.end }
+    }
+  }
+  return null
+}
+
+/**
+ * Project a line into ordered top-level groups and their exact UTF-16 joins.
+ * Leaves `readLine()` single-expression semantics untouched while handling
+ * multi-group lines such as `paired_turn` (`<({[a]})>,{[(<&>)]}`) and
+ * `chamber_crawl` (`{...}.{...}.{...}<field>`) with zero silent truncation.
+ */
+export function readLineGroups(text: string): LineGroupsReading {
+  const newline = text.indexOf('\n')
+  const lineEnd = newline < 0 ? text.length : newline
+  const tokens = tokensOf(text, 0, lineEnd)
+  const top = topLevel(0, lineEnd, tokens)
+  const joins: LineGroupJoin[] = []
+
+  for (let i = 0; i < tokens.length; i++) {
+    const join = isTopLevelGroupJoin(text, tokens, i, top)
+    if (join) joins.push(join)
+  }
+
+  const groups: LineGroup[] = []
+  let from = 0
+  for (const join of joins) {
+    const start = skipSpace(text, from, join.start)
+    let end = join.start
+    while (end > start && SPACE.test(text[end - 1]!)) end--
+    if (end > start) {
+      groups.push({ text: text.slice(start, end), start, end, reading: readRange(text, start, end) })
+    }
+    from = join.end
+  }
+
+  const tailStart = skipSpace(text, from, lineEnd)
+  let tailEnd = lineEnd
+  while (tailEnd > tailStart && SPACE.test(text[tailEnd - 1]!)) tailEnd--
+  if (tailEnd > tailStart) {
+    groups.push({ text: text.slice(tailStart, tailEnd), start: tailStart, end: tailEnd, reading: readRange(text, tailStart, tailEnd) })
+  }
+
+  const unreadGroup = groups.find(g => !g.reading.whole)
+  if (unreadGroup) {
+    return {
+      source: text,
+      groups,
+      joins,
+      rest: text.slice(unreadGroup.reading.restStart),
+      restStart: unreadGroup.reading.restStart,
+      whole: false,
+    }
+  }
+
+  const rest = text.slice(lineEnd)
+  return {
+    source: text,
+    groups,
+    joins,
+    rest,
+    restStart: lineEnd,
+    whole: !rest.trim(),
+  }
+}

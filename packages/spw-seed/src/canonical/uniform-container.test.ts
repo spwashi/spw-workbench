@@ -146,12 +146,13 @@ describe('paired_turn concentric shells', () => {
     expect(fillTypedHole(source, { peerIndex: 1, span: { start: 14, end: 99 } }, { peerIndex: 0, span: { start: 4, end: 5 } })).toBeNull()
   })
 
-  it('preserves non-BMP UTF-16 offsets through double reversal and notes tokenizer surrogate errors', () => {
+  it('preserves non-BMP UTF-16 offsets through double reversal with a single code-point lexer error', () => {
     const nonBmp = '<({[🌾]})>,{[(<&>)]}'
     const doc = parse(nonBmp)
-    // Document the current lexer limitation honestly: surrogate halves emit 2 tokenize errors,
+    // A single non-BMP code point emits 1 tokenize error (whole surrogate pair),
     // while structural spans stay UTF-16 accurate.
-    expect(doc.errors.length).toBe(2)
+    expect(doc.errors).toHaveLength(1)
+    expect((doc.errors[0]!.data as { found?: string }).found).toBe('🌾')
 
     const seq = doc.ast!.expression as SequenceNode
     const view = readPairedShells(seq)
