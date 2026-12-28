@@ -99,3 +99,26 @@ export { previewQuestionFold, applyQuestionFold, type QuestionSelection, type Qu
 export { formatSpw } from './experimental/format-spw'
 export { inspectForm, type FormBinding, type FormInspection } from './experimental/form-inspection'
 export { produceNormalizedSourceProducts, SOURCE_NORMALIZE_PRODUCT, type SourceOccurrence } from './source-normalization'
+export {
+  CONTAINER_BOUNDARIES,
+  asUniformContainer,
+  fillTypedHole,
+  invertPermutation,
+  isContainerNode,
+  permuteShells,
+  readPairedShells,
+  readShellStack,
+  reverseShells,
+  type ContainerBoundaryDescriptor,
+  type ContainerCloseDelimiter,
+  type ContainerJoinSpan,
+  type ContainerNode,
+  type ContainerOpenDelimiter,
+  type ExplicitSpanTarget,
+  type PairedShellsView,
+  type ShellStack,
+  type ShellTextEdit,
+  type ShellTransformResult,
+  type UniformContainer,
+  type UniformContainerKind,
+} from './canonical/uniform-container'

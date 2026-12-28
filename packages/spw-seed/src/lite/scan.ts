@@ -176,6 +176,14 @@ export function scan(source: string): LiteToken[] {
       continue
     }
 
+    // Match multi-character arrow connectors before operators/bounds so `~>` is
+    // one connector token and its `>` never drops enclosing bound depth.
+    if ((ch === '~' || ch === '-') && source[i + 1] === '>') {
+      i += 2
+      push('connector', start, i)
+      continue
+    }
+
     // Operators before bounds, as the full lexer does: `<>` is the concept
     // operator and must win over the `<` capsule open.
     const op = matchOperator(source, i)

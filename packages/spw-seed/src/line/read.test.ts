@@ -54,4 +54,22 @@ describe('readLine', () => {
     }
     expect(line.slice(reading.word.start, reading.word.end)).toBe('beans')
   })
+
+  it('never classifies a top-level comma between paired shells as word.text', () => {
+    const paired = '<({[a]})>,{[(<&>)]}'
+    const reading = readLine(paired)
+    expect(reading.word.text).toBe('')
+    expect(reading.whole).toBe(false)
+    expect(reading.restStart).toBe(9)
+    expect(reading.rest).toBe(',{[(<&>)]}')
+  })
+
+  it('reports chamber_crawl suffix at the second group instead of splitting at & inside ~> group', () => {
+    const crawl = '{ #>seal ~ ^tray }.{ ~loom ~> .field & ^vessel }.{ @reticle & *rack & !cabinet }<field>'
+    const reading = readLine(crawl)
+    expect(reading.compound).toBeUndefined()
+    expect(reading.whole).toBe(false)
+    expect(reading.restStart).toBe(18)
+    expect(reading.rest).toBe('.{ ~loom ~> .field & ^vessel }.{ @reticle & *rack & !cabinet }<field>')
+  })
 })

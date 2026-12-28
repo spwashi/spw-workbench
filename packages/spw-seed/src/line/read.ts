@@ -148,7 +148,11 @@ export function readRange(source: string, start: number, end: number): SlotReadi
   }
 
   let wordEnd = at
-  while (wordEnd < end && !'[{<('.includes(source[wordEnd]!) && !SPACE.test(source[wordEnd]!)) wordEnd++
+  // A comma immediately after a leading pair (`<({[a]})>,{...}`) separates
+  // peers; it is never the word slot of the leading container.
+  if (!(reading.lead.length > 0 && source[at] === ',')) {
+    while (wordEnd < end && !'[{<('.includes(source[wordEnd]!) && !SPACE.test(source[wordEnd]!)) wordEnd++
+  }
   reading.word = { text: source.slice(at, wordEnd), start: at, end: wordEnd, innerStart: at, innerEnd: wordEnd }
   if (wordEnd > at) reading.order.push('word')
 

@@ -121,6 +121,15 @@ describe('scan', () => {
     expect(scan('`=[depth]{ deep }`').map(t => t.kind)).toEqual(['phrase'])
   })
 
+  it('reads ~> and -> as single connector tokens so > never drops bound depth', () => {
+    const tokens = scan('{ ~loom ~> .field & ^vessel }')
+    const arrow = tokens.find(t => t.value === '~>')
+    expect(arrow?.kind).toBe('connector')
+    expect(tokens.filter(t => t.kind === 'close').map(t => [t.value, t.bound])).toEqual([['}', 'body']])
+    expect(scanGeometry('{ ~loom ~> .field & ^vessel }').balance).toBe(0)
+    expect(scan('{ a -> b }').find(t => t.value === '->')?.kind).toBe('connector')
+  })
+
   it('does not let an unterminated quote swallow the surface', () => {
     const tokens = scan('a: "oops\nb: 1')
     expect(tokens.some(t => t.kind === 'identifier' && t.value === 'b')).toBe(true)

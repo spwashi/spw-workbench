@@ -662,6 +662,30 @@ export {
 } from './particles'
 
 export {
+  CONTAINER_BOUNDARIES,
+  asUniformContainer,
+  fillTypedHole,
+  invertPermutation,
+  isContainerNode,
+  permuteShells,
+  readPairedShells,
+  readShellStack,
+  reverseShells,
+  type ContainerBoundaryDescriptor,
+  type ContainerCloseDelimiter,
+  type ContainerJoinSpan,
+  type ContainerNode,
+  type ContainerOpenDelimiter,
+  type ExplicitSpanTarget,
+  type PairedShellsView,
+  type ShellStack,
+  type ShellTextEdit,
+  type ShellTransformResult,
+  type UniformContainer,
+  type UniformContainerKind,
+} from './uniform-container'
+
+export {
   PARTICLE_FIELD_SCHEMA,
   PARTICLE_ECOLOGY_SCHEMA,
   analyzeParticleField,
