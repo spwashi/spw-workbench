@@ -15,11 +15,13 @@
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import {
+  FileFactsStore,
   parse,
   canonicalize,
   hashString,
   particleMix,
   significantTokens,
+  type FileFactsIR,
   type ParseOutput,
   type ParticleMix,
   type Token,
@@ -62,6 +64,8 @@ export interface DocumentState {
   version: number
   contentHash: string
   parseResult: ParseOutput | null
+  /** Immutable, content-hashed syntax facts (strictly separate from mutable session/view state). */
+  fileFacts: FileFactsIR | null
   selectorHits: SpwSelectorHit[]
   annotations: AnnotationEntry[]
   frames: FrameEntry[]
@@ -196,6 +200,7 @@ export class ServerIndex {
    * parsing the workspace a second time.
    */
   private citationsByFile = new Map<string, { hash: string; hits: SpwSelectorHit[] }>()
+  private fileFactsStore = new FileFactsStore()
   private requestEpoch = 0
   private workspaceRoot: string
 
@@ -311,7 +316,9 @@ export class ServerIndex {
     doc.lastWriteEpoch = this.requestEpoch
     doc.writeCount++
 
-    // Reparse
+    // Reparse and invalidate any dependent alias resolutions targeting this file.
+    this.fileFactsStore.invalidateReferrer(doc.filePath)
+    this.fileFactsStore.invalidateTarget(doc.filePath)
     this.parseDocument(doc)
     return doc
   }
@@ -334,6 +341,9 @@ export class ServerIndex {
       return
     }
 
+    // Invalidate dependent alias resolutions pointing at this saved file even if referrers are byte-identical.
+    this.fileFactsStore.invalidateTarget(doc.filePath)
+
     // Reindex annotations and frames for this file in the workspace index
     this.removeAnnotationsForFile(doc.filePath)
     for (const entry of doc.annotations) {
@@ -347,6 +357,16 @@ export class ServerIndex {
 
   allDocuments(): Map<string, DocumentState> {
     return this.documents
+  }
+
+  /** Immutable content-hashed syntax facts for an open/indexed document (strictly separate from view state). */
+  getFileFacts(uri: string): FileFactsIR | null {
+    return this.documents.get(uri)?.fileFacts ?? null
+  }
+
+  /** Shared content-addressed FileFactsStore with target-keyed dependent alias invalidation. */
+  getFileFactsStore(): FileFactsStore {
+    return this.fileFactsStore
   }
 
   getCurrentRequestEpoch(): number {
@@ -398,6 +418,7 @@ export class ServerIndex {
       version,
       contentHash: hashString(text),
       parseResult: null,
+      fileFacts: null,
       selectorHits: [],
       annotations: [],
       frames: [],
@@ -420,6 +441,7 @@ export class ServerIndex {
     } catch {
       doc.parseResult = null
     }
+    doc.fileFacts = this.fileFactsStore.getOrExtract(doc.text, { parseResult: doc.parseResult }).facts
     // Citations read the parse just made; a parse that threw falls back to text.
     doc.selectorHits = selectPathRefs(doc.text, doc.parseResult)
     doc.mix = particleMix(doc.parseResult?.ast ?? null, doc.text)
