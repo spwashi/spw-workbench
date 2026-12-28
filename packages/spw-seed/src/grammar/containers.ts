@@ -13,6 +13,7 @@ import type {
   IdentifierNode,
   ReferenceNode,
   ParameterNode,
+  ConditionNode,
   NRangeNode,
   StreamNode,
   CapsuleNode,
@@ -24,6 +25,8 @@ import {
   type Parser,
   getPosition,
   current,
+  peek,
+  advance,
   skipWhitespace,
   choice,
   lazy,
@@ -65,12 +68,94 @@ import { sequenceNode, expressionNode, operationNode, scheduleSeparator } from '
  * prose. `,` and the `;` / `||` schedule pair all separate — `#[a ; b ; c]`
  * reads as three arms, the same list `<< a ; b ; c >>` yields as steps.
  */
-type FrameItem = LiteralNode | ReferenceNode | ParameterNode | OperationNode
+type FrameItem = LiteralNode | ReferenceNode | ParameterNode | ConditionNode | OperationNode
 type FrameSeparator = Token<'COMMA'> | Token<'CONNECTOR'>
+
+/**
+ * Look ahead inside the current frame item for a top-level COMPARISON token
+ * before a separator or closing bracket so `conditionNode` only runs when needed.
+ */
+function hasFrameComparisonAhead(stream: Parameters<Parser<ConditionNode>>[0]): boolean {
+  let depth = 0
+  for (let i = 0; ; i++) {
+    const tok = peek(stream, i)
+    if (!tok || tok.type === 'EOF') return false
+    if (
+      tok.type === 'CONTAINER_OPEN' ||
+      tok.type === 'CAPSULE_OPEN' ||
+      tok.type === 'STREAM_OPEN' ||
+      tok.type === 'NRANGE_OPEN'
+    ) {
+      depth++
+      continue
+    }
+    if (
+      tok.type === 'CONTAINER_CLOSE' ||
+      tok.type === 'CAPSULE_CLOSE' ||
+      tok.type === 'STREAM_CLOSE' ||
+      tok.type === 'NRANGE_CLOSE'
+    ) {
+      if (depth === 0) return false
+      depth--
+      continue
+    }
+    if (depth > 0) continue
+    if (tok.type === 'COMMA' || (tok.type === 'CONNECTOR' && (tok.value === ';' || tok.value === '||'))) {
+      return false
+    }
+    if (tok.type === 'COMPARISON') return true
+  }
+}
+
+const conditionNode: Parser<ConditionNode> = named('condition',
+  function* conditionParser(stream, depth) {
+    if (!hasFrameComparisonAhead(stream)) {
+      return { success: false, consumed: 0 }
+    }
+    const startPos = getPosition(stream)
+    const leftGen = expressionNode(stream, depth + 1)
+    let leftStep = leftGen.next()
+    while (!leftStep.done) {
+      yield leftStep.value
+      leftStep = leftGen.next()
+    }
+    if (!leftStep.value.success || leftStep.value.consumed === 0) {
+      return { success: false, consumed: 0, error: leftStep.value.error }
+    }
+    let consumed = leftStep.value.consumed
+    skipWhitespace(stream)
+    const opTok = current(stream)
+    if (opTok.type !== 'COMPARISON') {
+      return { success: false, consumed: 0 }
+    }
+    advance(stream)
+    consumed += 1
+    skipWhitespace(stream)
+    const rightGen = expressionNode(stream, depth + 1)
+    let rightStep = rightGen.next()
+    while (!rightStep.done) {
+      yield rightStep.value
+      rightStep = rightGen.next()
+    }
+    if (!rightStep.value.success || rightStep.value.consumed === 0) {
+      return { success: false, consumed: 0, error: rightStep.value.error }
+    }
+    consumed += rightStep.value.consumed
+    const node: ConditionNode = {
+      type: 'Condition',
+      span: { start: startPos, end: getPosition(stream) },
+      left: leftStep.value.value!,
+      operator: opTok as Token<'COMPARISON'>,
+      right: rightStep.value.value!,
+    }
+    return { success: true, value: node, consumed }
+  }
+)
 
 const frameContent: Parser<KeptSeparation<FrameItem, FrameSeparator>> = named('frameContent',
   sepByOptionalKept(
-    choice<LiteralNode | ReferenceNode | ParameterNode | OperationNode>(
+    choice<FrameItem>(
+      conditionNode,
       parameterNode,
       referenceNode,
       literalNode,

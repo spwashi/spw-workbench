@@ -12,6 +12,35 @@ const OPEN_CONTAINERS: Readonly<Record<string, ContainerKind>> = { '(': '(', '['
 const CLOSE_CONTAINERS: Readonly<Record<string, ContainerKind>> = { ')': ')', ']': ']', '}': '}' }
 
 /**
+ * True when `((` at `offset` is closed by a matching `))` at the same depth,
+ * distinguishing n-ranges (`f((a))`) from nested scope parens (`O((V + E) log V)`).
+ */
+export function hasMatchingNRangeClose(input: string, offset: number): boolean {
+  let depth = 0
+  for (let i = offset + 2; i < input.length; i++) {
+    const ch = input[i]!
+    if (ch === '"' || ch === "'" || ch === '`') {
+      const quote = ch
+      i++
+      while (i < input.length && input[i] !== quote && input[i] !== '\n') {
+        if (input[i] === '\\') i++
+        i++
+      }
+      continue
+    }
+    if (ch === '(') {
+      depth++
+      continue
+    }
+    if (ch === ')') {
+      if (depth === 0) return input[i + 1] === ')'
+      depth--
+    }
+  }
+  return false
+}
+
+/**
  * Match container delimiters: ( ) [ ] { } plus streaming/n-range/capsule shells
  */
 export function* matchContainer(
@@ -49,8 +78,9 @@ export function* matchContainer(
     return token
   }
 
-  // N-range (( ))
-  if (two === '((') {
+  // N-range (( )) — only open as an n-range when a matching )) closes it at depth 0,
+  // so nested scopes like O((V + E) log V) lex as two single ( opens.
+  if (two === '((' && hasMatchingNRangeClose(state.input, state.offset)) {
     advance(state, 2)
     state.nrangeDepth = (state.nrangeDepth ?? 0) + 1
     const token: Token<'NRANGE_OPEN'> = {

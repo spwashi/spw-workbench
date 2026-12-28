@@ -29,4 +29,18 @@ describe('a double close', () => {
     expect(scan('x(a(b))').filter((t) => t.kind === 'close').map((t) => t.bound)).toEqual(['scope', 'scope'])
     expect(scan('f((a))').filter((t) => t.kind === 'close').map((t) => t.bound)).toEqual(['nrange'])
   })
+
+  it('reads nested scopes like O((V + E) log V) as single parens when no matching )) exists', () => {
+    const src = 'O((V + E) log V)'
+    const tokens = lex(src, { eventPolicy: 'none' }).tokens
+    expect(tokens.filter((t) => t.type === 'NRANGE_OPEN')).toHaveLength(0)
+    expect(tokens.filter((t) => t.type === 'CONTAINER_OPEN').map((t) => t.value)).toEqual(['(', '('])
+    expect(tokens.filter((t) => t.type === 'CONTAINER_CLOSE').map((t) => t.value)).toEqual([')', ')'])
+    const parsed = parse(src)
+    expect(parsed.errors).toHaveLength(0)
+    expect(parsed.warnings).toHaveLength(0)
+    expect(parsed.completeness.complete).toBe(true)
+    expect(parsed.completeness.proseFallback).toBe(false)
+    expect(scan(src).filter((t) => t.kind === 'open').map((t) => t.bound)).toEqual(['scope', 'scope'])
+  })
 })

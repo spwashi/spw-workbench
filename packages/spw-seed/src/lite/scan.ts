@@ -194,6 +194,10 @@ export function scan(source: string): LiteToken[] {
     }
 
     let bound = matchBound(source, i)
+    // (( opens an n-range only when a matching )) closes it at depth 0 (O((V + E) log V) is two scopes).
+    if (bound && bound.kind === 'nrange' && !bound.closing && !hasMatchingNRangeClose(source, i)) {
+      bound = { text: '(', kind: 'scope', closing: false }
+    }
     // >> and )) close a stream / n-range only while one is open; otherwise they are single > / ) closes.
     if (bound && bound.kind === 'stream' && bound.closing && streams === 0) bound = { text: '>', kind: 'capsule', closing: true }
     if (bound && bound.kind === 'nrange' && bound.closing && nranges === 0) bound = { text: ')', kind: 'scope', closing: true }
@@ -256,6 +260,26 @@ export function scan(source: string): LiteToken[] {
   }
 
   return out
+}
+
+function hasMatchingNRangeClose(source: string, offset: number): boolean {
+  let depth = 0
+  for (let i = offset + 2; i < source.length; i++) {
+    const ch = source[i]!
+    if (ch === '"' || ch === "'" || ch === '`') {
+      i = scanQuoted(source, i, ch) - 1
+      continue
+    }
+    if (ch === '(') {
+      depth++
+      continue
+    }
+    if (ch === ')') {
+      if (depth === 0) return source[i + 1] === ')'
+      depth--
+    }
+  }
+  return false
 }
 
 function scanQuoted(source: string, from: number, quote: string): number {
