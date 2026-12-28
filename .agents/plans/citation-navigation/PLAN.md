@@ -22,39 +22,7 @@ Make a novel Spw codebase imaginable through structural movement, authored relat
 
 ## Files
 
-The original citation slice below is conditional; audit findings choose the implementation rather than treating this list as an instruction to patch.
-
-- [NEW] .agents/plans/citation-navigation/workbench-atlas.spw — architecture, journeys, relation semantics, and delivery gates.
-- [NEW] .agents/plans/citation-navigation/consultation.spw — four independent consultation parcels and integration contract.
-- [NEW] .agents/plans/citation-navigation/evidence-cache.spw — source observations, hypotheses, probe results, and invalidation.
-
-- [MOD] packages/spw-lsp/src/handlers/navigation.ts — prefer current target buffers for fragment resolution.
-- [NEW] packages/spw-lsp/src/handlers/citation.ts — inspect one parser-extracted citation with explicit resolution evidence.
-- [MOD] packages/spw-lsp/src/__tests__/fragment-navigation.test.ts — URI-specific buffers and moved/deleted anchors.
-- [NEW] packages/spw-lsp/src/__tests__/citation.test.ts — classifications, consumer ownership, missing targets.
-- [MOD?] packages/spw-lsp/src/stdio-server.ts — register request after examining the existing dispatch seam.
-- [MOD?] packages/spw-lsp/src/workspace-protocol.ts — typed request/response if this is the correct protocol owner.
-- [MOD?] packages/spw-cli/src/resolve.ts — reuse existing citation semantics; preserve its public output contract.
-- [MOD?] packages/spw-cli/src/resolve.test.ts — shared cross-surface examples.
-- [MOD] extensions/vscode-spw/src/lsp/custom-requests.ts — typed citation inspection.
-- [MOD] extensions/vscode-spw/src/commands.ts — inspect current citation and offer navigation.
-- [MOD] extensions/vscode-spw/package.json — command registration.
-- [MOD?] extensions/neovim-spw/lua/spw/navigation.lua — request-backed inspection with explicit fallback.
-- [MOD?] extensions/neovim-spw/lua/spw/commands.lua — command entry.
-- [MOD?] extensions/intellij-spw/README.md — verified native LSP boundary and limitations.
-- [NEW] .agents/plans/citation-navigation/PLAN.md
-- [NEW] .agents/plans/citation-navigation/wip.spw
-- [NEW] .agents/plans/citation-navigation/citation-navigation.spw — proposed navigation contract and verification probes.
-
-Named-root anchors (p8) and refs outside strings:
-- [MOD] packages/spw-lsp/src/spw-selector.ts — keep a root with a bare fragment as a rootRef; step-3 regex fallback only for a source the parser rejects
-- [MOD] packages/spw-seed/src (selectPathRefs or its root-ref sibling) — the same reading in the seed, so CLI and LSP agree
-- [MOD] packages/spw-cli/src/resolve.ts — a named_root basis: workspace root, then that directory's anchor index for a bare fragment
-- [MOD] packages/spw-lsp/src/handlers/{navigation,analysis,display}.ts — go-to, diagnostics naming the searched root, hover, anchor completion
-- [MOD] packages/spw-cli/src/corpus-scan.ts — graph and census edges from the parse, not from text inside strings
-- [MOD] scripts/analyzers/spw-cut-gate.ts — resolve @tree and @journal refs and keep per-layer anchor uniqueness
-- [MOD] extensions/vscode-spw/syntaxes/spw.tmLanguage.json, extensions/intellij-spw lexer — one citation scope for @root#anchor
-- [MOD] tests beside each: fixtures for both forms, a root that is a file, a missing anchor, and a root path quoted inside a string
+Hot regions live in the card's `touches` in [wip.spw](./wip.spw).
 
 ### Craft guard
 
@@ -62,16 +30,13 @@ Display is already 1461 lines and the Concepts tree 750: audit responsibilities 
 
 ## Commits
 
-Canonical list: wip.spw ^["commits"] — named; .[name] lines have landed.
-
-The rows come from the Mounted-consumer asks table in the vscode-lsp-roadmap plan. The file-scoped alias binder stays a question (`?[alias_binder]`) until the language contract states binding rules.
+The sequence is `wip.spw` `^["commits"]`.
 
 ## Agentic Hygiene
 
-- Rebase target: main@462f6478a78a42be6d2197a7329ab1826b40a7f6.
-- New isolated branch: codex/citation-navigation; clean main baseline.
-- Rebase cadence: check before first commit and before merge; no existing feature history to rebase.
-- Hygiene split: none. The human waived planning for the bounded parser repair and authorized integration; the broader atlas remains a design proposal.
+- Rebase target: `main`. The recorded base is in `wip.spw` `^["cache"]`.
+- Rebase cadence: check before commit and before merge.
+- Hygiene split: none.
 
 ## Dependencies
 

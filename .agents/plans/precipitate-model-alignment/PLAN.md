@@ -13,15 +13,7 @@ The current runtime already has a concrete precipitate pipeline in `packages/spw
 
 ## Files
 
-[NEW] `.agents/plans/precipitate-model-alignment/PLAN.md`  
-[NEW] `.agents/plans/precipitate-model-alignment/wip.spw`  
-[NEW] `.agents/plans/precipitate-model-alignment/precipitate-model-alignment.spw`  
-[MOD] `docs/specs/spw/spec-alignment.spw`  
-[MOD] `docs/runtime/spw/runtime-foundation.spw`  
-[MOD] `packages/spw-runtime/src/pipeline/stages.ts`  
-[MOD?] `packages/spw-runtime/src/pipeline/types.ts`  
-[MOD?] `docs/runtime/md/runtime-foundation.md`  
-[MOD?] `scripts/analyzers/`
+Hot regions live in the card's `touches` in [wip.spw](./wip.spw).
 
 Craft guard:
 - `packages/spw-runtime/src/pipeline/stages.ts` is already concept-dense; prefer terminology tightening and helper extraction over expanding one file further.
@@ -30,7 +22,7 @@ Craft guard:
 
 ## Commits
 
-Canonical list: wip.spw ^["commits"] — named; .[name] lines have landed.
+The sequence is `wip.spw` `^["commits"]`.
 
 Fuzz strategy:
 - Explore: `npm run fuzz:explore`
@@ -39,8 +31,8 @@ Fuzz strategy:
 
 ## Agentic Hygiene
 
-- Rebase target: `main@46d4a17`
-- Rebase cadence: before `align_note_and_spec`, before merge
+- Rebase target: `main`. The recorded base is in `wip.spw` `^["cache"]`.
+- Rebase cadence: before `~[test_flux_sign]`, before merge.
 - Hygiene split: none
 
 ## Dependencies

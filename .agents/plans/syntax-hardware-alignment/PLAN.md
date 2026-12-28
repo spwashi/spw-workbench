@@ -69,20 +69,15 @@ Taste note:
 
 ## Files
 
-[NEW] .agents/plans/syntax-hardware-alignment/PLAN.md — this plan
-[NEW] .agents/plans/syntax-hardware-alignment/wip.spw — coordination memory
-[NEW] .agents/plans/syntax-hardware-alignment/syntax-hardware-alignment.spw — sample exhibits
-[MOD?] packages/spw-seed/src/canonical/particles.ts — only if the spike lands: `ParticleNode.aim` union gains `~` (evidential); `particleMix` gains an evidential count
-[MOD?] packages/spw-seed/src/types/ast/nodes.ts — aim union + optional focus payload
-[MOD?] scripts/analyzers/spw-cut-gate.ts — S0 probe verb lint, `$%[… = …]` latch diffing, `#~derived` staleness check
+Hot regions live in the card's `touches` in [wip.spw](./wip.spw).
 
 Craft guard:
-- spw-cut-gate.ts is 337 lines; three new checks must not push it past 600 — extract a `checks/` module if it does.
-- particles.ts stays single-concept: binding derivation only; evidential counting joins `particleMix`, not a new file.
+- `spw-cut-gate.ts` is 337 lines; three new checks must not push it past 600 — extract a `checks/` module if it does.
+- `particles.ts` stays single-concept: binding derivation only; evidential counting joins `particleMix`, not a new file.
 
 ## Commits
 
-Canonical list: wip.spw ^["commits"] — named; .[name] lines have landed.
+The sequence is `wip.spw` `^["commits"]`.
 
 Fuzz strategy:
 - Explore loop: `fuzz:explore --target=seed` while the aim-union spike is open
@@ -91,9 +86,8 @@ Fuzz strategy:
 
 ## Agentic Hygiene
 
-- Rebase target: `main` (base `main@da5189bb`)
-- Rebase cadence: before init_plan_surfaces, before merge
-- Hygiene split: none — but note the untracked `.spw/caches/` surface predates this plan; its `#:cache` / `^"dispatch"` vocabulary is the tension this plan resolves, not drift introduced here.
+- Rebase target: `main`. The recorded base is in `wip.spw` `^["cache"]`.
+- Hygiene split: none.
 
 ## Dependencies
 

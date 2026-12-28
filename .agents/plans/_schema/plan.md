@@ -39,15 +39,11 @@ Be explicit about boundaries. Sustainable development means saying no to scope c
 
 ### `## Files`
 
-Predicted files — `[NEW]`, `[MOD]`, `[DEL]`, or `[MOD?]` (uncertain).
-Use repo-relative paths only. Do not record machine-local absolute paths such as
-`/Users/...` or drive-specific home directories.
-
-```
-[MOD] src/app/components/prism-view/prism-view.ts
-[NEW] src/app/components/prism-view/prism-canvas.ts
-[DEL] (none)
-```
+Hot regions live in `wip.spw` card `touches` (and `will_touch` for paths not yet on
+disk). Point at `touches` here rather than duplicating a `[MOD]` / `[NEW]` / `[DEL]`
+inventory that drifts. Only name individual paths here when calling out a craft
+guard or boundary finer than `touches`, and use repo-relative paths only (never
+machine-local absolute paths such as `/Users/...`).
 
 ### Craft guard
 
@@ -58,15 +54,10 @@ Note concept-count concerns (file has multiple responsibilities).
 
 ### `## Commits`
 
-High-level commit sequence — 1 line each. Use Spw sigil conventions:
-
-```
-1. &[prism-view] — extract prism-canvas sub-component
-2. &[prism-view] — extract prism-controls sub-component
-3. vocab[prism-view] — tighten types on extracted interfaces
-```
-
-The canonical running version lives in `wip.spw`.
+One line: the sequence is `wip.spw` `^["commits"]`. Do not copy it here.
+A planned commit is one check, one host-visible behavior, or one module with one
+reason to change. Sigils and eviction (`~#dropped(name)` in `^["done"]`) follow
+`_schema/wip.spw`.
 
 ---
 
@@ -76,21 +67,21 @@ Required for every feature branch plan.
 
 Document:
 
-- **Rebase target**: `main` (or `origin/main`) with recorded base SHA
+- **Rebase target**: `main` (or `origin/main`); the recorded base SHA lives in `wip.spw` `^["cache"]` (`~#base_ref`) — do not hardcode a second copy here
 - **Rebase cadence**: before commit 1 and before merge
 - **Hygiene split**: whether unrelated branch drift exists and how it will be isolated
 
-Use `main@<sha>` or `origin/main@<sha>` only when the commit is still reachable
-on the current rewritten mainline. If the plan needs to preserve a lore-era or
-otherwise historical basis that is not on current `main`, record it explicitly
-as a historical baseline instead of labeling it as `main`.
+Use `main@<sha>` or `origin/main@<sha>` in `wip.spw` `^["cache"]` only when the
+commit is still reachable on the current rewritten mainline. If the plan needs to
+preserve a lore-era or otherwise historical basis that is not on current `main`,
+record it explicitly as a historical baseline instead of labeling it as `main`.
 
 Example:
 
 ```
 ## Agentic Hygiene
 
-- Rebase target: `origin/main@<sha>`
+- Rebase target: `main`. The recorded base is in `wip.spw` `^["cache"]`.
 - Rebase cadence: before commit 1, before merge
 - Hygiene split: none
 ```

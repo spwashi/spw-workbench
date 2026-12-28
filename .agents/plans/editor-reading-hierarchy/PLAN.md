@@ -42,23 +42,7 @@ Taste note: clarity and containment. The plan removes or relocates more than it 
 
 ## Files
 
-```
-[NEW] .agents/plans/editor-reading-hierarchy/{PLAN.md,wip.spw,editor-reading-hierarchy.spw}
-[NEW] packages/spw-lsp/src/__tests__/hierarchy-census.test.ts (+ fixtures) — lenses, inlays, duplicates, painted prose per 100 lines
-[MOD] packages/spw-lsp/src/handlers/analysis.ts — lexer errors as diagnostics
-[MOD] packages/spw-lsp/src/server-index.ts — parse with the file path
-[MOD] packages/spw-lsp/src/handlers/semantic-tokens.ts — roles mapped from the parse tokens instead of 27 line regexes; plan streams and inline # comments as text; one modifier per operator and per particle
-[NEW] packages/spw-lsp/src/__tests__/role-stream-parity.test.ts — no operator role inside a lexed PHRASE, STRING or COMMENT, over the corpus
-[REF] packages/spw-lsp/src/handlers/wonder.ts sourceTokens — the parse tokens the role stream reuses
-[MOD] extensions/vscode-spw/syntaxes/spw.tmLanguage.json (+ generated IntelliJ copy) — no path color for a word with a slash
-[MOD] extensions/vscode-spw/src/surface-decorations.ts — apostrophe mask stays on its line
-[MOD] packages/spw-lsp/src/handlers/display.ts — frame lens units, one incoming owner, anchor trial off, resolved-path inlay, header banner
-[NEW] packages/spw-lsp/src/handlers/citation-lenses.ts, generated-lenses.ts — landed in 55e79d2e (citation counts, generated banner actions)
-[NEW] packages/spw-lsp/src/handlers/hover-layers.ts, inlay-hints.ts — moved out of display.ts as they change
-[MOD] packages/spw-lsp/src/handlers/wonder.ts — off-page facts only
-[MOD] extensions/neovim-spw/lua/spw/lsp.lua — no forced inlay hints at attach
-[MOD] extensions/vscode-spw/package.json, src/capture/capture-plan.ts — status glyphs, AA valence palette, capture as a profile client
-```
+Hot regions live in the card's `touches` in [wip.spw](./wip.spw).
 
 ### Craft guard
 
@@ -66,19 +50,11 @@ Taste note: clarity and containment. The plan removes or relocates more than it 
 
 ## Commits
 
-Canonical list: `wip.spw` `^["commits"]`. The order:
-1. The census.
-2. Honesty: lexer errors, then the path-aware parse.
-3. One role stream: the parity check, then roles from the parse tokens. Stream prose as text, path color, and inline `#` comments land as role mappings on that stream, not as regex branches. Then operator and particle modifiers, once the operator table names them.
-4. Anti-echo: lens units, one incoming owner, the anchor trial, the resolved-path and wonder inlays, and hover layers. Lens units, one incoming owner (`c3ecbb34`), the anchor trial, citation lenses and generated banner actions (`55e79d2e`) have landed.
-5. Commit-frame roles.
-6. Profiles as modes, then status and palette.
-7. The census again.
-8. Outside the census: string color swatches, and host injections (consumer rank 2, `?[beyond_spw_files]`).
+The sequence is `wip.spw` `^["commits"]`.
 
 ## Agentic Hygiene
 
-- Rebase target: `main@813444dc`. Planned on `feature/caches-living-tree`; implementation on `feature/editor-reading-hierarchy`.
+- Rebase target: `main`. The recorded base is in `wip.spw` `^["cache"]`.
 - Hygiene split: none.
 
 ## Dependencies

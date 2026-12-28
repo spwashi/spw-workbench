@@ -145,6 +145,8 @@
  >>[2026-11-19 12:16] observe — Audited extensions/vscode-spw/syntaxes/spw.tmLanguage.json at f8684389: line 68 requires whitespace before four equals signs so hash-equals dividers without a space fall through to sigils and comparison operators; dialect-exp (line 284) and operators (line 521) match <<|>> and ((|)) unconditionally without stack context; ||, ~#(...) appositions and bare valence modifiers are missing from TextMate rules; and surface-decorations.ts still carries drifted operator labels (phaseAction, phasePotential). Added ~[tm_divider_and_digraph_rules].
  >>[2026-11-28 05:29] verify — 39bea1be landed three of this plan's honesty commits without naming them: the server parses each document with its path and eventPolicy diagnostics (server-index.ts parseDocument), analysis.ts publishes every parse error including lexer errors even when the parse succeeds, and a prose-fallback stop publishes a warning at the stop position. Recorded with spw vcs land at 39bea1be (lexer_errors_first, path_aware_parse, degradation_diagnostic). Neither diagnostic had a test; analysis.test.ts now holds one for an unterminated string (error, line 2, in the lexer's words) and one for a degraded surface (one warning), uncommitted in the working tree.
  >>[2026-12-21 18:55] verify — Planned lines read against main@f0fb9695. In progress: tm_divider_and_digraph_rules, 39bea1be fixed the hash-equals divider, appositions and the stance tails; stack-safe double-bracket rules are not there. Blocked: path_color_parsed_only on ?[bare_path_color], header_banner on ?[header_banner]. Open, with no landing commit found: hierarchy_census, role_stream_parity, roles_from_lex, stream_prose_text, inline_hash_comment, operator_modifiers, particle_roles, resolved_path_hint, wonder_hint_offscreen, hover_layers, commit_frame_roles, profiles_as_modes, status_and_palette, census_after, string_color_swatches, host_injections, far_closer_hint, degraded_region_roles, redundant_stamp_fade, learner_first_use_hints, same_file_ref_hint, context_bindings.
+ >>[2026-12-28 15:45] observe — 2026-12-27 landings on main: 3f70ec1d wires textDocument/selectionRange through ancestryAtOffset().selectionLadder and switches outlineFromSource fallback to lex() with O(N) per-line indexing; 3d586e75 backs foldingRanges with indexTokenBrackets and adds multiline string/comment tracking, URL double-slash comment guard, connector tokens, numeric % units, and hyphenated bare @alias / ##>anchor highlighting to roleTokens.
+ >>[2026-12-28 15:45] revise — Grain: split ~[tm_divider_and_digraph_rules] (hash-equals divider and appositions already landed in 39bea1be) into ~[tm_stack_safe_digraphs] and ~[tm_valence_and_connectors], and evict ~#dropped(tm_divider_and_digraph_rules) to ^["done"].
 }
 
 ^["open"]{
@@ -186,7 +188,10 @@
  ~[census_after]: "![lsp] — rerun the census; record the fall in lenses, inlays, duplicates, and painted prose against ~[hierarchy_census]"
  ~[string_color_swatches]: "&[lsp] — a documentColor provider shows swatches for #rgb, #rrggbb, and #rrggbbaa inside strings, where colors live; a bare #8800ff stays a #tag"
  ~[host_injections]: "&[grammar] — injection grammars for an HTML semantic-expression attribute, a Markdown spw fence, and a commit episode block, each read through the lite scan (consumer rank 2)"
- ~[tm_divider_and_digraph_rules]: "&[grammar] — fix hash-equals divider rule, bare valence modifiers, || connector, ~#(...) appositions, and stack-safe <<|>> / ((|)) rules in spw.tmLanguage.json (synced to IntelliJ via sync-grammar.mjs)"
+ ~[tm_stack_safe_digraphs]: "&[grammar] — stack-safe <<|>> and ((|)) rules in spw.tmLanguage.json (synced to IntelliJ via sync-grammar.mjs)"
+ ~[tm_valence_and_connectors]: "&[grammar] — bare valence modifiers and || connector rules in spw.tmLanguage.json (synced to IntelliJ via sync-grammar.mjs)"
+ .[folding_and_role_tokens](3d586e75): "&[lsp] — back foldingRanges with indexTokenBrackets and add multiline/URL/connector highlighting"
+ .[selection_ladder_lex_outline](3f70ec1d): "&[lsp] — wire selectionLadder and O(N) lex outline in spw-lsp"
  .[degradation_diagnostic](39bea1be): "^seed[particles,lsp,editors] — make particle fields and scene kinematics inspectable"
  ~[far_closer_hint]: "&[lsp] — a closing brace far below its opener names the frame it closes, from the outline ranges; the depth-3 brace markers and countBracesOutsideStrings go"
  ~[degraded_region_roles]: "&[lsp] — after roles_from_lex and plan-stream-parse-health degradation_stop_position: the span after a prose-degradation stop paints as text, and the enclosing frame header carries one lens naming the stop line and token that jumps there"
@@ -204,9 +209,10 @@
  ~#files_hot: "packages/spw-lsp/src/handlers/display.ts, packages/spw-lsp/src/handlers/semantic-tokens.ts, extensions/vscode-spw/syntaxes/spw.tmLanguage.json"
  ~#next_commit: "hierarchy_census"
  ~#open_count: "9"
- ~#last_stream: "2026-12-21 18:55"
+ ~#last_stream: "2026-12-28 15:45"
  ~#taste_debt: "display.ts is 1332 lines at 55e79d2e, still twice the guard; moved hover and inlay builders should land in their own modules"
 }
 
 ^["done"]{
+ ~#dropped(tm_divider_and_digraph_rules): "split into ~[tm_stack_safe_digraphs] and ~[tm_valence_and_connectors] after 39bea1be landed hash-equals dividers and appositions; evidence: stream 2026-12-28 15:45"
 }

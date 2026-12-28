@@ -30,13 +30,8 @@
 - Flag: a reader that branches on edition keeps each edition's rules in one table, not as conditionals spread through the matchers.
 
 ## Commits
-1. `reasons_and_clocks`: `.[theory,plans]`, the theory and this plan.
-2. `edition_warnings`: `^seed[lexer]`, warnings in the 2026.12.13 cut, no reading change.
-3. `edition_declaration_reader`: `^seed[reader]`.
-4. `rung_reader`: `^seed[reader]`.
-5. `edition_migrator`: `^seed[cli]`, run through `spw mutate`.
-6. `reader_agreement_health`: `![health]`.
-7. `web_spw_address`: `^seed[lexer]`.
+
+The sequence is `wip.spw` `^["commits"]`.
 
 ## Agentic Hygiene
 - Rebase target: `main`

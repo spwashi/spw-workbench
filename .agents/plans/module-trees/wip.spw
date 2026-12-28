@@ -72,6 +72,7 @@
  >>[2026-10-19 16:52] revise — Language-design review separates physical ownership from semantic indexes, keeps particle consumers in their layers, and proposes locate-the-owner trials. one_hash_module is already landed; other move gates remain.
  >>[2026-10-27 10:18] observe — Checked against main at 850077ab: no move has landed. 55e79d2e moved the citation and generated lens builders out of handlers/display.ts (now 1332 lines) into citation-lenses.ts and generated-lenses.ts, server-index.ts grew to 1390, and the LSP keeps 32 tests under __tests__; planned counts and cache sizes refreshed. build-parser-release.ts now names packages/spw-lsp/src/form-reader.ts (e810b683), so it joins the pinned LSP entries. Declared shares with vscode-workspace-atlas (workspace-tree.ts), query-profile (query.ts, query-profile.ts), and naming-profile-convention-align (pulse.ts and verb names).
  >>[2026-12-21 18:55] verify — Planned lines read against main@f0fb9695. Blocked: lsp_sibling_tests on ?[test_placement], cli_corpus on ?[verb_names]. Open, with no landing commit found: cli_families, cli_query, cli_cite, cli_emit_home, vscode_commit_folder, vscode_view_splits, lsp_reading, lsp_display_split, seed_form_folder, seed_edit_folder, seed_citation_folder, seed_measure_folder, cli_inspect_split, cli_pulse_split, split_server_index, lsp_index_folder.
+ >>[2026-12-28 15:45] revise — Grain: split ~[lsp_display_split] into one commit per surface (~[lsp_display_hover], ~[lsp_display_symbols], ~[lsp_display_code_lens], ~[lsp_display_inlay_hints], ~[lsp_display_highlight]), ~[split_server_index] into ~[server_index_documents], ~[server_index_scan], ~[server_index_annotations] and ~[server_index_frames], and ~[vscode_view_splits] into ~[vscode_density_bar], ~[vscode_concepts_tree_split] and ~[vscode_workspace_tree_split]. Evicted bundled names to ^["done"] as ~#dropped(...).
 }
 
 ^["open"]{
@@ -93,16 +94,25 @@
  ~[cli_cite]: "&[cli] — cite/ gathers cite, resolve, and citation-candidates"
  ~[cli_emit_home]: "&[cli] — emit.ts becomes emit/command.ts and emit-public.ts folds into emit/index.ts behind the ./emit export"
  ~[vscode_commit_folder]: "&[vscode] — commit-uri and commit-view move to commit/"
- ~[vscode_view_splits]: "&[vscode] — concepts-tree.ts and workspace-tree.ts split by concern, and their two densityBar copies become one"
+ ~[vscode_density_bar]: "&[vscode] — concepts-tree.ts and workspace-tree.ts share one densityBar helper"
+ ~[vscode_concepts_tree_split]: "&[vscode] — concepts-tree.ts (753 lines) splits along its reasons to change"
+ ~[vscode_workspace_tree_split]: "&[vscode] — workspace-tree.ts (708 lines) splits along its reasons to change"
  ~[lsp_reading]: "&[lsp] — reading/ holds the surface readers (form-context, wonder, outline, commit-ref-forms, corpus disclosure), so reader.ts reads from it rather than from handlers/"
- ~[lsp_display_split]: "&[lsp] — handlers/display.ts splits into hover, symbols, code-lens, inlay-hints, and highlight, one surface per commit with editor-reading-hierarchy; the citation and generated lens builders already sit in citation-lenses.ts and generated-lenses.ts (55e79d2e), so code-lens joins them"
+ ~[lsp_display_hover]: "&[lsp] — hover leaves handlers/display.ts for its own module (with editor-reading-hierarchy)"
+ ~[lsp_display_symbols]: "&[lsp] — symbols leaves handlers/display.ts for its own module (with editor-reading-hierarchy)"
+ ~[lsp_display_code_lens]: "&[lsp] — code-lens leaves handlers/display.ts beside citation-lenses.ts and generated-lenses.ts (55e79d2e)"
+ ~[lsp_display_inlay_hints]: "&[lsp] — inlay-hints leaves handlers/display.ts for its own module (with editor-reading-hierarchy)"
+ ~[lsp_display_highlight]: "&[lsp] — document-highlight leaves handlers/display.ts for its own module"
  ~[seed_form_folder]: "&[seed] — canonical/form/ gathers form-*, geometry-*, geometric-resonance, and topography-probe"
  ~[seed_edit_folder]: "&[seed] — canonical/edit/ gathers differential, semantic-edit, derived-marks, patch, change-report, nest-path, stencil, the transforms, mutation-automata, and path-rename; its gate, runtime-maintenance one_hash_module, landed in eb34e6c3"
  ~[seed_citation_folder]: "&[seed] — canonical/citation/ gathers resolve-citation, resolve-fragment, particles, apposition-scan, annotation-lint, read-bias, and index-config"
  ~[seed_measure_folder]: "&[seed] — canonical/measure/ gathers measure-protocol, self-mass, fingerprint, flow-protocol, format-pulses, and dream-schedule; its gate, one_hash_module, landed in eb34e6c3"
  ~[cli_inspect_split]: "&[cli] — inspect.ts (684 lines, 18 imports) splits into inspect/ by args, source, and spacing"
  ~[cli_pulse_split]: "&[cli] — pulse.ts (1815 lines) splits into pulse/ along its seams, and its private collectSpwFiles gives way to fs-walk, after runtime-maintenance legacy_tests_home"
- ~[split_server_index]: "&[lsp] — server-index.ts (1390 lines on 2026-10-27) splits into the document store, scan, annotations, and frames, coordinated with apposition-cache-granules"
+ ~[server_index_documents]: "&[lsp] — document store leaves server-index.ts (coordinated with apposition-cache-granules)"
+ ~[server_index_scan]: "&[lsp] — workspace scan leaves server-index.ts (coordinated with apposition-cache-granules)"
+ ~[server_index_annotations]: "&[lsp] — annotation index leaves server-index.ts (coordinated with apposition-cache-granules)"
+ ~[server_index_frames]: "&[lsp] — frame indexing leaves server-index.ts (coordinated with apposition-cache-granules)"
  ~[lsp_index_folder]: "&[lsp] — index/ gathers server-index, anchor-lines, apposition, and spw-selector, last because 60 files cite them"
 }
 
@@ -114,10 +124,13 @@
  ~#files_hot: "packages/spw-cli/src, packages/spw-seed/src/canonical"
  ~#next_commit: "cli_families"
  ~#open_count: "4"
- ~#last_stream: "2026-12-21 18:55"
+ ~#last_stream: "2026-12-28 15:45"
  ~#taste_debt: "pulse.ts 1815, server-index.ts 1390, display.ts 1332, form-geometry.ts 1209 lines on 2026-10-27: each splits before it moves"
 }
 
 ^["done"]{
  # Local history: written incrementally, finalized at merge.
+ ~#dropped(vscode_view_splits): "split into ~[vscode_density_bar], ~[vscode_concepts_tree_split] and ~[vscode_workspace_tree_split] — one line bundled a shared helper with two view splits; evidence: stream 2026-12-28 15:45"
+ ~#dropped(lsp_display_split): "split into ~[lsp_display_hover], ~[lsp_display_symbols], ~[lsp_display_code_lens], ~[lsp_display_inlay_hints] and ~[lsp_display_highlight] — one surface per commit; evidence: stream 2026-12-28 15:45"
+ ~#dropped(split_server_index): "split into ~[server_index_documents], ~[server_index_scan], ~[server_index_annotations] and ~[server_index_frames] — four reasons to change; evidence: stream 2026-12-28 15:45"
 }

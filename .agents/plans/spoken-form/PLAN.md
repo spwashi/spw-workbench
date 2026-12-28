@@ -28,24 +28,11 @@ Taste note:
 
 ## Files
 
-[NEW] packages/spw-seed/src/experimental/spoken.ts, spoken.test.ts
-[NEW] packages/spw-seed/src/experimental/sound/pair-sound.ts, pair-sound.test.ts
-[NEW] packages/spw-seed/src/canonical/geometry-inspect-position.test.ts
-[NEW] scripts/sound/pair-sound.ts
-[MOD] packages/spw-seed/src/canonical/geometry-inspect-position.ts, geometry-resolver.ts
-[MOD] packages/spw-seed/src/line/read.ts, fixtures.ts
-[MOD] packages/spw-seed/src/experimental/index.ts, packages/spw-seed/src/index.ts, packages/spw-seed/src/reader.ts, packages/spw-lsp/src/reader.ts
-[MOD] scripts/release/build-parser-release.test.ts, docs/runtime/md/parser-release.md, package.json
-[MOD] .agents/plans/interpretation-trials/interpretation-trials.spw
-[NEW] .spw/caches/journal/2026-11-13-said-and-sounded.spw
-[MOD] .spw/caches/journal/index.spw
+Hot regions live in the card's `touches` in [wip.spw](./wip.spw).
 
 Craft guard:
 - `spoken.ts` has one reason to change (how a line is said) and `pair-sound.ts` one (how a brace sounds); both stay under 600 lines.
 
 ## Commits
 
-1. ^seed[seed,lsp,release,trials,journal] — say a line in the names of its parts, give every brace a click whose timbre follows its label, and let a caret find the word inside a scope
-2. ^seed[seed,journal,plans] — read what a mode, a scene and a concept hold, so a mark inside one is said by name
-
-Planned, in order (laws and today's figures in `wip.spw`): `no_audio_in_manifest`, `compare_two`, `kinds_apart`, `level_rms`, `bare_in_band`, `click_span`, `close_struck`, `label_phrase`, `span_echo`, `listener_words`, `said_with_clicks`.
+The sequence is `wip.spw` `^["commits"]`.

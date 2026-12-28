@@ -22,23 +22,11 @@ Taste note:
 
 ## Files
 
-[NEW] packages/spw-seed/src/experimental/columns/parse-columns.ts, parse-columns.test.ts
-[NEW] packages/spw-seed/src/experimental/columns/likeness.ts
-[NEW] packages/spw-seed/src/experimental/columns/rhymes.ts, rhymes.test.ts
-[NEW] packages/spw-cli/src/form-columns.ts, form-columns.test.ts
-[NEW] .spw/caches/journal/2026-11-11-columns-likeness-rhymes.spw
-[MOD] packages/spw-seed/src/combinators/transform.ts, combinators/index.ts (`sepByOptionalKept`)
-[MOD] packages/spw-seed/src/grammar/containers.ts, grammar/expressions.ts, types/ast/nodes.ts (frame separators, trailing)
-[MOD] packages/spw-seed/src/grammar/separators.test.ts
-[MOD] packages/spw-seed/src/experimental/index.ts, packages/spw-seed/src/index.ts (exports)
-[MOD] packages/spw-cli/src/geometry.ts (`--columns`, `--rhymes`), packages/spw-cli/src/commands.ts (form summary)
-[MOD] docs/runtime/spw/cli-command-surface.spw (form primary)
-[MOD] .agents/plans/interpretation-trials/interpretation-trials.spw (wonder_trial_columns, wonder_trial_rhyme; sightings on attachment and hash format)
-[MOD] .spw/caches/journal/index.spw
+Hot regions live in the card's `touches` in [wip.spw](./wip.spw).
 
 ## Commits
 
-1. ^seed[seed,cli] — lay the parse tree out as columns a second renderer can read, say what each subtree is alike in, keep the separators a [ ] frame writes, and hear the shapes a corpus repeats
+The sequence is `wip.spw` `^["commits"]`.
 
 ## Agentic Hygiene
 

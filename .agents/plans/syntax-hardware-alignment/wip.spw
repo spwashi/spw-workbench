@@ -139,6 +139,7 @@
  >>[2026-12-21 18:55] verify — Planned lines read against main@f0fb9695. Landed: dollar_percent_node (cfdb47aa), p18_sign_fixture (07493e66), p18_exponent_fixture (07493e66), p18_unit_fixture (07493e66), digraph_stack_closure (07493e66), intrinsic_op_coupling (07493e66). Dropped: p13_spaced_equals_fixture. In progress: url_comment_guard, http and https URLs are one STRING token (cfdb47aa, http-url.test.ts); ftp:// and web+spw:// still open a comment at the double slash. Blocked: p14_pipe_table_entry on ?[pipe_meaning], p16_gap_parts_fixture on wonder_trial_gap, p17_hole_as_name on ?[hole_as_name], stamp_reaches_normal_form on wonder_trial_register, restating_stamp_hint on ?[register_from_container], p18_date_time_fixture on wonder_trial_number_forms, ratio_reading_fixture on ?[ratio_spelling], p19_arithmetic_scope_sample on wonder_trial_math_scope, convergent_ratio_fixtures on ?[convergent_ratios], comparison_in_checks on wonder_trial_comparison. Open, with no landing commit found: p1_p7_verdicts, evidential_aim_spike, probe_verb_lint, latch_diffing, derived_staleness_check, p1_tree_index_sample, alnum_word_spike, p15_opening_dot_fixture, number_forms_today_table, number_forms_census, runtime_number_is_number, lossless_glyph_token, trailing_percent_unit.
  >>[2026-12-21 20:14] observe — Evidence for p12. A hash that rides on a word (night-7f3a, night_7f3a) lexes whole for every four-character hash and for 40,000 of eight. Alone or after #, 74% of the fours and 42% of the eights do; after a dot, 37%; as night#7f3a, none.
  >>[2026-12-21 20:14] observe — The readers part on letters outside ASCII: the parser reports an error in a word, the line reader takes it, and the spoken reader says some and calls others unread. The owner wants few marks and room for other scripts, so ?[word_letters] is open here and held as a trial.
+ >>[2026-12-28 15:45] observe — 2026-12-27 landings on main: 2d7329b8 steps non-BMP surrogate pairs by code-point width in tokenize.ts; 151a45c2 and c224ca63 gate (( )) n-ranges behind NRANGE_LEX_PROFILE and ==, !=, <=, >= behind COMPARISON_LEX_PROFILE so default Spw keeps nested delimiters and sigil roles; 3d586e75 adds a URL double-slash guard in LSP roleTokens (comments.ts for non-http schemes stays open under ~[url_comment_guard]).
 }
 
 ^["open"]{
@@ -193,7 +194,9 @@
  ~[trailing_percent_unit]: "^seed[number-form] — keep trailing % dimensionless ratio tokens whole and distinct across readNumberForm, readQuantity, and quantity-sheet expressions"
  ~[convergent_ratio_fixtures]: ".[samples] — number-theory bridge fixtures linking spw.quantity-sheet/1 exact rationals and math loop periods with continued-fraction convergents (22/7, 355/113, Pythagorean comma 1/2, 3/5, 7/12) and modular residue rings (mod 12, mod 13, mod 97) (after ?[convergent_ratios])"
  .[intrinsic_op_coupling](07493e66): "^seed[seed,cli,plans] — strengthen living-language lexer/parser, enforce Spw Card Law, and add scene-seed kinematics"
- ~[comparison_in_checks]: "^seed[parser] — consume COMPARISON tokens (==, !=, <=, >=) inside scoped ? checks (after wonder_trial_comparison)"
+ ~[comparison_in_checks]: "^seed[parser] — consume COMPARISON tokens (==, !=, <=, >=) inside scoped ? checks under opt-in COMPARISON_LEX_PROFILE (gated non-core in 151a45c2 and c224ca63; after wonder_trial_comparison)"
+ .[non_core_comparisons_and_nrange_gate](151a45c2): "&[seed] — keep comparisons non-core and gate (( )) n-ranges behind opt-in profile"
+ .[surrogate_pair_stepping](2d7329b8): "&[seed] — step non-bmp surrogate pairs and add readLineGroups"
  ~[url_comment_guard]: "^seed[lexer] — keep a double slash immediately after a scheme colon in unquoted URLs from opening a line comment in comments.ts"
  .[settings_dimensions](5b0e2e68): "^seed[seed,release,plans] — give settings words a dimension, let one word derive from another, and write a settings line as CSS custom properties: a type scale in one line"
  .[quantity_sheets](42204b66): "^seed[seed,cli,theory,plans] — define physical quantities in Spw sheets that compose, with exact rational dimensions, and derive dimensionless groups and natural units from dimensions alone"
@@ -219,7 +222,7 @@
  ~#files_hot: "packages/spw-seed/src/canonical/particles.ts, scripts/analyzers/spw-cut-gate.ts"
  ~#next_commit: "p1_p7_verdicts"
  ~#open_count: "14"
- ~#last_stream: "2026-12-21 20:14"
+ ~#last_stream: "2026-12-28 15:45"
  ~#taste_debt: ""
 }
 

@@ -64,6 +64,9 @@
  .[lsp_workspace_roots](39bea1be): "^seed[particles,lsp,editors] — make particle fields and scene kinematics inspectable"
  ~[resolve_planned]: "&[cli] — resolve reads a card will_touch and a PLAN.md [NEW] line as planned, verdict planned rather than missing-file"
  .[rename_by_tokens](0ca23433): "&[lsp] — rename a mark by its tokens, so a rename never reaches prose, a hyphenated sibling or another kind, and an anchor carries the citations that resolve to its file"
+ .[non_spw_asset_moves](731f9b64): "&[lsp] — re-aim citations on non-spw asset moves and scope edits to path spans"
+ .[archive_incoming_filter](8260ecea): "&[lsp] — filter archived plans from active incoming links by directory segment"
+ .[file_facts_fragments_aliases](2600f46d): "&[lsp] — resolve frame/binding fragments and file-scoped bare @alias references via FileFactsIR"
 }
 ^["stream"]{
  >>[2026-09-08 13:08] observe — CLI citation classification exists; LSP fragment lookup reads saved targets.
@@ -107,6 +110,7 @@
  >>[2026-11-19 12:16] observe — Verified at f8684389: spw-lsp workspace-authority.ts parses .spw/workspace.spw ^"roots" for spw/workspaceManifest/v1 and spw-cli corpus-scan.ts:405-423 reads those roots for resolution, yet spw-lsp helpers.ts (loadConfig, defaultRoots, mergeRoots) and server-index.ts (loadShelves) never merge .spw/workspace.spw ^"roots" into resolveReferencePath. Added ~[lsp_workspace_roots].
  >>[2026-12-21 18:55] implement — helpers.ts merges the roots of .spw/workspace.spw since 39bea1be, so the server and the CLI read one root table and ~[lsp_workspace_roots] is done. ~[root_anchor_refs] is half done: what is left is spw resolve and the cut gate.
  >>[2026-12-21 18:55] verify — Planned lines read against main@f0fb9695. Landed: lsp_workspace_roots (39bea1be). In progress: root_anchor_refs, the editor selector reads @root#anchor since 39bea1be (rootAnchorHits); spw resolve still answers Unknown workspace root for an anchor under @tree, a declared root. Blocked: consultation_resume_loop on ?[entry], resolve_anchor_strict on ?[binding_key_fragments]. Open, with no landing commit found: route_fragment_targets, port_probe_fixtures, root_anchor_lsp, root_anchor_grammar, refs_outside_strings, expand_reflexive_targets, path_basis_hint, spw_mv, resolve_planned.
+ >>[2026-12-28 15:45] observe — 2026-12-27 landings on main: 731f9b64 re-aims citations on non-spw asset moves with path-span edit ranges; 8260ecea filters archived plans from active incoming links by directory segment; 2600f46d resolves ^frame and FileFactsIR frame/binding fragments (preserving #> deixis priority) and file-scoped bare @alias references in Spw code (informing ?[alias_binder] and ?[binding_key_fragments]). ~[root_anchor_refs] CLI half remains next.
 }
 ^["supporting_documents"]{
  must_ship: [@plan, @atlas, @consultation, @evidence, @contract]
@@ -126,7 +130,7 @@
  ~#next_commit: "root_anchor_refs"
  ~#open_count: "5"
  ~#taste_debt: "Editor parity remains unverified."
- ~#last_stream: "2026-12-21 18:55"
+ ~#last_stream: "2026-12-28 15:45"
 }
 ^["done"]{
  ~#dropped(lens_reference_peek): "VS Code's reference peek landed client-side in 99e6d993; the server command route is vscode-authoring-probe-loop ~[code_lens_commands], and lens labels moved to editor-reading-hierarchy ~[frame_lens_units]"

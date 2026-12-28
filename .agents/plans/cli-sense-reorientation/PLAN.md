@@ -1325,38 +1325,13 @@ StackIR
 | **How does it change under plan?** | pulse / refactor |
 | **How fast?** | bench |
 
-## Phased delivery
+## Files
 
-| Phase | Deliverable |
-|-------|-------------|
-| **P0** | Aliases: `measure`→mass runner, `census`→invent, `surface`/`stack`→profile; help reorientation |
-| **P1** | Shared SelectionIR (glob+hash) for measure, census, surface multi |
-| **P2** | Envelope v2 + human/json/md views of same IR |
-| **P3** | `surface` composite card (stack+form summary+ego) |
-| **P4** | Geometry AST-first FormIR |
-| **P5** | StreamIR + stdin dense l/x + crystallize sketch |
-| **P6** | Runtime: document precipitate/cache IR in stack; optional `.events.spw` derived kind |
-
-## Files (implementation)
-
-```
-[NEW] .agents/plans/cli-sense-reorientation/PLAN.md
-[NEW] .agents/plans/cli-sense-reorientation/wip.spw
-[NEW] .agents/plans/cli-sense-reorientation/cli-sense-reorientation.spw
-[MOD] packages/spw-cli/src/commands.ts          aliases + help copy
-[MOD] packages/spw-cli/src/fs-walk.ts           resolveSelection: the shared glob resolver for census, graph, query
-[MOD] packages/spw-cli/src/mass.ts → measure.ts # or thin wrapper
-[MOD] packages/spw-cli/src/inventory.ts         census name
-[MOD] packages/spw-cli/src/profile.ts           surface/stack aliases
-[NEW] packages/spw-seed/src/ir/                 SelectionIR types (later)
-[MOD] docs/theory/spw/syntax-profile-stack.spw
-[MOD] .agents/plans/measure-invariant-generalization/PLAN.md
-[MOD] .agents/plans/shape-syntax-ecology/PLAN.md
-```
+Hot regions live in the card's `touches` in [wip.spw](./wip.spw).
 
 ## Commits
 
-Canonical list: wip.spw ^["commits"] — named; .[name] lines have landed.
+The sequence is `wip.spw` `^["commits"]` (replaces the earlier P0–P6 sketch).
 
 ## Dependencies
 

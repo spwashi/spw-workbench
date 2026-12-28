@@ -17,21 +17,21 @@ Taste: group by reason to change, one move per commit, no churn for its own sake
 
 ## Scope
 
-- **In scope:** the moves in [wip.spw](./wip.spw), lowest risk first:
-  1. zero-rewrite deletions
-  2. language-server tests beside their sources
-  3. CLI family folders
-  4. VS Code `commit/` and the view splits
-  5. language-server `reading/` and the `display.ts` split
-  6. seed `canonical/` subfolders
-  7. the CLI `inspect/` and `pulse/` splits
-  8. the `server-index` split and an `index/` folder
+- **In scope:** the named commits in [wip.spw](./wip.spw). One commit is one move or one module split with one reason to change.
 - **Routed elsewhere:**
   - runtime splits and the `src/` shims: runtime-maintenance
   - `scripts/`: tooling-scripts-consolidation
   - the sigil-table copies: audit-ui-data-models
   - a CLI `commands/` folder: waits for cli-mode-overhaul to settle command groups
 - **Never moved:** the entries pinned by `package.json`, tsconfig paths, vitest aliases and the release scripts (listed in the card's survey frame).
+
+## Files
+
+Hot regions live in the card's `touches` in [wip.spw](./wip.spw).
+
+## Commits
+
+The sequence is `wip.spw` `^["commits"]`.
 
 ## How a move is made
 
@@ -49,8 +49,8 @@ Taste: group by reason to change, one move per commit, no churn for its own sake
 
 ## Agentic Hygiene
 
-- Rebase target: `main@71a6ce96`.
-- The seed `edit/` and `measure/` moves waited for runtime-maintenance `one_hash_module`, which edited four of their files; it landed in `eb34e6c3`. The `pulse/` split waits for `legacy_tests_home`, which moves the tests that import `pulse.ts`.
+- Rebase target: `main`. The recorded base is in `wip.spw` `^["cache"]`.
+- The seed `edit/` and `measure/` gate (`one_hash_module`) landed in `eb34e6c3`, and `legacy_tests_home` landed in `891e93b9`. Other move gates still apply.
 
 ## Folder design checkpoint — 2026-10-19
 

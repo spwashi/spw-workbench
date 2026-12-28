@@ -74,40 +74,7 @@ Taste note: indexability and thrift. One signal per wire, address by anchor, and
 
 ## Files
 
-```
-[MOD] .agents/plans/caches-living-tree/{PLAN.md,wip.spw,caches-living-tree.spw}
-[MOD] .agents/plans/index.spw
-[MOD] .spw/workspace.spw                              — @caches, @tree, @journal roots
-[NEW] .spw/caches/journal/index.spw                   — entry naming, kinds, append-only rule; entries by date
-[NEW] .spw/caches/journal/2026-09-30-handoff.spw      — moved from .spw/caches/resume/2026-09-30-direction.spw
-[NEW] .spw/caches/journal/2026-10-13-handoff.spw      — supersedes its state frames
-[NEW] .spw/caches/journal/2026-10-13-cut-snapshot.spw — tag, commit, counts, gate result
-[NEW] .spw/caches/journal/2026-09-30-gemini-shelf/**  — 13 topic folders (207 files) and the old caches index, moved whole
-[NEW] .spw/caches/journal/2026-10-01-season-2026-q4/{calendar,trail}.spw — moved from the cut
-[NEW] .spw/caches/journal/<date>-cut-receipts.spw     — receipt ledgers, one per pass date, generated
-[MOD] .spw/caches/index.spw                           — rewritten as the two-layer root
-[NEW] .spw/caches/extend.spw                          — extension door
-[MOD] .spw/caches/2026-09-30/** → .spw/caches/tree/** — git mv of 439 files; 13 name their own dated path
-[MOD] .spw/caches/tree/contract.spw                   — living scope, journal receipts, card, concept rules
-[MOD] .spw/caches/tree/vocabulary.spw                 — closed concept set
-[MOD] .spw/caches/tree/season/index.spw and refs to the season instance
-[MOD] .spw/caches/tree/panels/{index,gap-table}.spw, record/information/taxonomy-cautions.spw — planned panels as strings
-[MOD] .spw/caches/tree/**                             — lineage strings; mechanical passes: concepts, receipts, card
-[MOD] .spw/caches/tree/making/authorship/*.spw        — pilot
-[MOD] scripts/analyzers/spw-cut-gate.ts               — default path, journal receipts, concept vocabulary
-[MOD] scripts/analyzers/spw-cut-voice.ts              — doc refs
-[NEW] scripts/analyzers/spw-cut-migrate.ts            — receipts-to-journal and card-trim passes, if spw mutate cannot express them
-[MOD] docs/design/product/time-paths.spw              — resume note path
-[MOD] .agents/plans/{caches-cut-2026-09-30,syntax-hardware-alignment,...}/ — cards and roots only
-[MOD] .agents/plans/syntax-hardware-alignment/syntax-hardware-alignment.spw — proposals p8 to p11
-[NEW] .agents/plans/syntax-hardware-alignment/samples/cut-surface.spw — before and after of one surface
-[MOD] packages/spw-lsp/src/server-index.ts           — journal entries indexed with date, kind, and supersedes edge
-[MOD] packages/spw-lsp/src/handlers/display.ts        — entry hover and code lens; backlinks from journal entries to tree surfaces
-[MOD] packages/spw-lsp/src/handlers/analysis.ts       — append-only warning on an entry edited after its day
-[NEW] packages/spw-lsp/src/handlers/journal.ts        — journal reading kept out of display.ts (already over 1400 lines)
-[MOD] packages/spw-lsp/src/__tests__/journal.test.ts  — entry frame, moved-in entries, exemptions, backlinks
-(resolver and LSP work for @root#anchor lives in citation-navigation; see its Files)
-```
+Hot regions live in the card's `touches` in [wip.spw](./wip.spw).
 
 ### Craft guard
 
@@ -117,40 +84,17 @@ Taste note: indexability and thrift. One signal per wire, address by anchor, and
 
 ## Commits
 
-Landed:
-1. `5383dfa2` `.[plans]` — the plan
-2. `5842dcc0` `.[plans]` — the journal moves into the cache tree
-3. Tag `caches-cut/2026.09.30` on `813444dc`
-4. `61252c65` `#[caches]` — the journal opens
-5. `f11e432f` `&[caches]` — the gemini shelf becomes a journal entry
-6. `2a61b1c8` `&[caches]` — the cut becomes `tree/`
-7. `78bd7f56` `&[caches]` — the season instance becomes a journal entry
-8. `3e3fb1fa` `vocab[caches]` — resume becomes handoff
-9. `c796d4a8` `.[caches]` — the root, the door, and a passing gate
-10. `d9d6c019` `^seed[caches]` — samples p8 to p11
-
-Planned (this pass):
-11. `&[lsp]` — `journal_entry_lens`: an entry shows its date and kind; an entry moved in whole shows where it came from
-12. `&[lsp]` — `journal_append_only`: editing an entry after its day warns and names the supersedes path
-13. `&[lsp]` — `journal_backlinks`, after `citation-navigation` `~[root_anchor_refs]`: a tree surface shows the journal entries that cite it
-
-Planned (after the samples review):
-14. `.[caches]` — p9 to p11: the `making/authorship` pilot
-15. `#[caches]` — p11: closed concepts
-16. `&[caches]` — p9: receipts to journal ledgers
-17. `&[caches]` — p10: the card trim (conventions only; emit derivation is out of this pass)
-18. `&[caches]` — p8, after `citation-navigation` `~[root_anchor_lsp]`: refs inside the caches drop their path prefix, and lineage becomes `@journal` anchor refs
+The sequence is `wip.spw` `^["commits"]`.
 
 Fuzz strategy:
 - **Explore:** after each commit, run the cut gate with `--json`, `spw resolve --from .spw/caches --warn`, and `spw census .spw/caches/tree`, and log the measures to the stream.
 - **Stabilize:** `npm run lint:spw`, `npm run spw:plan:check`, and `npm run fuzz:stabilize`.
-- **Ship:** `npm run fuzz:ship`, plus `test:lsp` with commits 11 to 13.
+- **Ship:** `npm run fuzz:ship`, plus `test:lsp` with the journal LSP commits.
 
 ## Agentic Hygiene
 
-- Rebase target: `main@813444dc`.
-- Rebase cadence: before commit 4 and before merge.
-- Hygiene split: none. The tree was clean at branch time.
+- Rebase target: `main`. The recorded base is in `wip.spw` `^["cache"]`.
+- Hygiene split: none.
 - Moves use `git mv` only, so git records pure renames. Content edits land in separate commits from moves.
 - Plan streams across the ecology name old paths. They are history and stay as written; only cards, roots, and touches follow.
 - Mechanical passes run as scripts with a dry-run diff first.

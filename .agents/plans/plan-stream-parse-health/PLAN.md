@@ -43,32 +43,18 @@ Recommended order (revised): (g) first, behind a census fixture; then (d) and (e
 
 ## Files
 
-[MOD] packages/spw-seed/src/lexer/tokenize.ts (the planStream gate around readPlanStreamEntry)
-[MOD] packages/spw-seed/src/experimental/syntax-catalog.ts (stream.entry_line)
-[NEW] docs/theory/spw/line-items.spw (planned as stream-lines.spw; landed under this name in 866826ff)
-[NEW] a census fixture over the stream lines outside plans
-[MOD] packages/spw-seed/src/canonical/topography-probe.ts (dropped with `topography_path_option`; H5 held)
-[MOD] packages/spw-cli/src/pulse.ts (dropped with `thread_path_callsites`; H5 held)
-[MOD] packages/spw-seed/src/canonical/form-geometry.ts (dropped with `thread_path_callsites`; H5 held)
-[MOD] packages/spw-seed/src/dialect/detect.ts (dropped with `detect_plan_stream`; H5 held)
-[MOD] packages/spw-seed/src/lexer/stream-entry.ts (was plan-stream.ts; `spaced_entry_tolerance` dropped, the spaced lines were rewritten in 940ef67e)
-[MOD] .agents/plans/_schema/wip-template.spw, .agents/scripts/agent-lib.sh (dropped with `template_dialect_pragma`)
-[NEW] a topography-probe test file for the fixture
-[DEL] (none)
+Hot regions live in the card's `touches` in [wip.spw](./wip.spw).
 
 Craft guard:
-- pulse.ts is 1800+ lines; the diff there must be two or three argument additions.
+- `pulse.ts` is 1800+ lines; changes there stay surgical.
 
 ## Commits
 
-Canonical list: wip.spw ^["commits"] — named; .[name] lines have landed.
-
-Each commit has a failing-then-passing check: the fixture of `hostile_prose_fixture` fails on the unchanged lexer until `entry_line_all_dialects`; `stream_line_census` records today's tokens and errors and then holds every non-entry token fixed; `thread_path_callsites` fails the stability fixture until the call sites pass the path; `detect_plan_stream` fails a stdin-without-path fixture; `spaced_entry_tolerance` fails a spaced-entry fixture; `template_dialect_pragma` fails a template round-trip case.
+The sequence is `wip.spw` `^["commits"]`.
 
 ## Agentic Hygiene
 
-- Rebase target: `main`
-- Rebase cadence: before `hostile_prose_fixture`, before merge
+- Rebase target: `main`. The recorded base is in `wip.spw` `^["cache"]`.
 - Hygiene split: none
 
 ## Dependencies

@@ -316,7 +316,8 @@
 # COMMIT SYNTAX
 # ──────────────────────────────────────────────
 #
-# ~[N]: "sigil[scope] — human description"
+# ~[name]: "sigil[scope] — human description"
+# .[name](<hash>): "sigil[scope] — subject as committed"
 #
 # Sigils follow the project commit conventions (see commit-review workflow):
 #
@@ -327,13 +328,23 @@
 # vocab[scope] — type / naming refactor
 # #[scope] — new spec or config
 #
-# The ~ operator conveys temporal flow — a commit plan is a sequence.
-# Numeric keys [N] are stable across edits: reordering means renumbering.
+# The ~ operator is live potential (planned); . grounds it in place with its
+# revision id in the scene. Order is block position. Named keys are the live
+# form (a name is never reused); numeric keys [N] belong only to historical plans.
 #
-# Amendments:
-# # ~[N]: "DROPPED — reason"
-# # ~[N]: "MERGED INTO ~[M] — reason"
-# ~[N]: "wip[scope] — exploratory; may be squashed"
+# Grain: one planned commit is one check, or one host-visible behavior, or one
+# module with one reason to change. Split a line that names a count of failures,
+# a list of modules with different reasons to change, another plan's work, or
+# "fix or retire" across several cases.
+# ^["commits"] is the single live sequence. PLAN.md points at it and does not
+# restate it.
+#
+# Eviction (never leave DROPPED or MERGED INTO tombstones inside ^["commits"],
+# because readCommitLines and the LSP outline treat every ~[name] there as live):
+# - Move dropped, merged, or split names to ^["done"] as ~#dropped(name):
+#     ~#dropped(old_name): "split into ~[a], ~[b] — <reason>; evidence: stream <stamp>"
+# - Exploratory work stays live in ^["commits"]:
+#     ~[name]: "wip[scope] — exploratory; may be squashed"
 
 # ──────────────────────────────────────────────
 # CACHE
@@ -347,7 +358,7 @@
 # ~#rebased_at: "timestamp of last successful rebase"
 # ~#hygiene_split: "branch/ref used to isolate unrelated drift"
 # ~#files_hot: "comma-separated list of files currently being modified"
-# ~#next_commit: "N — the next ~[N] to be committed"
+# ~#next_commit: "name — the next ~[name] to be committed"
 # ~#open_count: "number of unresolved ?[] entries"
 # ~#last_stream: "timestamp of most recent >> entry"
 # ~#taste_debt: "craft concerns noticed but deferred"

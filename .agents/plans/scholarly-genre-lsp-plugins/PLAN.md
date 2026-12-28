@@ -36,58 +36,7 @@ Give creative scientists and scholarly authors first-class product value across 
 
 ## Files
 
-```
-[NEW] .agents/plans/scholarly-genre-lsp-plugins/PLAN.md
-[NEW] .agents/plans/scholarly-genre-lsp-plugins/wip.spw
-[NEW] .agents/plans/scholarly-genre-lsp-plugins/scholarly-genre-lsp-plugins.spw
-[MOD] .agents/plans/index.spw
-[NEW] packages/spw-seed/src/canonical/genre-ecology.ts
-[NEW] packages/spw-seed/src/canonical/genre-ecology.test.ts
-[MOD] packages/spw-seed/src/canonical/index.ts
-[MOD] packages/spw-seed/src/index.ts
-[NEW] packages/spw-cli/src/inspect-genre.ts
-[NEW] packages/spw-cli/src/inspect-genre.test.ts
-[MOD] packages/spw-cli/src/inspect-args.ts
-[MOD] packages/spw-cli/src/inspect.ts
-[MOD] packages/spw-lsp/src/context.ts
-[MOD] packages/spw-lsp/src/helpers.ts
-[MOD] packages/spw-lsp/src/anchor-lines.ts
-[MOD] packages/spw-lsp/src/server-index.ts
-[MOD] packages/spw-lsp/src/spw-selector.ts
-[MOD] packages/spw-lsp/src/stdio-server.ts
-[MOD] packages/spw-lsp/src/handlers/analysis.ts
-[MOD] packages/spw-lsp/src/handlers/cache-reflection.ts
-[NEW] packages/spw-lsp/src/handlers/cache-actions.ts
-[NEW] packages/spw-lsp/src/handlers/scholarly-hover.ts
-[NEW] packages/spw-lsp/src/handlers/science-probes.ts
-[MOD] packages/spw-lsp/src/handlers/display.ts
-[MOD] packages/spw-lsp/src/handlers/navigation.ts
-[MOD] packages/spw-lsp/src/handlers/outline.ts
-[MOD] packages/spw-lsp/src/handlers/reference-graph.ts
-[MOD] packages/spw-lsp/src/handlers/semantic-tokens.ts
-[MOD] packages/spw-lsp/src/handlers/spw-probes.ts
-[MOD] packages/spw-lsp/src/handlers/wonder.ts
-[NEW] packages/spw-lsp/src/__tests__/scholarly-lsp.test.ts
-[MOD] extensions/vscode-spw/package.json
-[MOD] extensions/vscode-spw/syntaxes/spw.tmLanguage.json
-[MOD] extensions/vscode-spw/test-fixtures/grammar/fixture.spw
-[NEW] extensions/vscode-spw/src/instruments/card-view.ts
-[MOD] extensions/vscode-spw/src/extension.ts
-[MOD] extensions/vscode-spw/src/commands.ts
-[MOD] extensions/vscode-spw/src/instruments/commands.ts
-[MOD] extensions/vscode-spw/src/instruments/cli-instruments.ts
-[MOD] extensions/vscode-spw/src/lsp/custom-requests.ts
-[MOD] extensions/vscode-spw/src/surface-decorations.ts
-[MOD] extensions/intellij-spw/src/main/resources/textmate/syntaxes/spw.tmLanguage.json
-[MOD] extensions/intellij-spw/src/main/resources/META-INF/plugin.xml
-[MOD] extensions/intellij-spw/src/main/kotlin/com/spwashi/spw/SpwCliInvocation.kt
-[MOD] extensions/intellij-spw/src/main/kotlin/com/spwashi/spw/SpwInstrumentActions.kt
-[MOD] extensions/intellij-spw/src/main/kotlin/com/spwashi/spw/SpwAnnotationLineMarkerProvider.kt
-[MOD] extensions/intellij-spw/src/test/kotlin/com/spwashi/spw/SpwCliInvocationTest.kt
-[MOD] extensions/neovim-spw/syntax/spw.vim
-[MOD] extensions/neovim-spw/lua/spw/instruments.lua
-[MOD] extensions/neovim-spw/lua/spw/commands.lua
-```
+Hot regions live in the card's `touches` in [wip.spw](./wip.spw).
 
 ### Craft guard
 
@@ -98,10 +47,7 @@ Give creative scientists and scholarly authors first-class product value across 
 
 ## Commits
 
-1. `.[plans] — file scholarly-genre-lsp-plugins plan and publication-ecology specification`
-2. `^seed[seed,cli] — add constructive genre-ecology and scholarly publication inspector`
-3. `&[lsp] — land non-trace indexing, honesty diagnostics, scholarly hovers, dual-read cards, and interactive cache actions`
-4. `&[extensions] — upgrade highlighters, read-only Spw card views, and interactive cache controls across VS Code, IntelliJ, and Neovim`
+The sequence is `wip.spw` `^["commits"]`.
 
 ### Fuzz strategy
 
@@ -113,9 +59,9 @@ Give creative scientists and scholarly authors first-class product value across 
 
 ## Agentic Hygiene
 
-- **Rebase target**: `main@07493e66`
+- **Rebase target**: `main`. The recorded base is in `wip.spw` `^["cache"]`.
 - **Rebase cadence**: before commit 1, before merge
-- **Hygiene split**: none (clean working tree on `main@07493e66`)
+- **Hygiene split**: none
 
 ---
 

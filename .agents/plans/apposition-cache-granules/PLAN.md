@@ -32,27 +32,11 @@ Taste note:
 
 ## Files
 
-```
-[NEW] packages/spw-seed/src/canonical/apposition-scan.ts        parse-free apposition extraction + span hashes
-[MOD] packages/spw-seed/src/lexer/matchers/apposition.ts        export the scan-side splitter, no behaviour change
-[MOD] packages/spw-seed/src/canonical/index.ts                  export surface
-[MOD] packages/spw-seed/src/index.ts                            export surface
-[NEW] packages/spw-lsp/src/cache/granule.ts                     frame granules keyed by apposition name
-[NEW] packages/spw-lsp/src/cache/validity.ts                    envelope comparison; reuse-or-reparse decision
-[NEW] packages/spw-lsp/src/cache/inbound-index.ts               retained target -> referrers index (55e79d2e kept it inside reference-graph.ts instead)
-[MOD] packages/spw-lsp/src/server-index.ts                      evict index entries with the document; peekDocument
-[MOD] packages/spw-lsp/src/handlers/reference-graph.ts          publish inbound rather than discarding it
-[MOD] packages/spw-lsp/src/handlers/navigation.ts               references reads the inbound index; non-touching reads
-[MOD] packages/spw-lsp/src/handlers/display.ts                  codeLens granule state
-[MOD] packages/spw-lsp/src/types.ts                             granule + validity types
-[NEW] packages/spw-lsp/src/__tests__/cache-eviction.test.ts     pins the demonstrated leak
-[NEW] packages/spw-lsp/src/__tests__/cache-granule.test.ts      envelope stability + reuse decisions
-[NEW] src/seed/__tests__/apposition-scan.test.ts                scan matches parse on the corpus
-```
+Hot regions live in the card's `touches` in [wip.spw](./wip.spw).
 
 Craft guard:
-- **`server-index.ts` is 1234 lines — already double the 600-line guard.** This plan must not grow it. Granule, validity, and inbound-index logic go in `packages/spw-lsp/src/cache/`; `server-index.ts` receives deletions (the eviction fix) and one small method (`peekDocument`). If it grows net-positive, the plan has failed its own guard.
-- `handlers/display.ts` is 400+; codeLens additions should extract rather than append.
+- **`server-index.ts` is past twice the 600-line guard.** This plan must not grow it. Granule, validity, and inbound-index logic go in `packages/spw-lsp/src/cache/`; `server-index.ts` receives deletions (the eviction fix) and one small method (`peekDocument`). If it grows net-positive, the plan has failed its own guard.
+- `handlers/display.ts` is past twice the guard; codeLens additions extract rather than append.
 - Target <400 lines and <12 imports for each new module.
 
 Axis attribution:
@@ -60,25 +44,21 @@ Axis attribution:
 - **stability** — what an edit is allowed to invalidate; the envelope is the stability boundary.
 - **noise** — the reuse threshold: how much envelope drift still counts as unchanged.
 
-Derived from corpus measurement in apposition_frame_hashes, not hand-picked.
+Derived from corpus measurement in `~[apposition_frame_hashes]`, not hand-picked.
 
 ## Commits
 
-Canonical list: wip.spw ^["commits"] — named; .[name] lines have landed.
-
-Dependency order: pin_cache_defects lands first because the defect it pins is already demonstrated and must fail before evict_with_document makes it pass. evict_with_document, peek_document and derive_workspace_annotations are independent of each other and of the granule work. scan_appositions supplied the scan that apposition_frame_hashes and reuse_granule_data key on. retain_inbound_refs is independent and can run in parallel with apposition_frame_hashes. granule_codelens consumes everything.
+The sequence is `wip.spw` `^["commits"]`.
 
 Fuzz strategy:
-- Explore (pin_cache_defects through apposition_frame_hashes): `npm run fuzz:types` plus `npm run test:lsp` and `npm run test:seed` after each.
-- Stabilize (retain_inbound_refs, reuse_granule_data): `npm run fuzz:stabilize` — the export surface and reference resolution both move.
-- Ship (granule_codelens, granule_test_suites): `npm run fuzz:ship`, plus `npm run lsp:smoke` for the navigation path touched in retain_inbound_refs.
+- Explore (`~[pin_cache_defects]` through `~[apposition_frame_hashes]`): `npm run fuzz:types` plus `npm run test:lsp` and `npm run test:seed` after each.
+- Stabilize (`~[retain_inbound_refs]`, `~[reuse_granule_data]`): `npm run fuzz:stabilize` — the export surface and reference resolution both move.
+- Ship (`~[granule_codelens]`, `~[granule_test_suites]`): `npm run fuzz:ship`, plus `npm run lsp:smoke` for the navigation path touched in `~[retain_inbound_refs]`.
 
 ## Agentic Hygiene
 
-- Rebase target: `main@f5af9eb3`
-- Rebase cadence: before pin_cache_defects, before merge
-- Hygiene split: **required, and active.** The working tree currently carries in-flight sequence-separator work in `packages/spw-seed/src/grammar/{expressions,containers,seed}.ts`, `types/ast/nodes.ts`, and `canonical/geometry-inspect.ts`, plus an untracked `.scratch/`. `types/ast/nodes.ts` is where `AppositionLabel` lives, so scan_appositions bordered live edits. Land or park the grammar work before scan_appositions, and do not begin this plan on a dirty seed tree.
-- 76 untracked generated `.d.ts` files under `packages/spw-cli/src/` remain unignored and uncommitted; they are noise in every `git status` this plan will run. Worth a `.gitignore` rule before starting.
+- Rebase target: `main`. The recorded base is in `wip.spw` `^["cache"]`.
+- Rebase cadence: before `~[pin_cache_defects]`, before merge.
 
 ## Dependencies
 

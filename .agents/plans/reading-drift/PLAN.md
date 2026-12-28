@@ -34,18 +34,11 @@ Taste note:
 
 ## Files
 
-[NEW] reading fingerprint beside packages/spw-seed/src/instrumentation/preview.ts
-[NEW] a readings verb under packages/spw-cli/src, or a flag on fingerprint.ts (per ?[verb_home])
-[MOD] scripts/release/build-parser-release.ts (specimen readings in the manifest)
+Hot regions live in the card's `touches` in [wip.spw](./wip.spw).
 
 ## Commits
 
-1. ~[line_reading_fingerprint]
-2. ~[readings_snapshot]
-3. ~[readings_check]
-4. ~[corpus_by_path]
-5. ~[release_readings]
-6. ~[grammar_receipt]
+The sequence is `wip.spw` `^["commits"]`.
 
 ## Dependencies
 

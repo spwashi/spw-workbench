@@ -39,20 +39,11 @@ Taste note:
 
 ## Files
 
-[MOD] packages/spw-seed/src/grammar/expressions.ts (postfix loop and the medial-capsule branch, lines ~740–890)
-[MOD] packages/spw-seed/src/types/ast/nodes.ts (slot order on Expression, if spans are not enough)
-[MOD] packages/spw-seed/src/instrumentation/preview.ts (line ~161 prints head, frame, body, scope, capsule in a fixed order)
-[NEW] fixtures under packages/spw-seed/src/grammar (or the seed test root) for both readings
+Hot regions live in the card's `touches` in [wip.spw](./wip.spw).
 
 ## Commits
 
-1. ~[medial_stays_on_line]: a capsule's right arm never starts on a later line
-2. ~[slot_order_fixtures]: failing fixtures first
-3. ~[capsule_slot_after_word]
-4. ~[capsule_slot_after_operation]
-5. ~[slot_order_kept]
-6. ~[preview_keeps_order]
-7. ~[consumer_reader_parity]
+The sequence is `wip.spw` `^["commits"]`.
 
 ## Dependencies
 

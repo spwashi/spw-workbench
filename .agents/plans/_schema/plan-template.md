@@ -16,9 +16,7 @@ Taste note:
 
 ## Files
 
-[MOD] (none yet)
-[NEW] (none yet)
-[DEL] (none)
+Hot regions live in the card's `touches` (and `will_touch`) in [wip.spw](./wip.spw).
 
 Craft guard:
 - Flag any file expected to exceed 600 lines or 12 imports.
@@ -26,11 +24,11 @@ Craft guard:
 
 ## Commits
 
-1. .[plans] — initialize branch plan surfaces
+The sequence is `wip.spw` `^["commits"]`. One planned commit is one check or one host-visible behavior.
 
 ## Agentic Hygiene
 
-- Rebase target: `main`
+- Rebase target: `main`. The recorded base is in `wip.spw` `^["cache"]`.
 - Rebase cadence: before commit 1, before merge
 - Hygiene split: none
 

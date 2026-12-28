@@ -22,46 +22,32 @@ Taste note: truthful names and one home per behavior, with shims before removals
 
 ## Scope
 
-- **In scope:** the commit sequence in [wip.spw](./wip.spw):
-  1. a safe reset, `test:all`, and the bundle fix
-  2. analyzer tests that pass and run
-  3. gate dead checks removed
-  4. truthful aliases
-  5. docs, skills, and commands brought to canonical names
-  6. the LSP entry and shims
-  7. one archive check
-  8. analyzers moved into verbs
-  9. `spw review`
-  10. `spw plan` and `spw agent`
-  11. retirement of UI-era scripts
+- **In scope:** the named commits in [wip.spw](./wip.spw). One commit is one check, one verb absorption, or one script boundary.
+- **Routed elsewhere:** `runtime-maintenance` owns fixing or retiring the seven `test:analyzers` failures before `~[pin_analyzers]` adds the suite to checks; `local-numbering-vcs` owns the VCS adapter across scripts.
 - **Out of scope:**
   - Changing the commit gate's behavior.
   - Editing local agent settings. The allowlist is the owner's; this plan only removes the hazard from the script.
-  - The VCS adapter, which belongs to `local-numbering-vcs`.
 
 ## Files
 
-```
-[MOD] package.json, packages/*/package.json — names, test:all, lint:spw:strict, aliases that warn
-[MOD] scripts/release/bundle-*.sh → scripts/release/bundle.sh — one preamble; srcdist includes packages/
-[MOD] scripts/commit-review/run-review.sh, .agents/skills/spw-commit-review/scripts/poll-review.sh — dead checks, inert flags
-[MOD] scripts/analyzers/* — v020 checks merged; path-check, refactor-check, topography, flow, particle census routed into verbs
-[MOD] packages/spw-cli/src/{resolve,delta,form,lint,review,plan,agent}.ts — absorbing verbs
-[DEL] scripts/lsp/{context,helpers,server-index,spw-selector,types}.ts, scripts/lsp/handlers/*.ts
-[MOD] CLAUDE.md, .agents/skills/*/SKILL.md, agent command files, docs/contributing/* — canonical names
-```
+Hot regions live in the card's `touches` in [wip.spw](./wip.spw).
 
 ### Craft guard
 
-`spw-lib.sh` (980 lines) and `agent-lib.sh` (1,105) are past the 600-line guard. The plan and agent verbs shrink the second.
+`spw-lib.sh` (980 lines) and `agent-lib.sh` (1,105) are past the 600-line guard. `~[spw_plan_verbs]` shrinks the second.
+
+## Commits
+
+The sequence is `wip.spw` `^["commits"]`.
 
 ## Agentic Hygiene
 
-- Rebase target: `main@813444dc`. Planned on `feature/caches-living-tree`; implementation on its own branch.
+- Rebase target: `main`. The recorded base is in `wip.spw` `^["cache"]`.
 - Every move updates plan `touches`, because `plan-index --check` fails on missing paths.
 
 ## Dependencies
 
+- **Needs:** `runtime-maintenance` (`~[analyzer_spacing]`, `~[analyzer_comment]`, `~[analyzer_open_brace]`, `~[analyzer_trial_bench]` before `~[pin_analyzers]`)
 - **Shares:**
   - `audit-fuzz-truthfulness` and `hygiene-index-consolidation` (their alias steps moved here)
   - `plan-tooling-design` (the `spw plan` verbs)

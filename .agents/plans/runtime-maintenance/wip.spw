@@ -11,11 +11,12 @@
  gist: "The runtime and seed carry one home per behavior: legacy shims retired, the largest modules split along their reasons to change, one hash function, and roots that run in a browser."
  touches: [~"packages/spw-runtime/src", ~"packages/spw-seed/src/canonical", ~"src/runtime", ~"src/seed", ~"tsconfig.typecheck.json"]
  entry: ~"./PLAN.md"
- next: "~[analyzer_test_twins]: seven failures keep test:analyzers out of the checks workflow, and each cause is in the 2026-12-21 entries. Then finish ~[split_register_bank]; the seed docs home, the prose mentions and the layer check target can go in any order."
+ next: "~[analyzer_one_set], then ~[analyzer_spacing], ~[analyzer_comment], ~[analyzer_open_brace] and ~[analyzer_trial_bench]; next split of register-bank.ts is ~[register_bank]. ~[seed_docs_home], ~[legacy_path_names] and ~[layer_check_target] can go in any order."
 }
 
 ^["edges"]{
- shares: [~"../precipitate-model-alignment/wip.spw", ~"../refactor-import-sprawl/wip.spw", ~"../audit-ui-data-models/wip.spw", ~"../refactor-experiment-lifecycle/wip.spw", ~"../fragment-pointers/wip.spw", ~"../parser-releases/wip.spw", ~"../tooling-scripts-consolidation/wip.spw", ~"../runtime-axis-traceability/wip.spw", ~"../apposition-cache-granules/wip.spw", ~"../typescript-perf-audit-infra/wip.spw"]
+ feeds: [~"../tooling-scripts-consolidation/wip.spw"]
+ shares: [~"../precipitate-model-alignment/wip.spw", ~"../refactor-import-sprawl/wip.spw", ~"../audit-ui-data-models/wip.spw", ~"../refactor-experiment-lifecycle/wip.spw", ~"../fragment-pointers/wip.spw", ~"../parser-releases/wip.spw", ~"../runtime-axis-traceability/wip.spw", ~"../apposition-cache-granules/wip.spw", ~"../typescript-perf-audit-infra/wip.spw"]
 }
 
 ^["roots"]{
@@ -88,6 +89,7 @@
  >>[2026-12-21 18:55] observe — Causes, found by running the analyzer suite on archived copies of earlier commits. Two spacing tests: 07493e66 put leftGap and rightGap on tokens, and the AST projection keeps them, so {x} and { x } differ. Two trial-bench tests: e664081f made the line reader keep an opening dot, so the parting they expect is gone. Three older ones fail at 56d6245d already: an unterminated comment now reads as recovered prose rather than invalid, twice, and an open brace is reported as open_hole since b71aacd5 where the test wants prose_fallback.
  >>[2026-12-21 18:55] note — Each failure is a test that disagrees with a later change, but which side is right is a choice for the spacing pair: strip the gaps from the projection, or say that spacing is part of equivalence.
  >>[2026-12-21 18:55] verify — Planned lines read against main@f0fb9695. Landed: runtime_value_module (b307d665). In progress: split_register_bank, 24b4fc96 moved the metadata out; register-bank.ts is 651 lines, from 899, still past the 600-line guard. Blocked: prune_dead_exports on ?[public_surface]. Open, with no landing commit found: runtime_compat_index, seed_docs_home, legacy_path_prose, analyzer_test_twins, layer_check_target, wonder_axioms_test, split_hot_session, interpreter_handlers.
+ >>[2026-12-28 15:41] revise — Grain: split ~[analyzer_test_twins] into ~[analyzer_one_set] plus one commit per failure class, ~[legacy_path_prose] into ~[legacy_path_names] and ~[legacy_path_ghosts], and ~[split_register_bank] into ~[register_bank], ~[register_memory_budget], ~[register_coupling] and ~[register_marks]. Old names evict to ^["done"] as ~#dropped(...) and are never reused; tooling-scripts-consolidation moves from shares to feeds.
 }
 
 ^["open"]{
@@ -103,12 +105,20 @@
  .[retire_src_shims](1a1b95bb): "&[packages] — 87 of the 88 re-export shims in src/seed and src/runtime are deleted; src/runtime/index.ts stays as a compatibility boundary for a mounted consumer, and .spw refs that resolved into shim directories point at the packages"
  ~[runtime_compat_index]: "&[packages] — src/runtime/index.ts is deleted once the mounted consumer that aliases it imports the package path or a typed build (parser-releases typed_variants)"
  ~[seed_docs_home]: ".[docs] — the four files in src/seed/docs move to a docs home or have their @here refs re-rooted at packages/spw-seed/src; docs/toc.spw, docs/index.spw, two v0.2.0-alpha surfaces and the lsp smoke test follow"
- ~[legacy_path_prose]: ".[docs] — the 133 prose mentions of retired src/seed and src/runtime paths in 52 files name their package twins; the 43 that name paths that never existed are fixed or dropped"
- ~[analyzer_test_twins]: "![analyzers] — the three analyzer tests moved from the seed tree and their newer twins in scripts/analyzers/__tests__ become one set, and the seven failures of test:analyzers at f0fb9695 are fixed or the assertions retired with a reason: spacing equivalence twice, the unterminated comment twice, prose fallback for an open brace once, and the trial bench twice"
+ ~[legacy_path_names]: ".[docs] — the 133 prose mentions of retired src/seed and src/runtime paths, in 52 files, name their package twins"
+ ~[legacy_path_ghosts]: ".[docs] — the 43 prose mentions of src/seed or src/runtime paths that never existed are fixed or dropped"
+ ~[analyzer_one_set]: "![analyzers] — the three analyzer tests moved from the seed tree and their twins in scripts/analyzers/__tests__ become one set"
+ ~[analyzer_spacing]: "![analyzers] — the two spacing-equivalence failures match the current spacing reading, or each assertion retires with the line it still describes"
+ ~[analyzer_comment]: "![analyzers] — the two unterminated-comment failures match the comment rule, or each assertion retires with the line it still describes"
+ ~[analyzer_open_brace]: "![analyzers] — the prose-fallback failure for an open brace expects an open-hole, the reading that landed 2026-12-21, or the assertion retires with the line it still describes"
+ ~[analyzer_trial_bench]: "![analyzers] — the two trial-bench failures match the line reader after e664081f, or each assertion retires with the parting it still expects"
  ~[layer_check_target]: "![review] — layer-check.sh and semantics-check.sh read packages/spw-seed/src and packages/spw-runtime/src, where the code is; they checked one-line shims before and check nothing now (with refactor-import-sprawl)"
  ~[wonder_axioms_test]: "![docs] — docs/library/__tests__/wonder-axioms.test.ts is rewritten against the runtime that exists or removed; it imports src/lang and an Interpreter class with a generator evaluate, neither of which is in this repo, and no config runs it"
  .[runtime_value_module](b307d665): "vocab[runtime] — give the runtime's value algebra one home, tell a packet by its closed set of kinds, and copy both sides of a merge"
- ~[split_register_bank]: "&[runtime] — register-bank.ts splits into the bank, a memory-budget facade, coupling, and marks with liminality, keeping the RegisterBank surface"
+ ~[register_bank]: "&[runtime] — register-bank.ts keeps the RegisterBank surface and the value algebra"
+ ~[register_memory_budget]: "&[runtime] — the memory-budget facade leaves register-bank.ts"
+ ~[register_coupling]: "&[runtime] — coupling leaves register-bank.ts"
+ ~[register_marks]: "&[runtime] — marks and liminality leave register-bank.ts"
  ~[split_hot_session]: "&[runtime] — hot-session.ts moves its cite, follow, and collapse pointer store beside it, so evaluate and inspect stand alone; coordinated with fragment-pointers"
  .[one_hash_module](eb34e6c3): "&[seed] — one content hash: hashString, geometry cards, and transform preconditions take 16 hex of SHA-256 over UTF-8 bytes, and the CLI's own sha256 copies use seed's"
  .[node_free_seed_root](0bf89a77): "&[seed] — seed hashes with a synchronous SHA-256 over UTF-8 bytes and leaves node:crypto, so its whole package bundles for a browser"
@@ -124,14 +134,17 @@
  ~#base_ref: "main@edbc5500"
  ~#rebased_at: ""
  ~#hygiene_split: "none"
- ~#files_hot: "packages/spw-runtime/src/state/register-bank.ts, packages/spw-runtime/src/session/hot-session.ts"
- ~#next_commit: "runtime_compat_index"
+ ~#files_hot: "scripts/analyzers, packages/spw-runtime/src/state/register-bank.ts"
+ ~#next_commit: "analyzer_one_set"
  ~#open_count: "2"
- ~#last_stream: "2026-12-21 18:55"
- ~#taste_debt: "register-bank.ts is 899 lines, past the 600-line guard; hot-session.ts has 17 imports, past the 12-import guard"
+ ~#last_stream: "2026-12-28 15:41"
+ ~#taste_debt: "register-bank.ts is 651 lines after 24b4fc96, still past the 600-line guard; the four register commits are the split"
 }
 
 ^["done"]{
  # Local history: written incrementally, finalized at merge.
  ~#resolved(persisted_hashes): "When one hash function replaces the copies, do cache keys and session handles drop once and rebuild, while anything a person authored keeps its old hash with a receipt naming the new one? — moot in practice: no tracked file stores an FNV digest (searched 2026-10-13), so the changed values live only in memory and in the ignored .spw/gen/session cache, which rebuilds as the recommended default said; the sha256 callers kept identical digests"
+ ~#dropped(legacy_path_prose): "split into ~[legacy_path_names] and ~[legacy_path_ghosts] — one line named retired paths and nonexistent paths; evidence: stream 2026-12-28 15:41"
+ ~#dropped(analyzer_test_twins): "split into ~[analyzer_one_set], ~[analyzer_spacing], ~[analyzer_comment], ~[analyzer_open_brace] and ~[analyzer_trial_bench] — one line named a test consolidation and four failure classes; evidence: stream 2026-12-28 15:41"
+ ~#dropped(split_register_bank): "split into ~[register_bank], ~[register_memory_budget], ~[register_coupling] and ~[register_marks] — one line named four reasons to change; 24b4fc96 moved metadata out; evidence: stream 2026-12-28 15:41"
 }

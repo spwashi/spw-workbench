@@ -67,28 +67,11 @@ Taste note:
 
 ## Files
 
-[MOD] packages/spw-seed/src/line/read.ts, fixtures.ts (any pair leads)
-[NEW] packages/spw-seed/src/line/laws.test.ts (generated lines)
-[NEW] packages/spw-seed/src/line/edit.ts (+ edit.test.ts)
-[NEW] packages/spw-seed/src/line/query.ts (+ query.test.ts)
-[NEW] packages/spw-seed/src/line/breaks.ts (+ breaks.test.ts)
-[NEW] packages/spw-seed/src/line/features.ts (+ features.test.ts)
-[NEW] packages/spw-seed/src/line/view.ts (+ view.test.ts)
-[NEW] the line.* contracts, beside lib/spw-v0.3.0/surfaces/PLUGIN-PROTOCOL.md
-[MOD] packages/spw-seed/src/line/index.ts, packages/spw-seed/src/index.ts, packages/spw-seed/src/reader.ts, packages/spw-lsp/src/reader.ts
-[MOD] packages/spw-lsp/src/reader.ts highlightHtml (a breaks option), with editor-reading-hierarchy
+Hot regions live in the card's `touches` in [wip.spw](./wip.spw).
 
 ## Commits
 
-1. ~[any_pair_leads]
-2. ~[kit_laws]
-3. ~[slot_edits]
-4. ~[slot_query]
-5. ~[wrap_points]
-6. ~[line_features]
-7. ~[slot_record_view]
-8. ~[kit_contracts]
-9. ~[kit_in_reader]
+The sequence is `wip.spw` `^["commits"]`.
 
 ## Dependencies
 

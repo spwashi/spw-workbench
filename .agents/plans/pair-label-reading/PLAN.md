@@ -23,20 +23,14 @@ Taste note:
 
 ## Files
 
-[NEW] packages/spw-seed/src/experimental/pair-labels.ts, pair-labels.test.ts
-[MOD] packages/spw-seed/src/experimental/index.ts, packages/spw-seed/src/index.ts (exports)
-[MOD] packages/spw-seed/src/experimental/syntax-catalog.ts (one id)
-[MOD] .agents/plans/interpretation-trials/interpretation-trials.spw (four cards)
-[MOD] .agents/plans/operational-topography/wip.spw (one stream line: what the census says to ?[pair_labels_ast])
-[NEW] .spw/caches/journal/2026-11-12-kept-lines.spw
-[MOD] .spw/caches/journal/index.spw
+Hot regions live in the card's `touches` in [wip.spw](./wip.spw).
 
 Craft guard:
 - `pair-labels.ts` holds one reason to change (how a label on a brace pair is read) and stays under 300 lines.
 
 ## Commits
 
-1. ^seed[seed,trials,journal] — read the label a brace pair already carries, from either end of a text and beside the parser, and hold what it should mean as trials
+The sequence is `wip.spw` `^["commits"]`.
 
 ## Agentic Hygiene
 
