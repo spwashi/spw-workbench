@@ -41,10 +41,13 @@ describe('renamePaths', () => {
   const files = ['index.spw', 'docs/old.spw', 'docs/other.spw', 'notes/a.spw', 'notes/b.spw']
   const exists = tree(files)
 
-  it('re-aims a ./ citation to a moved file and keeps its fragment and quotes', () => {
+  it('re-aims a ./ citation to a moved file and limits the edit span to the path before #fragment', () => {
     const source = `see: ~'./old.spw#start'\n`
-    expect(rewrite(source, 'docs/other.spw', [move('docs/old.spw', 'docs/guide/new.spw')], exists))
-      .toBe(`see: ~'./guide/new.spw#start'\n`)
+    const planned = plan(source, 'docs/other.spw', [move('docs/old.spw', 'docs/guide/new.spw')], exists)
+    expect(planned.edits).toHaveLength(1)
+    expect(source.slice(planned.edits[0]!.start, planned.edits[0]!.end)).toBe('./old.spw')
+    expect(planned.edits[0]!.newText).toBe('./guide/new.spw')
+    expect(applySemanticPlan(source, planned)).toBe(`see: ~'./guide/new.spw#start'\n`)
   })
 
   it('keeps the ../ form, climbing as far as the new place needs', () => {

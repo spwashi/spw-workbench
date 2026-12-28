@@ -212,11 +212,12 @@ export function rewriteCitationForMoves(
 
   const nextPath = express(nextTarget, form, resolved.basis, nextCitingDir, root, pathText.endsWith('/'))
   if (nextPath === pathText) return null
-  const newText = `${nextPath}${fragment}`
+  // Limit the edit span strictly to the path portion so #fragment bytes stay untouched.
+  const pathEnd = range.start + pathText.length
   return {
-    range: { start: range.start, end: range.end },
-    newText,
-    reason: `~${range.open}${raw}${range.close} → ~${range.open}${newText}${range.close}`,
+    range: { start: range.start, end: pathEnd },
+    newText: nextPath,
+    reason: `~${range.open}${raw}${range.close} → ~${range.open}${nextPath}${fragment}${range.close}`,
   }
 }
 

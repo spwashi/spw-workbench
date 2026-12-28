@@ -1,18 +1,19 @@
 /**
- * workspace/willRenameFiles — re-aim citations before a .spw file or folder moves.
+ * workspace/willRenameFiles — re-aim .spw citations before any file or folder moves.
  *
  * The same plan `spw refactor --rename path:from=to` computes: the seed's
- * `renamePaths` rule over every workspace surface, so every citation the
- * parser finds that lands on the moved path (or under a moved folder) is
- * rewritten to reach the new place from where its surface will sit, keeping
- * its form, fragment and quotes. The editor applies the edit and then moves
- * the file; the server never touches the disk.
+ * `renamePaths` rule over every workspace `.spw` surface, so every citation the
+ * parser finds that lands on the moved path (whether `.spw`, `.html`, source,
+ * or a folder) is rewritten on its path span to reach the new place from where
+ * its surface will sit, keeping its form, `#fragment`, and quotes. The editor
+ * applies the edit and then moves the file; the server never touches the disk.
  *
  * Open buffers are read in preference to disk, so edit ranges match what the
- * editor holds. Markdown and HTML are not parsed and so are not edited here.
+ * editor holds. Non-`.spw` files are not parsed and so are not edited here,
+ * though `.spw` citations pointing at them are re-aimed.
  */
 
-import { existsSync, statSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import path from 'node:path'
 import {
   mayCitePathMoves,
@@ -39,11 +40,7 @@ function toPosix(p: string): string {
   return path.sep === '/' ? p : p.split(path.sep).join('/')
 }
 
-function isDirectory(abs: string): boolean {
-  try { return statSync(abs).isDirectory() } catch { return false }
-}
-
-/** The renames this handler owns: .spw files and folders, as seed moves. */
+/** All file and folder renames as seed moves; `mayCitePathMoves` gates which `.spw` files parse. */
 export function movesFromRenames(params: RenameFilesParams | undefined, deps: Pick<HandlerDeps, 'pathFromUri'>): PathMove[] {
   const moves: PathMove[] = []
   for (const file of params?.files ?? []) {
@@ -51,7 +48,6 @@ export function movesFromRenames(params: RenameFilesParams | undefined, deps: Pi
     const from = deps.pathFromUri(file.oldUri)
     const to = deps.pathFromUri(file.newUri)
     if (!from || !to || from === to) continue
-    if (!from.endsWith('.spw') && !isDirectory(from)) continue
     moves.push({ from: toPosix(from), to: toPosix(to) })
   }
   return moves

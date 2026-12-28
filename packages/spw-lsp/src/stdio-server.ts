@@ -262,7 +262,7 @@ async function handleRequest(message: JsonRpcRequest): Promise<void> {
             workspace: {
               workspaceFolders: { supported: false, changeNotifications: false },
               fileOperations: { willRename: { filters: [
-                { scheme: 'file', pattern: { glob: '**/*.spw', matches: 'file' } },
+                { scheme: 'file', pattern: { glob: '**/*', matches: 'file' } },
                 { scheme: 'file', pattern: { glob: '**/*', matches: 'folder' } },
               ] } },
             },
