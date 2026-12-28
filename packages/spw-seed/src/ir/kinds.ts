@@ -19,6 +19,10 @@ export const IR_KINDS = [
   'population',
   /** Full corpus collate product (population + topography + links). */
   'corpus',
+  /** Content-hashed single-file syntax facts (anchors, aliases, citations, claims, measures, wonders). */
+  'file_facts',
+  /** Explicit syntax/parse/projection fallout (holes, prose fallback, undated entries, malformed axes). */
+  'residue',
   'attention',
   'bias',
   'measure',

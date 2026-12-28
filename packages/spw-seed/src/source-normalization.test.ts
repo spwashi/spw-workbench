@@ -40,21 +40,90 @@ describe('source normalization', () => {
     })
   })
 
-  it('labels lexer and parser positions as prepared before publishing a rewritten ONF', () => {
+  it('maps unchanged spans back to authored UTF-16 offsets and marks desugared sub-nodes generated on pantry{water, bowl{}}', () => {
     const source = 'pantry{water, bowl{}}'
     const records: string[] = []
     const products = produceNormalizedSourceProducts(source, { at: source.indexOf('bowl') }, product => {
       records.push(`${product.stage} ${product.sequence.index}/${product.sequence.total} ${product.coordinateSpace}`)
     })
     const norm = products.at(-1)!
+    if (norm.product !== SOURCE_NORMALIZE_PRODUCT) throw new Error('Expected a normalize product')
     expect(records).toEqual(['lex 1/3 prepared', 'parse 2/3 prepared', 'normalize 3/3 prepared'])
     expect(norm.data).toMatchObject({
       prepared: { text: 'pantry{water, {_bowl }_bowl}' },
-      spanMapping: 'unmapped',
-      rewrites: { desugar: true, dialect: false },
-      focus: { status: 'unmapped', reason: 'preparation-changed-text' },
+      spanMapping: 'mapped',
+      rewrites: {
+        desugar: true,
+        dialect: false,
+        spans: [{ rule: 'label-sugar', authoredStart: 14, authoredEnd: 20, preparedStart: 14, preparedEnd: 27 }],
+      },
+      focus: {
+        status: 'unmapped',
+        reason: 'preparation-changed-text',
+        rewrite: {
+          rule: 'label-sugar',
+          authored: { start: { offset: 14 }, end: { offset: 20 } },
+          prepared: { start: { offset: 14 }, end: { offset: 27 } },
+        },
+      },
     })
     expect(norm.data).toHaveProperty('onf')
+    // Unchanged `water` maps directly to its authored UTF-16 span [7, 12).
+    const waterFocus = normalized(source, source.indexOf('water')).data.focus
+    expect(waterFocus).toMatchObject({
+      status: 'mapped',
+      origin: 'authored',
+      source: { node: 'Identifier', span: { start: { offset: 7 }, end: { offset: 12 } } },
+      onf: [{ path: [1, 0], sigil: '_' }],
+    })
+    // Every ONF node has honest span provenance: authored/rewritten keep original UTF-16 ranges,
+    // while generated {_bowl } and _bowl never silently emit prepared offsets as authored spans.
+    const byPath = new Map(norm.data.onfSpans!.map(entry => [entry.path.join('.'), entry]))
+    expect(byPath.get('')).toMatchObject({
+      status: 'rewritten',
+      authored: { start: { offset: 0 }, end: { offset: 21 } },
+      prepared: { start: { offset: 0 }, end: { offset: 28 } },
+    })
+    expect(byPath.get('0')).toMatchObject({
+      status: 'authored',
+      authored: { start: { offset: 0 }, end: { offset: 6 } },
+    })
+    expect(byPath.get('1.0')).toMatchObject({
+      status: 'authored',
+      authored: { start: { offset: 7 }, end: { offset: 12 } },
+    })
+    expect(byPath.get('1.1')).toMatchObject({
+      status: 'generated',
+      rewriteRule: 'label-sugar',
+      enclosingAuthored: { start: { offset: 14 }, end: { offset: 20 } },
+      prepared: { start: { offset: 14 }, end: { offset: 22 } },
+    })
+    expect(byPath.get('1.1')?.authored).toBeUndefined()
+    expect(byPath.get('1.2')).toMatchObject({
+      status: 'generated',
+      rewriteRule: 'label-sugar',
+      enclosingAuthored: { start: { offset: 14 }, end: { offset: 20 } },
+      prepared: { start: { offset: 22 }, end: { offset: 27 } },
+    })
+    expect(byPath.get('1.2')?.authored).toBeUndefined()
+  })
+
+  it('maps 1:1 desugar rewrites (intrinsic-sugar, guillemet) to their exact authored UTF-16 ranges', () => {
+    const source = 'pantry{?_fetch, «hi»}'
+    const fetchAt = source.indexOf('?_fetch')
+    const hiAt = source.indexOf('«hi»')
+    expect(normalized(source, fetchAt).data.focus).toMatchObject({
+      status: 'mapped',
+      origin: 'rewritten',
+      rewriteRule: 'intrinsic-sugar',
+      source: { node: 'Operation', span: { start: { offset: fetchAt }, end: { offset: fetchAt + 7 } } },
+    })
+    expect(normalized(source, hiAt).data.focus).toMatchObject({
+      status: 'mapped',
+      origin: 'rewritten',
+      rewriteRule: 'guillemet',
+      source: { node: 'Literal', span: { start: { offset: hiAt }, end: { offset: hiAt + 4 } } },
+    })
   })
 
   it('separates dialect preparation from desugaring and exposes the prepared text', () => {
@@ -66,6 +135,7 @@ describe('source normalization', () => {
     })
     expect(product.data.prepared.text).toContain('pantry{ rice, ~jar{"🫙"} }')
     expect(product.data.onf).toBeDefined()
+    expect(product.data.onfSpans?.every(entry => entry.status === 'unmapped' && entry.authored === undefined)).toBe(true)
   })
 
   it('publishes a partial product without normalizing prose fallback', () => {
@@ -110,10 +180,18 @@ describe('opt-in source occurrences', () => {
 
   it('keeps exact ranges and omits invented paths for metadata', () => {
     const text = 'pantry{~jar{rice}, ~jar{flour}}'
-    const ops = mapped(text).occurrences!.filter(row => row.node === 'Operation')
+    const data = mapped(text)
+    const ops = data.occurrences!.filter(row => row.node === 'Operation')
     expect(ops.map(row => [row.span.start.offset, row.span.end.offset])).toEqual([[7, 17], [19, 30]])
+    const onfByPath = new Map(data.onfSpans!.map(entry => [entry.path.join('.'), entry]))
+    expect(onfByPath.get('1.0')).toMatchObject({ status: 'authored', authored: { start: { offset: 7 }, end: { offset: 17 } } })
+    expect(onfByPath.get('1.1')).toMatchObject({ status: 'authored', authored: { start: { offset: 19 }, end: { offset: 30 } } })
     expect(mapped('!["hello"]').occurrences).toContainEqual(expect.objectContaining({ node: 'Literal', onf: [] }))
-    expect(mapped('pantry{bowl{}}').occurrences).toBeUndefined()
+    // Desugared pantry{bowl{}} keeps authored `pantry` [0, 6) and excludes generated `_bowl` tokens.
+    const desugaredOccurrences = mapped('pantry{bowl{}}').occurrences!
+    expect(desugaredOccurrences.map(row => [row.node, row.span.start.offset, row.span.end.offset, row.origin])).toEqual([
+      ['Identifier', 0, 6, 'authored'],
+    ])
     expect(mapped('outer{open').occurrences).toBeUndefined()
   })
 })

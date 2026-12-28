@@ -1,5 +1,5 @@
 import { parse, type ParseOutput } from './parser'
-import type { ExpressionNode, OperationNode, SeedNode, TermNode } from './types'
+import type { ExpressionNode, OperationNode, Position, SeedNode, Span, TermNode } from './types'
 import { normalizePerspective, preserveExpressionConstruction } from './normalize-construction'
 import type { ONFNode } from './types/ast/onf'
 import { withCoupling } from './types/coupling'
@@ -9,20 +9,285 @@ export interface DesugarResult {
   ast: ParseOutput<SeedNode>
 }
 
+export type DesugarRule = 'guillemet' | 'label-sugar' | 'intrinsic-sugar'
+
+/** One disjoint rewrite interval mapping original authored UTF-16 offsets to prepared offsets. */
+export interface DesugarRewriteSpan {
+  rule: DesugarRule
+  authoredStart: number
+  authoredEnd: number
+  preparedStart: number
+  preparedEnd: number
+}
+
+export interface DesugarMapResult {
+  source: string
+  changed: boolean
+  rewrites: DesugarRewriteSpan[]
+}
+
+export type PreparedSpanMapping =
+  | { status: 'authored'; authored: Span }
+  | { status: 'rewritten'; authored: Span; prepared: Span; rewriteRule?: DesugarRule }
+  | { status: 'generated'; enclosingAuthored: Span; prepared: Span; rewriteRule: DesugarRule }
+
+export type AuthoredOffsetMapping =
+  | { status: 'authored'; preparedOffset: number }
+  | { status: 'rewritten'; edit: DesugarRewriteSpan }
+
+interface LineTable {
+  starts: number[]
+}
+
+function buildLineTable(text: string): LineTable {
+  const starts = [0]
+  for (let i = 0; i < text.length; i++) {
+    if (text.charCodeAt(i) === 10) starts.push(i + 1)
+  }
+  return { starts }
+}
+
+function positionAtOffset(table: LineTable, offset: number): Position {
+  const starts = table.starts
+  let lo = 0
+  let hi = starts.length - 1
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >>> 1
+    if (starts[mid]! <= offset) lo = mid
+    else hi = mid - 1
+  }
+  return {
+    offset,
+    line: lo + 1,
+    column: offset - starts[lo]! + 1,
+  }
+}
+
+export function spanFromOffsets(text: string, start: number, end: number, table?: LineTable): Span {
+  const t = table ?? buildLineTable(text)
+  return {
+    start: positionAtOffset(t, start),
+    end: positionAtOffset(t, end),
+  }
+}
+
+interface RawReplacement {
+  prevStart: number
+  prevEnd: number
+  nextStart: number
+  nextEnd: number
+  rule: DesugarRule
+}
+
+function applyDesugarPass(
+  prevText: string,
+  prevRewrites: DesugarRewriteSpan[],
+  pattern: RegExp,
+  rule: DesugarRule,
+  replaceMatch: (match: RegExpExecArray) => string,
+): { text: string; rewrites: DesugarRewriteSpan[] } {
+  pattern.lastIndex = 0
+  const raw: RawReplacement[] = []
+  let out = ''
+  let lastIndex = 0
+  let match: RegExpExecArray | null
+  while ((match = pattern.exec(prevText)) !== null) {
+    const prevStart = match.index
+    const prevEnd = prevStart + match[0].length
+    const replacement = replaceMatch(match)
+    out += prevText.slice(lastIndex, prevStart)
+    const nextStart = out.length
+    out += replacement
+    const nextEnd = out.length
+    raw.push({ prevStart, prevEnd, nextStart, nextEnd, rule })
+    lastIndex = prevEnd
+  }
+  if (raw.length === 0) return { text: prevText, rewrites: prevRewrites }
+  out += prevText.slice(lastIndex)
+
+  const mapPrevToAuthored = (pos: number, side: 'start' | 'end'): number => {
+    let delta = 0
+    for (const edit of prevRewrites) {
+      if (pos > edit.preparedStart && pos < edit.preparedEnd) {
+        return side === 'start' ? edit.authoredStart : edit.authoredEnd
+      }
+      if (edit.preparedEnd <= pos) {
+        delta += (edit.authoredEnd - edit.authoredStart) - (edit.preparedEnd - edit.preparedStart)
+      } else {
+        break
+      }
+    }
+    return pos + delta
+  }
+
+  const mapPrevToNext = (pos: number, side: 'start' | 'end'): number => {
+    let delta = 0
+    for (const edit of raw) {
+      if (pos > edit.prevStart && pos < edit.prevEnd) {
+        return side === 'start' ? edit.nextStart : edit.nextEnd
+      }
+      if (edit.prevEnd <= pos) {
+        delta += (edit.nextEnd - edit.nextStart) - (edit.prevEnd - edit.prevStart)
+      } else {
+        break
+      }
+    }
+    return pos + delta
+  }
+
+  const combined: DesugarRewriteSpan[] = [
+    ...prevRewrites.map(edit => ({
+      rule: edit.rule,
+      authoredStart: edit.authoredStart,
+      authoredEnd: edit.authoredEnd,
+      preparedStart: mapPrevToNext(edit.preparedStart, 'start'),
+      preparedEnd: mapPrevToNext(edit.preparedEnd, 'end'),
+    })),
+    ...raw.map(edit => ({
+      rule: edit.rule,
+      authoredStart: mapPrevToAuthored(edit.prevStart, 'start'),
+      authoredEnd: mapPrevToAuthored(edit.prevEnd, 'end'),
+      preparedStart: edit.nextStart,
+      preparedEnd: edit.nextEnd,
+    })),
+  ]
+
+  combined.sort((a, b) => a.authoredStart - b.authoredStart || a.preparedStart - b.preparedStart)
+  const merged: DesugarRewriteSpan[] = []
+  for (const edit of combined) {
+    const prev = merged[merged.length - 1]
+    if (prev && (edit.authoredStart < prev.authoredEnd || edit.preparedStart < prev.preparedEnd)) {
+      prev.authoredEnd = Math.max(prev.authoredEnd, edit.authoredEnd)
+      prev.preparedEnd = Math.max(prev.preparedEnd, edit.preparedEnd)
+    } else {
+      merged.push({ ...edit })
+    }
+  }
+  return { text: out, rewrites: merged }
+}
+
+/**
+ * Apply sugar/alias rewrites to Spw source while tracking exact authored ↔ prepared
+ * UTF-16 rewrite intervals.
+ * - «phrase» -> `phrase`
+ * - A{} -> {_A }_A
+ * - ?_op -> ?(op)
+ */
+export function desugarWithMap(source: string): DesugarMapResult {
+  let state: { text: string; rewrites: DesugarRewriteSpan[] } = { text: source, rewrites: [] }
+  state = applyDesugarPass(state.text, state.rewrites, /«([^»]*)»/g, 'guillemet', m => `\`${m[1]}\``)
+  state = applyDesugarPass(
+    state.text,
+    state.rewrites,
+    /([A-Za-z][A-Za-z0-9_-]*)\s*\{\s*\}/g,
+    'label-sugar',
+    m => `{_${m[1]} }_${m[1]}`,
+  )
+  state = applyDesugarPass(
+    state.text,
+    state.rewrites,
+    /([!?*^~=@])_([A-Za-z][A-Za-z0-9_-]*)/g,
+    'intrinsic-sugar',
+    m => `${m[1]}(${m[2]})`,
+  )
+  return {
+    source: state.text,
+    changed: state.text !== source,
+    rewrites: state.rewrites,
+  }
+}
+
+/**
+ * Map a half-open UTF-16 span in desugared (prepared) text back to original authored coordinates.
+ * Never returns prepared offsets as authored spans: any span whose endpoint falls strictly inside
+ * a generated replacement is explicitly marked `generated` with its enclosing authored rewrite span.
+ */
+export function mapPreparedSpanToAuthored(
+  preparedSpan: Span,
+  rewrites: readonly DesugarRewriteSpan[],
+  authoredText: string,
+  authoredTable?: LineTable,
+): PreparedSpanMapping {
+  const pStart = preparedSpan.start.offset
+  const pEnd = preparedSpan.end.offset
+  const table = authoredTable ?? buildLineTable(authoredText)
+
+  if (rewrites.length === 0) {
+    return { status: 'authored', authored: spanFromOffsets(authoredText, pStart, pEnd, table) }
+  }
+
+  // Check if either endpoint lands strictly inside a generated rewrite replacement.
+  for (const edit of rewrites) {
+    const startInside = pStart > edit.preparedStart && pStart < edit.preparedEnd
+    const endInside = pEnd > edit.preparedStart && pEnd < edit.preparedEnd
+    if (startInside || endInside) {
+      return {
+        status: 'generated',
+        enclosingAuthored: spanFromOffsets(authoredText, edit.authoredStart, edit.authoredEnd, table),
+        prepared: preparedSpan,
+        rewriteRule: edit.rule,
+      }
+    }
+  }
+
+  let startDelta = 0
+  let endDelta = 0
+  let touchedEdits = 0
+  let singleRule: DesugarRule | undefined
+  for (const edit of rewrites) {
+    const diff = (edit.authoredEnd - edit.authoredStart) - (edit.preparedEnd - edit.preparedStart)
+    if (edit.preparedEnd <= pStart) {
+      startDelta += diff
+      endDelta += diff
+    } else if (edit.preparedStart >= pStart && edit.preparedEnd <= pEnd) {
+      endDelta += diff
+      touchedEdits += 1
+      singleRule = touchedEdits === 1 ? edit.rule : undefined
+    } else {
+      break
+    }
+  }
+
+  const aStart = pStart + startDelta
+  const aEnd = pEnd + endDelta
+  const authored = spanFromOffsets(authoredText, aStart, aEnd, table)
+  if (touchedEdits === 0) {
+    return { status: 'authored', authored }
+  }
+  return {
+    status: 'rewritten',
+    authored,
+    prepared: preparedSpan,
+    ...(singleRule ? { rewriteRule: singleRule } : {}),
+  }
+}
+
+/** Map an original authored UTF-16 offset to its prepared offset or covering desugar rewrite. */
+export function mapAuthoredOffsetToPrepared(
+  authoredOffset: number,
+  rewrites: readonly DesugarRewriteSpan[],
+): AuthoredOffsetMapping {
+  let delta = 0
+  for (const edit of rewrites) {
+    if (authoredOffset >= edit.authoredStart && authoredOffset < edit.authoredEnd) {
+      return { status: 'rewritten', edit }
+    }
+    if (edit.authoredEnd <= authoredOffset) {
+      delta += (edit.preparedEnd - edit.preparedStart) - (edit.authoredEnd - edit.authoredStart)
+    } else {
+      break
+    }
+  }
+  return { status: 'authored', preparedOffset: authoredOffset + delta }
+}
+
 /**
  * Apply sugar/alias rewrites to Spw source before parsing.
  * - A{} -> {_A }_A
  * - ?_op -> ?(op)
  */
 export function desugar(source: string): string {
-  let out = source
-  // Guillemet → backtick normalization: «phrase» → `phrase`
-  out = out.replace(/«([^»]*)»/g, '`$1`')
-  // Label sugar: A{} -> {_A }_A
-  out = out.replace(/([A-Za-z][A-Za-z0-9_-]*)\s*\{\s*\}/g, '{_$1 }_$1')
-  // Intrinsic sugar: ?_query -> ?(query)
-  out = out.replace(/([!?*^~=@])_([A-Za-z][A-Za-z0-9_-]*)/g, '$1($2)')
-  return out
+  return desugarWithMap(source).source
 }
 
 /**

@@ -100,7 +100,41 @@ export type { ASTNode } from './types/ast'
 export { previewQuestionFold, applyQuestionFold, type QuestionSelection, type QuestionView, type QuestionFold } from './experimental/question-fold'
 export { formatSpw } from './experimental/format-spw'
 export { inspectForm, type FormBinding, type FormInspection } from './experimental/form-inspection'
-export { produceNormalizedSourceProducts, SOURCE_NORMALIZE_PRODUCT, type SourceOccurrence } from './source-normalization'
+export {
+  produceNormalizedSourceProducts,
+  SOURCE_NORMALIZE_PRODUCT,
+  type NormalizationFocus,
+  type ONFSpanEntry,
+  type ONFSpanStatus,
+  type SourceNormalizationData,
+  type SourceOccurrence,
+} from './source-normalization'
+export type { DesugarRewriteSpan, DesugarRule } from './normalize'
+export {
+  FILE_FACTS_PARSER_VERSION,
+  FILE_FACTS_SCHEMA,
+  RESIDUE_SCHEMA,
+  FileFactsStore,
+  extractFileFacts,
+  factsDeclaresAnchor,
+  fileFactsCacheKey,
+  type DependentAliasRecord,
+  type ExtractFileFactsOptions,
+  type FileAliasFact,
+  type FileAnchorFact,
+  type FileAnchorKind,
+  type FileClaimFact,
+  type FileFactsCacheKey,
+  type FileFactsIR,
+  type FileFactsLookupResult,
+  type FileFactsStoreStats,
+  type FileMeasureFact,
+  type FilePathCitationFact,
+  type FileReferenceFact,
+  type FileWonderFact,
+  type ResidueIR,
+  type UndatedStreamEntryResidue,
+} from './ir/file-facts'
 export {
   ancestryAtOffset,
   collectContainers,
