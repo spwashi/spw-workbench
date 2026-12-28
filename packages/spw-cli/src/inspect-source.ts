@@ -2,12 +2,15 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import {
+  collectContainers,
   facet,
   formatSpwCard,
   produceNormalizedSourceProducts,
   produceSourceProducts,
+  readLineGroups,
   SOURCE_NORMALIZE_PRODUCT,
   SOURCE_PRODUCT_IDS,
+  type LineGroupJoin,
   type NormalizingSourceProduct,
   type ParseEventPolicy,
   type SpwCardPart,
@@ -20,6 +23,14 @@ import { resolveCliInput } from './workspace'
 
 export const SOURCE_INSPECTION_SURFACE = 'inspect.source/1' as const
 
+export interface SourceLineGroupsSummary {
+  whole: boolean
+  rest: string
+  restStart: number
+  joins: LineGroupJoin[]
+  groups: Array<{ text: string; start: number; end: number; whole: boolean }>
+}
+
 export interface SourceInspection {
   surface: typeof SOURCE_INSPECTION_SURFACE
   status: 'observational'
@@ -30,6 +41,10 @@ export interface SourceInspection {
     events: ParseEventPolicy
   }
   products: NormalizingSourceProduct[]
+  /** Present on single-line inputs when `readLineGroups` identifies top-level groups. */
+  lineGroups?: SourceLineGroupsSummary
+  /** Container node count from `collectContainers(ast)` when structure parsed. */
+  containerCount?: number
 }
 
 export interface BuildSourceInspectionOptions {
@@ -82,6 +97,21 @@ export function buildSourceInspection(
     ? produceNormalizedSourceProducts(source, { ...readOptions, at: options.at }, options.observe)
     : produceSourceProducts(source, { ...readOptions, through }, options.observe).products
 
+  const structure = products.find(product => product.product === SOURCE_PRODUCT_IDS.structure)
+  const containerCount = structure?.data.ast ? collectContainers(structure.data.ast).length : undefined
+  const lineGroups = !source.includes('\n') && source.trim().length > 0
+    ? (() => {
+        const lg = readLineGroups(source)
+        return {
+          whole: lg.whole,
+          rest: lg.rest,
+          restStart: lg.restStart,
+          joins: lg.joins,
+          groups: lg.groups.map(g => ({ text: g.text, start: g.start, end: g.end, whole: g.reading.whole })),
+        }
+      })()
+    : undefined
+
   return {
     surface: SOURCE_INSPECTION_SURFACE,
     status: 'observational',
@@ -92,6 +122,8 @@ export function buildSourceInspection(
       events: effectiveEvents,
     },
     products,
+    ...(lineGroups ? { lineGroups } : {}),
+    ...(containerCount !== undefined ? { containerCount } : {}),
   }
 }
 

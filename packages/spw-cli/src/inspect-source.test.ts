@@ -20,6 +20,22 @@ describe('source intermediate inspection', () => {
     expect(formatSourceInspectionSpw(inspection)).toContain('~#onf_matches: "1.2=~"')
   })
 
+  it('reports lineGroups and containerCount on paired_turn and chamber_crawl without unread suffixes', () => {
+    const paired = buildSourceInspection('<({[a]})>,{[(<&>)]}', { through: 'structure', events: 'none' })
+    expect(paired.containerCount).toBe(8)
+    expect(paired.lineGroups?.whole).toBe(true)
+    expect(paired.lineGroups?.joins).toEqual([{ mark: ',', start: 9, end: 10 }])
+
+    const crawl = buildSourceInspection(
+      '{ #>seal ~ ^tray }.{ ~loom ~> .field & ^vessel }.{ @reticle & *rack & !cabinet }<field>',
+      { through: 'structure', events: 'none' },
+    )
+    expect(crawl.containerCount).toBe(4)
+    expect(crawl.lineGroups?.whole).toBe(true)
+    expect(crawl.lineGroups?.rest).toBe('')
+    expect(crawl.lineGroups?.groups).toHaveLength(3)
+  })
+
   it.each(['json', 'ndjson'] as const)('keeps the %s receipt when strict structure fails', async format => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined)
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
