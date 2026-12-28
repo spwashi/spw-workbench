@@ -10,10 +10,18 @@ export * from './matchers'
 
 export { tokenize } from './tokenize'
 export { lex } from './lex'
+export {
+  buildLexerDispatch,
+  describeLexerDispatch,
+  type LexDispatchEntry,
+  type LexDispatchRule,
+  type LexerDispatchTable,
+} from './dispatch'
 export { classifyGap, classifyTokenGaps } from './gaps'
 export {
   DEFAULT_LEX_PROFILE,
   PROSE_LEX_PROFILE,
+  NRANGE_LEX_PROFILE,
   registerLexProfile,
   resolveLexProfile,
   getLexProfile,

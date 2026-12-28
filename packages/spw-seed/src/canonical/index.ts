@@ -662,6 +662,17 @@ export {
 } from './particles'
 
 export {
+  ancestryAtOffset,
+  containerTokens,
+  indexTokenBrackets,
+  type ASTAncestry,
+  type BracketSide,
+  type ContainerTokenEdges,
+  type SelectionStep,
+  type TokenBracketIndex,
+} from './ast-affordances'
+
+export {
   CONTAINER_BOUNDARIES,
   asUniformContainer,
   fillTypedHole,

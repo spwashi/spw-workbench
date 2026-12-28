@@ -102,6 +102,23 @@ export { formatSpw } from './experimental/format-spw'
 export { inspectForm, type FormBinding, type FormInspection } from './experimental/form-inspection'
 export { produceNormalizedSourceProducts, SOURCE_NORMALIZE_PRODUCT, type SourceOccurrence } from './source-normalization'
 export {
+  ancestryAtOffset,
+  containerTokens,
+  indexTokenBrackets,
+  type ASTAncestry,
+  type BracketSide,
+  type ContainerTokenEdges,
+  type SelectionStep,
+  type TokenBracketIndex,
+} from './canonical/ast-affordances'
+export {
+  buildLexerDispatch,
+  describeLexerDispatch,
+  type LexDispatchEntry,
+  type LexDispatchRule,
+  type LexerDispatchTable,
+} from './lexer/dispatch'
+export {
   CONTAINER_BOUNDARIES,
   asUniformContainer,
   fillTypedHole,

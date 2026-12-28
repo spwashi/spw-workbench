@@ -7,32 +7,8 @@ import {
   tokenEvent,
   errorEvent,
 } from './state'
-import {
-  type TokenMatcher,
-  matchWhitespace,
-  matchLineComment,
-  matchHashLineProse,
-  matchComparison,
-  matchContainer,
-  matchModifier,
-  matchBoolean,
-  matchAnnotation,
-  matchApposition,
-  matchParticle,
-  createStringMatcher,
-  matchNumber,
-  matchHttpUrl,
-  matchIdentifier,
-  matchDot,
-  matchColon,
-  matchComma,
-  createOperatorMatcher,
-  createConnectorMatcher,
-  matchSpread,
-  matchArrow,
-  matchPhrase,
-} from './matchers'
-import { buildConnectorMap, buildOperatorMap, resolveLexProfile } from './profiles'
+import { buildLexerDispatch } from './dispatch'
+import { resolveLexProfile } from './profiles'
 import { entryLineEnd, figureEnd, readEntryMarker } from './stream-entry'
 import { readCommitRef } from './commit-ref'
 import { stampTokenGapEdges } from './gaps'
@@ -49,39 +25,10 @@ export function* tokenize(
   const tokens: Token[] = []
   const lexProfile = resolveLexProfile(options.profile)
   state.nrangeDelimiters = Boolean(lexProfile.nrangeDelimiters)
-  const operatorMatcher = createOperatorMatcher(buildOperatorMap(lexProfile))
-  const connectorMatcher = createConnectorMatcher(buildConnectorMap(lexProfile))
-  const stringMatcher = createStringMatcher(lexProfile.stringQuotes)
+  const dispatch = buildLexerDispatch(lexProfile)
 
   const trace = (options.eventPolicy ?? 'trace') === 'trace'
   state.trace = trace
-  const matchers: TokenMatcher[] = [
-    matchWhitespace,
-    matchLineComment,
-    // Before operator `#`: narrative titles `# Title - subtitle`
-    matchHashLineProse,
-    matchSpread,
-    connectorMatcher,
-    matchComparison,
-    matchArrow,
-    matchParticle,
-    operatorMatcher,
-    matchContainer,
-    matchModifier,
-    matchBoolean,
-    // Both open with `~#`; the apposition form must claim `~#(` and `~#name(`
-    // before the annotation matcher takes the name and stops.
-    matchApposition,
-    matchAnnotation,
-    stringMatcher,
-    matchNumber,
-    matchPhrase,
-    matchHttpUrl,
-    matchIdentifier,
-    matchDot,
-    matchColon,
-    matchComma,
-  ]
 
   yield {
     type: 'enter',
@@ -110,7 +57,7 @@ export function* tokenize(
       input[end] === '\n' || input[end] === '\r'
   }
 
-  /** One token by the ordinary rules: a commit ref in plan files, then the matchers in order. */
+  /** One token by the ordinary rules: a commit ref in plan files, then first-char dispatch. */
   function* lexOne(): Generator<ParseEvent, void, void> {
     const commitRef = options.planStream ? readCommitRef(state, options.commitRefForms) : null
     if (commitRef) {
@@ -118,19 +65,25 @@ export function* tokenize(
       return
     }
 
-    for (const matcher of matchers) {
-      if (matcher === matchHashLineProse && input[state.offset] === '#' && hashStage()) continue
-      const gen = matcher(state, depth + 1)
-      let result = gen.next()
+    if (isAtEnd(state)) return
+    const lead = input[state.offset]!
+    const candidates = dispatch.byChar.get(lead) ?? (/\s/.test(lead) ? [dispatch.whitespaceRule] : undefined)
 
-      while (!result.done) {
-        yield result.value
-        result = gen.next()
-      }
+    if (candidates) {
+      for (const rule of candidates) {
+        if (rule.guard === 'notHashStage' && hashStage()) continue
+        const gen = rule.matcher(state, depth + 1)
+        let result = gen.next()
 
-      if (result.value !== null) {
-        tokens.push(result.value)
-        return
+        while (!result.done) {
+          yield result.value
+          result = gen.next()
+        }
+
+        if (result.value !== null) {
+          tokens.push(result.value)
+          return
+        }
       }
     }
 

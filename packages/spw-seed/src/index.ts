@@ -1409,6 +1409,23 @@ export { inspectForm, quoteFormONF, type FormBinding, type FormInspection, type 
 export { formatSpw } from './experimental/format-spw'
 export type { SourceOccurrence } from './source-normalization'
 export {
+  ancestryAtOffset,
+  containerTokens,
+  indexTokenBrackets,
+  type ASTAncestry,
+  type BracketSide,
+  type ContainerTokenEdges,
+  type SelectionStep,
+  type TokenBracketIndex,
+} from './canonical/ast-affordances'
+export {
+  buildLexerDispatch,
+  describeLexerDispatch,
+  type LexDispatchEntry,
+  type LexDispatchRule,
+  type LexerDispatchTable,
+} from './lexer/dispatch'
+export {
   CONTAINER_BOUNDARIES,
   asUniformContainer,
   fillTypedHole,
