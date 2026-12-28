@@ -173,8 +173,13 @@ describe('document links for a handle in prose', () => {
     expect(await linksOn(11)).toEqual([])
   })
 
-  it('leaves a handle in code position as it was: no link', async () => {
-    expect(await linksOn(13)).toEqual([])
+  it('links declared handles in code position via bare-alias navigation (while proseHandles stays string-scoped)', async () => {
+    const proseOnly = proseHandles(DOC, selectPathRefs(DOC), () => lex(DOC, { eventPolicy: 'none' }).tokens)
+    expect(proseOnly.filter((h) => h.range.start.line === 13)).toEqual([])
+    expect((await linksOn(13)).map((link) => link.target)).toEqual([
+      uriFromPath(planPath),
+      uriFromPath(queryPath),
+    ])
   })
 })
 
@@ -184,9 +189,9 @@ describe('definition for a handle in prose', () => {
     expect(result?.[0].uri).toBe(uriFromPath(queryPath))
   })
 
-  it('finds nothing for an undeclared handle or a handle in code position', async () => {
+  it('finds nothing for an undeclared handle, and resolves declared handles in code position', async () => {
     expect(await definition(at(9, col(9, '@foo') + 1), makeDeps())).toBeNull()
-    expect(await definition(at(13, col(13, '@plan') + 1), makeDeps())).toBeNull()
+    expect((await definition(at(13, col(13, '@plan') + 1), makeDeps()))?.[0].uri).toBe(uriFromPath(planPath))
   })
 })
 

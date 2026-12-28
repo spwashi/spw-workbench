@@ -6,7 +6,7 @@
  */
 
 import path from 'node:path'
-import { offsetToPosition } from '@spwashi/spw-seed'
+import { extractFileFacts, offsetToPosition, type FileAliasFact, type FileFactsIR } from '@spwashi/spw-seed'
 import { selectPathRefs, findPathRefAtPosition, type SpwSelectorHit } from '../spw-selector'
 import { anchorLineReader, type AnchorLineReader } from '../anchor-lines'
 import type {
@@ -116,6 +116,80 @@ async function landingOf(
     return { targetPath, anchored: fragment ? await fragmentRange(anchorLine, targetPath, fragment) : null }
 }
 
+interface BareAliasReference {
+    alias: FileAliasFact
+    range: LspRange
+    syntheticHit: SpwSelectorHit
+}
+
+function fileFactsFor(source: string, doc: { fileFacts?: FileFactsIR | null; parseResult?: unknown } | null | undefined): FileFactsIR {
+    if (doc?.fileFacts) return doc.fileFacts
+    return extractFileFacts(source, { parseResult: (doc?.parseResult as any) ?? undefined })
+}
+
+/**
+ * File-scoped bare `@alias` references in Spw code (e.g. `@site` where the
+ * file declared `@site: ~"../site.spw#sec"`). Excludes declaration keys,
+ * `@root/path`, and `@root#anchor` (already handled by `selectPathRefs`).
+ */
+function bareAliasReferences(
+    source: string,
+    doc: { fileFacts?: FileFactsIR | null; parseResult?: unknown } | null | undefined,
+): BareAliasReference[] {
+    if (!source.includes('@')) return []
+    const facts = fileFactsFor(source, doc)
+    if (facts.aliases.length === 0) return []
+
+    const aliasByName = new Map<string, FileAliasFact>()
+    for (const alias of facts.aliases) {
+        if (!aliasByName.has(alias.name)) aliasByName.set(alias.name, alias)
+    }
+
+    const out: BareAliasReference[] = []
+    for (const ref of facts.references) {
+        if (ref.isDeclaration || ref.raw.includes('/') || ref.raw.includes('#')) continue
+        const alias = aliasByName.get(ref.raw)
+        if (!alias) continue
+        const range: LspRange = {
+            start: { line: ref.span.start.line - 1, character: ref.span.start.column - 1 },
+            end: { line: ref.span.end.line - 1, character: ref.span.end.column - 1 },
+        }
+        out.push({
+            alias,
+            range,
+            syntheticHit: {
+                kind: 'pathRef',
+                raw: `~"${alias.rawTarget}"`,
+                target: alias.rawTarget,
+                span: {
+                    startOffset: ref.span.start.offset,
+                    endOffset: ref.span.end.offset,
+                    startLine: range.start.line,
+                    startCharacter: range.start.character,
+                    endLine: range.end.line,
+                    endCharacter: range.end.character,
+                },
+            },
+        })
+    }
+    return out
+}
+
+function bareAliasAt(
+    source: string,
+    position: LspPosition,
+    doc: { fileFacts?: FileFactsIR | null; parseResult?: unknown } | null | undefined,
+): BareAliasReference | null {
+    for (const ref of bareAliasReferences(source, doc)) {
+        const { start, end } = ref.range
+        if (position.line < start.line || position.line > end.line) continue
+        if (position.line === start.line && position.character < start.character) continue
+        if (position.line === end.line && position.character >= end.character) continue
+        return ref
+    }
+    return null
+}
+
 // ── Definition ──────────────────────────────────────────────────
 
 export async function definition(params: DefinitionParams, deps: HandlerDeps): Promise<LspLocation[] | null> {
@@ -134,11 +208,22 @@ export async function definition(params: DefinitionParams, deps: HandlerDeps): P
     // which goes where its declaration's citation goes.
     const hit = findPathRefAtPosition(hits, position.line, position.character)
         ?? proseHandleAt(source, position, () => hits, () => sourceTokens(source, uri, deps))?.declaration.hit
-    if (!hit) return null
+    if (hit) {
+        const landing = await landingOf(hit, source, docPath, deps, anchorLineReader(deps))
+        if (!landing) return null
+        return [{ uri: deps.uriFromPath(landing.targetPath), range: landing.anchored ?? FILE_START }]
+    }
 
-    const landing = await landingOf(hit, source, docPath, deps, anchorLineReader(deps))
-    if (!landing) return null
-    return [{ uri: deps.uriFromPath(landing.targetPath), range: landing.anchored ?? FILE_START }]
+    // Bare `@alias` in Spw code: land on its declared target (and `#fragment`),
+    // falling back to the local `@alias: ~"..."` declaration line if unresolved.
+    const bareAlias = bareAliasAt(source, position, doc)
+    if (!bareAlias) return null
+    const landing = await landingOf(bareAlias.syntheticHit, source, docPath, deps, anchorLineReader(deps))
+    if (landing) {
+        return [{ uri: deps.uriFromPath(landing.targetPath), range: landing.anchored ?? FILE_START }]
+    }
+    const declLine = Math.max(0, bareAlias.alias.line - 1)
+    return [{ uri, range: { start: { line: declLine, character: 0 }, end: { line: declLine, character: 0 } } }]
 }
 
 // ── Document Links ──────────────────────────────────────────────
@@ -202,6 +287,23 @@ export async function documentLinks(
             range: handle.range,
             target,
             tooltip: `@${handle.name}, declared on line ${handle.declaration.line + 1}`,
+        })
+    }
+
+    // Bare `@alias` references in Spw code link where their declaration links.
+    const linkedSpans = new Set(
+        links.map((l) => `${l.range.start.line}:${l.range.start.character}:${l.range.end.line}:${l.range.end.character}`),
+    )
+    for (const bare of bareAliasReferences(source, doc)) {
+        const key = `${bare.range.start.line}:${bare.range.start.character}:${bare.range.end.line}:${bare.range.end.character}`
+        if (linkedSpans.has(key)) continue
+        const target = await linkTargetOf(bare.syntheticHit)
+        if (!target) continue
+        linkedSpans.add(key)
+        links.push({
+            range: bare.range,
+            target,
+            tooltip: `@${bare.alias.name}, declared on line ${bare.alias.line}`,
         })
     }
 

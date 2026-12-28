@@ -22,8 +22,8 @@
  */
 
 import { promises as fs } from 'node:fs'
-import { deixisTable, parse, type ASTNode } from '@spwashi/spw-seed'
-import type { AnnotationEntry } from './server-index'
+import { deixisTable, extractFileFacts, parse, type ASTNode, type ParseOutput } from '@spwashi/spw-seed'
+import type { AnnotationEntry, FrameEntry } from './server-index'
 import type { HandlerDeps } from './types'
 
 /** Anchor name → 0-indexed line of its `#>` particle. */
@@ -39,15 +39,20 @@ export interface AnchorLineOptions {
 
 /** What the index can settle about one file's anchors without a parse. */
 interface IndexedAnchors {
-    /** Names the index saw exactly once: their line is certain. */
+    /** `#>` deixis names the index saw exactly once: their line is certain. */
     lines: AnchorLines
-    /** Names it saw more than once: a mention may stand before the anchor. */
+    /** Indexed `^"name"` frames (0-indexed line), used when no `#>` anchor claims the name. */
+    frames: AnchorLines
+    /** Names the index saw more than once as `#>` tokens: a mention may stand before the anchor. */
     repeated: ReadonlySet<string>
 }
 
 const NO_ANCHORS: AnchorLines = new Map()
 
-function anchorsFromIndex(entries: readonly AnnotationEntry[]): IndexedAnchors {
+function anchorsFromIndex(
+    entries: readonly AnnotationEntry[],
+    frameEntries: readonly FrameEntry[] = [],
+): IndexedAnchors {
     const lines = new Map<string, number>()
     const repeated = new Set<string>()
     for (const entry of entries) {
@@ -56,15 +61,34 @@ function anchorsFromIndex(entries: readonly AnnotationEntry[]): IndexedAnchors {
         else lines.set(entry.name, entry.line)
     }
     for (const name of repeated) lines.delete(name)
-    return { lines, repeated }
+
+    const frames = new Map<string, number>()
+    for (const frame of frameEntries) {
+        if (frame.name && !frames.has(frame.name)) {
+            frames.set(frame.name, frame.line)
+        }
+    }
+    return { lines, frames, repeated }
 }
 
-/** Anchor lines from a parsed surface — the deixis table `resolveFragment` consults. */
-function linesFromAst(ast: ASTNode): AnchorLines {
+/**
+ * Anchor lines from a parsed surface: `#>` deixis bindings take priority (matching
+ * `resolveFragment`), then `^"frame"` and `key:`/`key =` binding anchors from `FileFactsIR`.
+ */
+function linesFromAst(ast: ASTNode, source?: string, parseResult?: ParseOutput | null): AnchorLines {
     const lines = new Map<string, number>()
     for (const [name, binding] of deixisTable(ast)) {
         // Spans are 1-indexed at the seed; LSP positions are 0-indexed.
         lines.set(name, Math.max(0, binding.particle.span.start.line - 1))
+    }
+    if (source !== undefined) {
+        const facts = extractFileFacts(source, { parseResult: parseResult ?? { ast } as ParseOutput })
+        for (const anchor of facts.anchors) {
+            if (anchor.kind === 'anchor') continue
+            if (!lines.has(anchor.name)) {
+                lines.set(anchor.name, Math.max(0, anchor.line - 1))
+            }
+        }
     }
     return lines
 }
@@ -110,8 +134,8 @@ async function parsedAnchorLines(targetPath: string): Promise<AnchorLines> {
     const text = await fs.readFile(targetPath, 'utf8').catch(() => null)
     if (text === null) return NO_ANCHORS
 
-    const ast = parse(text, { eventPolicy: 'none', path: targetPath }).ast
-    const lines = ast ? linesFromAst(ast) : NO_ANCHORS
+    const parsed = parse(text, { eventPolicy: 'none', path: targetPath })
+    const lines = parsed.ast ? linesFromAst(parsed.ast, text, parsed) : NO_ANCHORS
     remember(targetPath, { mtimeMs: stat.mtimeMs, size: stat.size, lines })
     return lines
 }
@@ -144,12 +168,13 @@ function openBuffer(targetPath: string, deps: HandlerDeps) {
 /** The index's view of a target, or null when it has none to offer. */
 function indexedAnchors(targetPath: string, deps: HandlerDeps): IndexedAnchors | null {
     const open = openBuffer(targetPath, deps)
-    if (open) return anchorsFromIndex(open.annotations)
+    if (open) return anchorsFromIndex(open.annotations, open.frames ?? [])
 
-    // A file the scan reached but that declares no annotations at all looks
+    // A file the scan reached but that declares no annotations or frames looks
     // the same as one it never reached; both are read by the seed instead.
     const indexed = deps.serverIndex.annotationsForFile(targetPath)
-    return indexed.length > 0 ? anchorsFromIndex(indexed) : null
+    const frames = deps.serverIndex.framesForFile?.(targetPath) ?? []
+    return indexed.length > 0 || frames.length > 0 ? anchorsFromIndex(indexed, frames) : null
 }
 
 /**
@@ -160,7 +185,7 @@ async function seedAnchorLines(targetPath: string, deps: HandlerDeps, mayParse: 
     const open = openBuffer(targetPath, deps)
     if (open) {
         const ast = open.parseResult?.ast
-        return ast ? linesFromAst(ast) : NO_ANCHORS
+        return ast ? linesFromAst(ast, open.text, open.parseResult) : NO_ANCHORS
     }
     return mayParse ? parsedAnchorLines(targetPath) : NO_ANCHORS
 }
@@ -180,7 +205,9 @@ export function anchorLineReader(deps: HandlerDeps, options: AnchorLineOptions =
             view = indexedAnchors(targetPath, deps)
             views.set(targetPath, view)
         }
-        if (view && !view.repeated.has(fragment)) return view.lines.get(fragment) ?? null
+        if (view && !view.repeated.has(fragment)) {
+            return view.lines.get(fragment) ?? view.frames.get(fragment) ?? null
+        }
 
         let table = seeded.get(targetPath)
         if (!table) {

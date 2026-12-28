@@ -88,6 +88,42 @@ describe('definition', () => {
     expect(result).toBeNull()
   })
 
+  it('resolves file-scoped bare @alias references in Spw code to their declared target and links them', async () => {
+    const source = [
+      '@guide: ~"./guide.spw"',
+      '^"body"{',
+      '  see: @guide',
+      '}',
+    ].join('\n')
+    const deps = makeDeps({
+      text: source,
+      resolveReferencePath: async (hit) => (hit.target === './guide.spw' ? '/workspace/guide.spw' : null),
+    })
+
+    // Cursor on bare `@guide` on line 2 (`  see: @guide`)
+    const result = await definition(params(2, 9), deps)
+    expect(result).toEqual([
+      {
+        uri: 'file:///workspace/guide.spw',
+        range: { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } },
+      },
+    ])
+
+    // Also clickable via documentLinks
+    const links = await documentLinks({ textDocument: { uri: 'file:///test.spw' } }, deps)
+    expect(links.some(l => l.range.start.line === 2 && l.range.start.character === 7 && l.target === 'file:///workspace/guide.spw')).toBe(true)
+
+    // If the alias target does not resolve on disk, definition falls back to the local declaration line.
+    const fallbackDeps = makeDeps({ text: source, resolveReferencePath: async () => null })
+    const fallback = await definition(params(2, 9), fallbackDeps)
+    expect(fallback).toEqual([
+      {
+        uri: 'file:///test.spw',
+        range: { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } },
+      },
+    ])
+  })
+
   it('returns null when no path ref at position', async () => {
     const result = await definition(params(0, 0), makeDeps({ text: '// just a comment' }))
     expect(result).toBeNull()

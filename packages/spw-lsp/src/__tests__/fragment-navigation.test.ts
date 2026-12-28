@@ -117,6 +117,32 @@ describe('definition — fragments land on their anchor', () => {
     expect(result![0]!.uri).toBe(`file://${targetPath}`)
     expect(result![0]!.range.start.line).toBe(0)
   })
+
+  it('lands on frame (^"name") and binding (name:) fragments when no #> deixis anchor claims the name', async () => {
+    const richPath = path.join(dir, 'index-sections.spw')
+    await fs.writeFile(
+      richPath,
+      [
+        '# Index surface',                 // 0
+        '^"summary"{',                     // 1
+        '  operator_driven_reflection: .{', // 2
+        '    ok',                          // 3
+        '  }',                             // 4
+        '}',                               // 5
+      ].join('\n'),
+      'utf8',
+    )
+    const deps = makeDeps(`=ref{ ~"${richPath}#summary" }`)
+    deps.resolveReferencePath = async (hit: SpwSelectorHit) => `${richPath}${splitAnchor(hit.target).hash}`
+
+    const frameJump = await definition(AT_REF, deps)
+    expect(frameJump![0]!.range.start.line).toBe(1)
+
+    const bindingDeps = makeDeps(`=ref{ ~"${richPath}#operator_driven_reflection" }`)
+    bindingDeps.resolveReferencePath = async (hit: SpwSelectorHit) => `${richPath}${splitAnchor(hit.target).hash}`
+    const bindingJump = await definition(AT_REF, bindingDeps)
+    expect(bindingJump![0]!.range.start.line).toBe(2)
+  })
 })
 
 describe('documentLinks — anchored targets carry their line', () => {

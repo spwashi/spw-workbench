@@ -9,6 +9,7 @@ import { existsSync, promises as fs } from 'node:fs'
 import type { Dirent } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { extractFileFacts, type FileAliasFact } from '@spwashi/spw-seed'
 import { deriveMountRoots, discoverSpwMountResolution } from '@spwashi/spw-runtime/node'
 import type { SpwSelectorHit } from './spw-selector'
 import type { ServerIndex } from './server-index'
@@ -148,22 +149,27 @@ export function defaultRoots(fileDir: string, workspaceRoot: string, serverIndex
     return hardcoded
 }
 
-export function parseRoots(source: string, fileDir: string, workspaceRoot?: string): RootMap {
+export function parseRoots(
+    source: string,
+    fileDir: string,
+    workspaceRoot?: string,
+    aliasesOverride?: readonly FileAliasFact[],
+): RootMap {
     const roots: RootMap = {}
-    const re = /@([A-Za-z0-9_-]+):\s*~"([^"]+)"/g
-    let m: RegExpExecArray | null
-    while ((m = re.exec(source))) {
-        const rel = m[2]
+    const aliases = aliasesOverride ?? extractFileFacts(source).aliases
+    for (const alias of aliases) {
+        const rel = alias.targetPath
+        if (!rel || alias.kind === 'external' || alias.kind === 'malformed') continue
         const fromFile = path.resolve(fileDir, rel)
         // When the file-relative resolution doesn't exist, try workspace root
         if (workspaceRoot && workspaceRoot !== fileDir && !existsSync(fromFile)) {
             const fromRoot = path.resolve(workspaceRoot, rel)
             if (existsSync(fromRoot)) {
-                roots[m[1]] = fromRoot
+                roots[alias.name] = fromRoot
                 continue
             }
         }
-        roots[m[1]] = fromFile
+        roots[alias.name] = fromFile
     }
     return roots
 }
