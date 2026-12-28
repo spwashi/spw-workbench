@@ -137,9 +137,41 @@ export function roleTokens(text: string, filePath?: string | null, idForms?: rea
         tokens.push({ line, char, length, type: tokenType, modifiers: tokenModifiers })
     }
 
+    let openQuote: '"' | '`' | null = null
+    let inBlockComment = false
+
     for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
         const lineText = lines[lineIndex]
         let col = 0
+
+        // Continue an open multiline string/backtick from a previous line.
+        if (openQuote !== null) {
+            let end = -1
+            for (let i = 0; i < lineText.length; i++) {
+                if (lineText[i] === '\\') { i++; continue }
+                if (lineText[i] === openQuote) { end = i + 1; break }
+            }
+            if (end === -1) {
+                push(lineIndex, 0, lineText.length, TT.string, 0)
+                continue
+            }
+            push(lineIndex, 0, end, TT.string, 0)
+            col = end
+            openQuote = null
+        }
+
+        // Continue an open multiline /* ... */ comment from a previous line.
+        if (inBlockComment) {
+            const closeIdx = lineText.indexOf('*/', col)
+            if (closeIdx === -1) {
+                push(lineIndex, col, lineText.length - col, TT.comment, 0)
+                continue
+            }
+            const end = closeIdx + 2
+            push(lineIndex, col, end - col, TT.comment, 0)
+            col = end
+            inBlockComment = false
+        }
 
         while (col < lineText.length) {
             const ch = lineText[col]
@@ -148,8 +180,22 @@ export function roleTokens(text: string, filePath?: string | null, idForms?: rea
             // Whitespace
             if (/\s/.test(ch)) { col++; continue }
 
-            // // line comment — consumes rest of line
-            if (rest.startsWith('//')) {
+            // /* ... */ block comment (single or multiline)
+            if (rest.startsWith('/*')) {
+                const closeIdx = rest.indexOf('*/', 2)
+                if (closeIdx === -1) {
+                    push(lineIndex, col, lineText.length - col, TT.comment, 0)
+                    inBlockComment = true
+                    break
+                }
+                const len = closeIdx + 2
+                push(lineIndex, col, len, TT.comment, 0)
+                col += len
+                continue
+            }
+
+            // // line comment — consumes rest of line (never treats https:// URLs as comments)
+            if (rest.startsWith('//') && lineText[col - 1] !== ':') {
                 push(lineIndex, col, lineText.length - col, TT.comment, 0)
                 break
             }
@@ -218,7 +264,7 @@ export function roleTokens(text: string, filePath?: string | null, idForms?: rea
             }
 
             // ##>anchor — prompt root anchor (keyword + declaration)
-            const promptAnchorMatch = rest.match(/^##>[a-zA-Z_][a-zA-Z0-9_]*/)
+            const promptAnchorMatch = rest.match(/^##>[a-zA-Z_][a-zA-Z0-9_-]*/)
             if (promptAnchorMatch) {
                 push(lineIndex, col, promptAnchorMatch[0].length, TT.keyword, TM.declaration)
                 col += promptAnchorMatch[0].length
@@ -326,11 +372,23 @@ export function roleTokens(text: string, filePath?: string | null, idForms?: rea
                 continue
             }
 
-            // numbers, times, fractions
-            const numMatch = rest.match(/^\d+(?::\d+|\/\d+|\.\d+)?/)
+            // numbers, times, fractions, numeric percentages (0.1%, 100%)
+            const numMatch = rest.match(/^\d+(?::\d+|\/\d+|\.\d+)?%?/)
             if (numMatch) {
                 push(lineIndex, col, numMatch[0].length, TT.number, 0)
                 col += numMatch[0].length
+                continue
+            }
+
+            // Connectors: <->, ~>, ->, =>
+            if (rest.startsWith('<->')) {
+                push(lineIndex, col, 3, TT.operator, TM.definition)
+                col += 3
+                continue
+            }
+            if (rest.startsWith('~>') || rest.startsWith('->') || rest.startsWith('=>')) {
+                push(lineIndex, col, 2, TT.operator, TM.definition)
+                col += 2
                 continue
             }
 
@@ -431,9 +489,9 @@ export function roleTokens(text: string, filePath?: string | null, idForms?: rea
                 continue
             }
 
-            // @root bare name (not @root/path — handled above)
+            // @root bare name (not @root/path — handled above; supports hyphens like @root/path)
             if (ch === '@') {
-                const refMatch = rest.match(/^@[a-zA-Z_][a-zA-Z0-9_]*/)
+                const refMatch = rest.match(/^@[a-zA-Z_][a-zA-Z0-9_-]*/)
                 if (refMatch) {
                     push(lineIndex, col, refMatch[0].length, TT.variable, 0)
                     col += refMatch[0].length
@@ -458,7 +516,7 @@ export function roleTokens(text: string, filePath?: string | null, idForms?: rea
                 continue
             }
 
-            // double-quoted strings
+            // double-quoted strings (single or multiline)
             if (ch === '"') {
                 const strMatch = rest.match(/^"([^"\\]|\\.)*"/)
                 if (strMatch) {
@@ -466,6 +524,9 @@ export function roleTokens(text: string, filePath?: string | null, idForms?: rea
                     col += strMatch[0].length
                     continue
                 }
+                push(lineIndex, col, lineText.length - col, TT.string, 0)
+                openQuote = '"'
+                break
             }
 
             // single-quoted strings
@@ -478,7 +539,7 @@ export function roleTokens(text: string, filePath?: string | null, idForms?: rea
                 }
             }
 
-            // backtick strings
+            // backtick strings (single or multiline)
             if (ch === '`') {
                 const strMatch = rest.match(/^`([^`\\]|\\.)*`/)
                 if (strMatch) {
@@ -486,6 +547,9 @@ export function roleTokens(text: string, filePath?: string | null, idForms?: rea
                     col += strMatch[0].length
                     continue
                 }
+                push(lineIndex, col, lineText.length - col, TT.string, 0)
+                openQuote = '`'
+                break
             }
 
             col++

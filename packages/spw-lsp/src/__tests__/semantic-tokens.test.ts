@@ -117,6 +117,34 @@ describe('comments', () => {
     expect(tokens[0].type).toBe(TT.keyword) // ^
     expect(tokens[1].type).toBe(TT.comment)
   })
+
+  it('does not treat // inside URLs as line comments and paints multiline strings and connectors cleanly', () => {
+    const urlTokens = tokenize('link = https://spw.quest')
+    expect(urlTokens.some(t => t.type === TT.comment)).toBe(false)
+
+    const multi = tokenize('note: "first line\n  !not_an_op ?not_a_probe\n  done" !real')
+    expect(multi.filter(t => t.line === 1)).toEqual([
+      { line: 1, char: 0, length: 25, type: TT.string, modifiers: 0 },
+    ])
+    expect(multi.at(-1)).toMatchObject({ line: 2, type: TT.function, modifiers: TM.modification })
+
+    const connectors = tokenize('a ~> b -> c <-> d => e')
+    expect(connectors.map(t => [t.char, t.length, t.type, t.modifiers])).toEqual([
+      [2, 2, TT.operator, TM.definition],
+      [7, 2, TT.operator, TM.definition],
+      [12, 3, TT.operator, TM.definition],
+      [18, 2, TT.operator, TM.definition],
+    ])
+
+    const pct = tokenize('%errors[0.1%]')
+    expect(pct.find(t => t.type === TT.number)).toMatchObject({ char: 8, length: 4, type: TT.number })
+
+    const hyphenAlias = tokenize('@my-alias ##>my-root')
+    expect(hyphenAlias).toEqual([
+      { line: 0, char: 0, length: 9, type: TT.variable, modifiers: 0 },
+      { line: 0, char: 10, length: 10, type: TT.keyword, modifiers: TM.declaration },
+    ])
+  })
 })
 
 // ── Operators ──────────────────────────────────────────────────

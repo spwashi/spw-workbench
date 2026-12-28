@@ -248,4 +248,24 @@ describe('folding ranges', () => {
     expect(commentRanges.length).toBe(1)
     expect(commentRanges[0]).toEqual({ startLine: 0, endLine: 2, kind: 'comment' })
   })
+
+  it('ignores braces inside strings, backticks, comments, and URLs while folding multiline frames', () => {
+    const text = [
+      '^["scene"]{',                      // 0
+      '  note: "don\'t { break"',        // 1
+      '  code: `inline { brace`',        // 2
+      '  # comment with { brace',        // 3
+      '  items: #[',                     // 4
+      '    `one`,',                      // 5
+      '    `two`,',                      // 6
+      '  ][reg=set]',                    // 7
+      '}',                               // 8
+    ].join('\n')
+    const deps = makeDeps({ text })
+    const ranges = foldingRanges({ textDocument: { uri: 'file:///test.spw' } }, deps)
+    expect(ranges).toEqual([
+      { startLine: 0, endLine: 8 },
+      { startLine: 4, endLine: 7 },
+    ])
+  })
 })

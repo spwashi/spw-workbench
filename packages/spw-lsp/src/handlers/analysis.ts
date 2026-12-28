@@ -11,9 +11,12 @@ import {
     analyzeParticleField,
     closesOwed,
     holesByPlace,
+    indexTokenBrackets,
+    lex,
     parse,
     getSyntaxCatalogEntry,
     scanExperimentalRefs,
+    type Token,
 } from '@spwashi/spw-seed'
 import type {
     LspDiagnostic, LspFoldingRange, DocumentParams,
@@ -363,36 +366,62 @@ export function foldingRanges(params: DocumentParams, deps: HandlerDeps): LspFol
     const doc = deps.serverIndex.getDocument(uri)
     if (!doc) return []
 
-    const lines = doc.text.split('\n')
-    const ranges: LspFoldingRange[] = []
+    const tokens: readonly Token[] =
+        doc.parseResult && !doc.parseResult.dialectPreprocessed
+            ? doc.parseResult.tokens
+            : lex(doc.text, { eventPolicy: 'none' }).tokens
 
-    // Brace-depth folding for { ... } blocks
-    const stack: Array<{ startLine: number }> = []
-    for (let i = 0; i < lines.length; i += 1) {
-        const line = lines[i]
-        let inString = false
-        for (let j = 0; j < line.length; j += 1) {
-            const ch = line[j]
-            if (ch === '"' || ch === "'") { inString = !inString; continue }
-            if (inString) continue
-            if (line[j - 1] === '/' && ch === '/') break
-            if (ch === '{') {
-                stack.push({ startLine: i })
-            } else if (ch === '}') {
-                const top = stack.pop()
-                if (top && i > top.startLine) {
-                    ranges.push({ startLine: top.startLine, endLine: i })
-                }
+    const ranges: LspFoldingRange[] = []
+    const seen = new Set<string>()
+    const addRange = (startLine: number, endLine: number, kind?: 'comment' | 'region') => {
+        if (endLine <= startLine) return
+        const key = `${startLine}:${endLine}:${kind ?? ''}`
+        if (seen.has(key)) return
+        seen.add(key)
+        ranges.push(kind ? { startLine, endLine, kind } : { startLine, endLine })
+    }
+
+    // Lexer-backed matched bracket folding ({}, [], (), <>): ignores braces inside
+    // strings, backticks, comments, and URLs.
+    const brackets = indexTokenBrackets(tokens)
+    for (const [openIdx, closeIdx] of brackets.pairs) {
+        const open = tokens[openIdx]
+        const close = tokens[closeIdx]
+        if (!open || !close) continue
+        const startLine = open.span.start.line - 1
+        const endLine = close.span.start.line - 1
+        addRange(startLine, endLine)
+    }
+
+    // Comment folding: multiline /* ... */ blocks plus consecutive single-line
+    // comment runs (# ... or // ...).
+    const codeLines = new Set<number>()
+    const singleLineCommentLines: Array<{ line: number; style: '#' | '//' }> = []
+    for (const token of tokens) {
+        if (token.type === 'WHITESPACE' || token.type === 'EOF') continue
+        if (token.type === 'COMMENT') {
+            const startLine = token.span.start.line - 1
+            const endLine = token.span.end.line - 1
+            if (endLine > startLine) {
+                addRange(startLine, endLine, 'comment')
+            } else {
+                const style = token.value.startsWith('//') ? '//' : '#'
+                singleLineCommentLines.push({ line: startLine, style })
+            }
+        } else {
+            for (let l = token.span.start.line - 1; l <= token.span.end.line - 1; l += 1) {
+                codeLines.add(l)
             }
         }
     }
 
-    // Block comment folding /* ... */
+    const lines = doc.text.split('\n')
+    // Also detect /* ... */ block comments if the lexer surfaced them as non-COMMENT tokens.
     for (let i = 0; i < lines.length; i += 1) {
-        if (lines[i].trimStart().startsWith('/*')) {
+        if (lines[i]!.trimStart().startsWith('/*')) {
             for (let j = i + 1; j < lines.length; j += 1) {
-                if (lines[j].includes('*/')) {
-                    if (j > i) ranges.push({ startLine: i, endLine: j, kind: 'comment' })
+                if (lines[j]!.includes('*/')) {
+                    addRange(i, j, 'comment')
                     i = j
                     break
                 }
@@ -400,22 +429,21 @@ export function foldingRanges(params: DocumentParams, deps: HandlerDeps): LspFol
         }
     }
 
-    // Consecutive hash-comment blocks (# ...)
-    {
-        let blockStart = -1
-        for (let i = 0; i <= lines.length; i += 1) {
-            const isHash = i < lines.length && /^\s*#(\s|$)/.test(lines[i])
-            if (isHash && blockStart < 0) {
-                blockStart = i
-            } else if (!isHash && blockStart >= 0) {
-                const blockEnd = i - 1
-                if (blockEnd > blockStart) {
-                    ranges.push({ startLine: blockStart, endLine: blockEnd, kind: 'comment' })
-                }
-                blockStart = -1
-            }
+    let runStart = -1
+    let runEnd = -1
+    let runStyle: '#' | '//' | null = null
+    for (const entry of singleLineCommentLines) {
+        if (codeLines.has(entry.line)) continue
+        if (runStart >= 0 && entry.style === runStyle && entry.line === runEnd + 1) {
+            runEnd = entry.line
+        } else {
+            if (runStart >= 0 && runEnd > runStart) addRange(runStart, runEnd, 'comment')
+            runStart = entry.line
+            runEnd = entry.line
+            runStyle = entry.style
         }
     }
+    if (runStart >= 0 && runEnd > runStart) addRange(runStart, runEnd, 'comment')
 
-    return ranges
+    return ranges.sort((a, b) => a.startLine - b.startLine || a.endLine - b.endLine)
 }
