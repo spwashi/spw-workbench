@@ -107,7 +107,9 @@ export function buildLexerDispatch(profile?: LexProfile | string): LexerDispatch
     { name: 'hashLineProse', matcher: matchHashLineProse, starts: new Set(['#']), guard: 'notHashStage' },
     { name: 'spread', matcher: matchSpread, starts: new Set(['.']) },
     { name: 'connector', matcher: createConnectorMatcher(connectorMap), starts: leadingChars(Object.keys(connectorMap)) },
-    { name: 'comparison', matcher: matchComparison, starts: COMPARISON_STARTS },
+    ...(resolved.comparisonDigraphs
+      ? [{ name: 'comparison', matcher: matchComparison, starts: COMPARISON_STARTS }]
+      : []),
     { name: 'arrow', matcher: matchArrow, starts: new Set(['=']) },
     { name: 'particle', matcher: matchParticle, starts: new Set(['#']) },
     { name: 'operator', matcher: createOperatorMatcher(operatorMap), starts: leadingChars(Object.keys(operatorMap)) },

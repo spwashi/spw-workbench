@@ -110,9 +110,9 @@ export function scan(source: string, options: LiteScanOptions = {}): LiteToken[]
       continue
     }
 
-    // A line-start `>>[` with no `<<` open is a stream entry, in every dialect:
-    // the marker, then the rest of the line as prose (docs/theory/spw/line-items.spw).
-    if (ch === '>' && source.startsWith('>>[', i) && streams === 0 && atLineStart(source, i)) {
+    // A line-start `>>[` (or undated `>>word` / `>> text`) with no `<<` open is a
+    // stream entry in every dialect: the marker, then the rest of the line as prose.
+    if (ch === '>' && source.startsWith('>>', i) && streams === 0 && atLineStart(source, i) && isStreamEntryPayload(source, i + 2)) {
       i += 2
       push('close', start, i, 'stream')
       const text = i
@@ -343,6 +343,21 @@ function atLineStart(source: string, i: number): boolean {
   let j = i
   while (j > 0 && (source[j - 1] === ' ' || source[j - 1] === '\t')) j--
   return j === 0 || source[j - 1] === '\n'
+}
+
+/** True when a line-start `>>` carries dated (`[`) or undated entry payload. */
+function isStreamEntryPayload(source: string, afterMarker: number): boolean {
+  const ch = source[afterMarker]
+  if (ch === '[') return true
+  if (ch === undefined || ch === '\n' || ch === '\r') return false
+  if (IDENT_START.test(ch)) return true
+  if (ch === ' ' || ch === '\t') {
+    let j = afterMarker
+    while (j < source.length && (source[j] === ' ' || source[j] === '\t')) j++
+    const next = source[j]
+    return next !== undefined && next !== '\n' && next !== '\r'
+  }
+  return false
 }
 
 /**

@@ -2,25 +2,52 @@ import type { Token } from '../types'
 import { advance, getPosition, type LexerState } from './state'
 
 /**
- * Stream entries: a line-start `>>[stamp] type — text`, read the same in every
- * dialect (docs/theory/spw/line-items.spw).
+ * Stream entries: a line-start `>>[stamp] type — text` (or an undated
+ * `>>type — text` / `>> text` draft), read the same in every dialect
+ * (docs/theory/spw/line-items.spw).
  *
  * An entry owns the rest of its physical line, including punctuation, quotes,
  * comment-like text, and incomplete timestamp headers. Its body is prose-first:
  * prose is the ground, and a figure — an expression a sigil begins — is lexed
  * as ordinary tokens inside it. An open << stream always takes precedence:
  * there the >> is its closer.
+ *
+ * Undated line-start entries (`>>measure — text`, `>> note`) carry
+ * `kind: '>>-undated'` so one missing `[date]` stamp never collapses the
+ * enclosing surface into prose, and linters can report the exact line.
  */
+
+/** True when a line-start `>>` carries entry payload rather than closing a bare bound. */
+function isUndatedEntryStart(input: string, afterMarker: number): boolean {
+  const ch = input[afterMarker]
+  if (ch === undefined || ch === '\n' || ch === '\r') return false
+  if (/[A-Za-z_]/.test(ch)) return true
+  if (ch === ' ' || ch === '\t') {
+    let i = afterMarker
+    while (i < input.length && (input[i] === ' ' || input[i] === '\t')) i++
+    const next = input[i]
+    return next !== undefined && next !== '\n' && next !== '\r'
+  }
+  return false
+}
 
 /** The `>>` that opens an entry, or null when the line holds something else. */
 export function readEntryMarker(state: LexerState, streamDepth: number): Token<'STREAM_CLOSE'> | null {
-  if (streamDepth > 0 || !state.input.startsWith('>>[', state.offset)) return null
+  if (streamDepth > 0 || !state.input.startsWith('>>', state.offset)) return null
+  const after = state.offset + 2
+  const dated = state.input[after] === '['
+  if (!dated && !isUndatedEntryStart(state.input, after)) return null
   const lineStart = state.input.lastIndexOf('\n', state.offset - 1) + 1
   if (!/^[\t ]*$/.test(state.input.slice(lineStart, state.offset))) return null
 
   const start = getPosition(state)
   advance(state, 2)
-  return { type: 'STREAM_CLOSE', kind: '>>', value: '>>', span: { start, end: getPosition(state) } }
+  return {
+    type: 'STREAM_CLOSE',
+    kind: dated ? '>>' : '>>-undated',
+    value: '>>',
+    span: { start, end: getPosition(state) },
+  }
 }
 
 /** Offset of the end of the line that holds `offset`, before any `\r` or `\n`. */

@@ -22,6 +22,7 @@ export {
   DEFAULT_LEX_PROFILE,
   PROSE_LEX_PROFILE,
   NRANGE_LEX_PROFILE,
+  COMPARISON_LEX_PROFILE,
   registerLexProfile,
   resolveLexProfile,
   getLexProfile,

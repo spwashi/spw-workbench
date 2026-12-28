@@ -10,12 +10,14 @@
 
 import type { Token, ParseEvent } from '../../types'
 import type { LexerState } from '../state'
-import { getPosition, advance, peek, isAtEnd, tokenEvent } from '../state'
+import { getPosition, advance, peek, isAtEnd, tokenEvent, errorEvent } from '../state'
 
 /**
  * Match backtick phrase: `...` → PHRASE token
  *
- * Does not support nested backticks. Escaped backticks (\`) are consumed literally.
+ * Supports multiline phrases (used across canon examples). Escaped backticks
+ * (\`) are consumed literally; reaching EOF without a closing backtick emits
+ * a recoverable lexer error instead of silently succeeding.
  */
 export function* matchPhrase(
     state: LexerState,
@@ -27,6 +29,7 @@ export function* matchPhrase(
     advance(state) // consume opening `
 
     let value = '`'
+    let closed = false
 
     while (!isAtEnd(state)) {
         const ch = peek(state)
@@ -41,11 +44,21 @@ export function* matchPhrase(
         if (ch === '`') {
             value += '`'
             advance(state)
+            closed = true
             break
         }
 
         value += ch
         advance(state)
+    }
+
+    if (!closed) {
+        yield errorEvent('phrase', start, {
+            message: 'Unterminated backtick phrase',
+            expected: ['`'],
+            found: 'end of input',
+            recoverable: true,
+        }, depth)
     }
 
     const token: Token<'PHRASE'> = {

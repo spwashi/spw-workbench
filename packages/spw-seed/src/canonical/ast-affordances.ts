@@ -19,7 +19,7 @@
  */
 
 import { getNodeChildren } from '../instrumentation/audit'
-import type { ASTNode, Token, TokenGapEdge, TokenType } from '../types'
+import type { ASTNode, OperationNode, Span, Token, TokenGapEdge, TokenType } from '../types'
 import {
   asUniformContainer,
   isContainerNode,
@@ -267,5 +267,105 @@ export function containerTokens(
     depth: bracketIndex.depthAt(openIndex),
     ...(openToken.leftGap ? { leftGap: openToken.leftGap } : {}),
     ...(closeToken?.rightGap ? { rightGap: closeToken.rightGap } : {}),
+  }
+}
+
+export interface IndexedContainer {
+  index: number
+  container: UniformContainer
+  /** Container nesting depth (`0` for top-level containers). */
+  depth: number
+  /** Index of enclosing parent container in the returned list, or `null` at top level. */
+  parentIndex: number | null
+  /** Child-ordinal path among sibling containers from outermost to this container. */
+  path: number[]
+}
+
+/**
+ * Collect every container node under `root` in document order as a flat,
+ * parent-indexed list of `UniformContainer` views.
+ */
+export function collectContainers(root: ASTNode): IndexedContainer[] {
+  const out: IndexedContainer[] = []
+  const childCounts = new Map<number | null, number>()
+
+  const visit = (node: ASTNode, parentIndex: number | null, depth: number, parentPath: number[]): void => {
+    let nextParent = parentIndex
+    let nextDepth = depth
+    let nextPath = parentPath
+
+    if (isContainerNode(node)) {
+      const siblingOrdinal = childCounts.get(parentIndex) ?? 0
+      childCounts.set(parentIndex, siblingOrdinal + 1)
+      const index = out.length
+      nextPath = [...parentPath, siblingOrdinal]
+      out.push({
+        index,
+        container: asUniformContainer(node),
+        depth,
+        parentIndex,
+        path: nextPath,
+      })
+      nextParent = index
+      nextDepth = depth + 1
+    }
+
+    for (const child of getNodeChildren(node)) {
+      visit(child, nextParent, nextDepth, nextPath)
+    }
+  }
+
+  visit(root, null, 0, [])
+  return out
+}
+
+export interface ActChainStep {
+  operator: Token<'OPERATOR'>
+  position: 'prefix' | 'postfix'
+  node: OperationNode
+}
+
+export interface ActChainView {
+  direction: 'prefix' | 'postfix' | 'mixed'
+  /** Operators in written order (outermost-first for prefix chains, nearest-first for postfix chains). */
+  steps: ActChainStep[]
+  /** Innermost non-Operation operand governed by the chain, when present. */
+  operand?: ASTNode
+  span: Span
+}
+
+/**
+ * Flatten a nested `OperationNode` spine (`!=name`, `name!=`, `<x>=`, `~*x`)
+ * into an ordered list of operator steps and its innermost governed operand.
+ */
+export function readActChain(node: OperationNode): ActChainView {
+  const rawSteps: ActChainStep[] = []
+  let curr: ASTNode | undefined = node
+  let hasPrefix = false
+  let hasPostfix = false
+
+  while (curr && curr.type === 'Operation') {
+    const op = curr as OperationNode
+    const position: 'prefix' | 'postfix' = op.position === 'postfix' ? 'postfix' : 'prefix'
+    if (position === 'postfix') hasPostfix = true
+    else hasPrefix = true
+    rawSteps.push({ operator: op.operator, position, node: op })
+    // Stop peeling when the operation carries its own label/slots rather than wrapping a bare subject chain.
+    if (op.operatorLabel || op.frame || op.body || op.scope || op.capsule || op.linePayload) {
+      curr = op.subject
+      break
+    }
+    curr = op.subject
+  }
+
+  // Postfix operations wrap outward (`(name!) =`), so reverse to present written left-to-right order.
+  const steps = hasPostfix && !hasPrefix ? [...rawSteps].reverse() : rawSteps
+  const direction = hasPrefix && hasPostfix ? 'mixed' : hasPostfix ? 'postfix' : 'prefix'
+
+  return {
+    direction,
+    steps,
+    ...(curr ? { operand: curr } : {}),
+    span: node.span,
   }
 }

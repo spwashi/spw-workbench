@@ -130,6 +130,14 @@ describe('scan', () => {
     expect(scan('{ a -> b }').find(t => t.value === '->')?.kind).toBe('connector')
   })
 
+  it('reads undated line-start >> entries as stream entry + text without unbalancing braces', () => {
+    const src = '^"s"{\n  >>measure — missing date\n}'
+    const tokens = scan(src)
+    expect(tokens.some(t => t.kind === 'text' && t.value.includes('measure'))).toBe(true)
+    expect(scanGeometry(src).balance).toBe(-1) // 1 stream-entry close marker; braces stay balanced
+    expect(tokens.filter(t => t.bound === 'body').map(t => t.kind)).toEqual(['open', 'close'])
+  })
+
   it('does not let an unterminated quote swallow the surface', () => {
     const tokens = scan('a: "oops\nb: 1')
     expect(tokens.some(t => t.kind === 'identifier' && t.value === 'b')).toBe(true)

@@ -663,11 +663,16 @@ export {
 
 export {
   ancestryAtOffset,
+  collectContainers,
   containerTokens,
   indexTokenBrackets,
+  readActChain,
   type ASTAncestry,
+  type ActChainStep,
+  type ActChainView,
   type BracketSide,
   type ContainerTokenEdges,
+  type IndexedContainer,
   type SelectionStep,
   type TokenBracketIndex,
 } from './ast-affordances'

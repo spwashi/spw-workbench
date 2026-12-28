@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { lex } from '../lexer'
 import { parse } from '../parser'
-import { ancestryAtOffset, containerTokens, indexTokenBrackets } from './ast-affordances'
+import type { OperationNode, SequenceNode } from '../types'
+import {
+  ancestryAtOffset,
+  collectContainers,
+  containerTokens,
+  indexTokenBrackets,
+  readActChain,
+} from './ast-affordances'
 
 describe('indexTokenBrackets', () => {
   it('pairs concentric shells with exact depths and enclosing pair lookup', () => {
@@ -92,5 +99,51 @@ describe('ancestryAtOffset & containerTokens', () => {
     expect(ancestry.selectionLadder[0]!.start).toBe(src.indexOf('!cabinet'))
     expect(ancestryAtOffset(parsed.ast!, -1)).toBeNull()
     expect(ancestryAtOffset(parsed.ast!, src.length)).toBeNull()
+  })
+})
+
+describe('collectContainers & readActChain', () => {
+  it('collects all containers in document order with parent index, depth, and sibling path', () => {
+    const src = '<({[a]})>,{[(<&>)]}'
+    const parsed = parse(src)
+    const indexed = collectContainers(parsed.ast!)
+    expect(indexed.map(item => [item.index, item.parentIndex, item.depth, item.path, `${item.container.open}${item.container.close}`])).toEqual([
+      [0, null, 0, [0], '<>'],
+      [1, 0, 1, [0, 0], '()'],
+      [2, 1, 2, [0, 0, 0], '{}'],
+      [3, 2, 3, [0, 0, 0, 0], '[]'],
+      [4, null, 0, [1], '{}'],
+      [5, 4, 1, [1, 0], '[]'],
+      [6, 5, 2, [1, 0, 0], '()'],
+      [7, 6, 3, [1, 0, 0, 0], '<>'],
+    ])
+  })
+
+  it('parses capsule-adjacent and glued = / ! forms cleanly and flattens act chains', () => {
+    for (const src of ['<x>=', '<=x>', '!=name', '==name', 'name!=', 'name==']) {
+      const parsed = parse(src)
+      expect(parsed.errors, src).toHaveLength(0)
+      expect(parsed.warnings, src).toHaveLength(0)
+      expect(parsed.completeness.complete, src).toBe(true)
+      expect(parsed.completeness.proseFallback, src).toBe(false)
+    }
+
+    const prefix = ((parse('!=name').ast!.expression as SequenceNode).expressions[0]!.terms[0]) as OperationNode
+    const prefixChain = readActChain(prefix)
+    expect(prefixChain.direction).toBe('prefix')
+    expect(prefixChain.steps.map(s => s.operator.value)).toEqual(['!', '='])
+    expect(prefixChain.steps[1]!.node.operatorLabel?.value).toBe('name')
+
+    const postfix = ((parse('name!=').ast!.expression as SequenceNode).expressions[0]!.terms[0]) as OperationNode
+    const postfixChain = readActChain(postfix)
+    expect(postfixChain.direction).toBe('postfix')
+    expect(postfixChain.steps.map(s => s.operator.value)).toEqual(['!', '='])
+    expect(postfixChain.operand?.type).toBe('Identifier')
+
+    const capPostfix = ((parse('<x>=').ast!.expression as SequenceNode).expressions[0]!.terms[0]) as OperationNode
+    const capChain = readActChain(capPostfix)
+    expect(capChain.direction).toBe('postfix')
+    expect(capChain.steps.map(s => s.operator.value)).toEqual(['='])
+    expect(capChain.operand?.type).toBe('Capsule')
   })
 })

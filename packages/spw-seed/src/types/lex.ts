@@ -36,6 +36,12 @@ export interface LexProfile {
    * Defaults to `false` so doubling `(` matches `[[` and `{{` (nesting).
    */
   nrangeDelimiters?: boolean
+  /**
+   * Fuse `==`, `!=`, `<=`, `>=` into C-style `COMPARISON` digraphs instead of
+   * keeping Spw's operators and capsule delimiters separate (`<x>=`, `<=x>`,
+   * `!=name`, `==name`). Defaults to `false`.
+   */
+  comparisonDigraphs?: boolean
   /** Allowed quote characters for string literals (default: ["\"", "'"]). */
   stringQuotes?: string[]
 }

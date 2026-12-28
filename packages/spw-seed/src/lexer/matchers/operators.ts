@@ -60,9 +60,11 @@ export function createOperatorMatcher(
         continue
       }
 
-      // Check it's not part of a comparison operator (==, !=, <=, >=)
-      if (tokenValue === '=' && peek(state, 1) === '=') return null
-      if (tokenValue === '!' && peek(state, 1) === '=') return null
+      // Reserve == and != only when the opt-in comparison digraph profile is enabled.
+      if (state.comparisonDigraphs) {
+        if (tokenValue === '=' && peek(state, 1) === '=') return null
+        if (tokenValue === '!' && peek(state, 1) === '=') return null
+      }
 
       advance(state, tokenValue.length)
       const token: Token<'OPERATOR'> = {

@@ -176,7 +176,9 @@ describe('pivots', () => {
     // and a mark written against a bracket (`probe!{…}`) now reads back as one thing.
     // An open block turned to `!"entry_points"{` no longer reads back: the parser used
     // to drop the string and call the lone `!` whole.
-    expect(hash.digest('hex')).toBe('a1bfc6f12ece66420b7bd64836ad7c42ddb2c5b484dca34f21e5993d9d22f6cc')
+    // Gating `==`/`!=`/`<=`/`>=` behind opt-in comparison profile upgrades 4 capsule-`=`
+    // pivots (`~<=agents>`, `!probe<=id[...]>`) from prose fallback to clean parses.
+    expect(hash.digest('hex')).toBe('8a4e17520d81f69762af526131a112a192426cd0f43e8308c5e3298ec4f5c42d')
     expect(keyed).toBe(162)
     expect(gained).toBe(127)
   }, 30_000)

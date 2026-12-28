@@ -1410,11 +1410,16 @@ export { formatSpw } from './experimental/format-spw'
 export type { SourceOccurrence } from './source-normalization'
 export {
   ancestryAtOffset,
+  collectContainers,
   containerTokens,
   indexTokenBrackets,
+  readActChain,
   type ASTAncestry,
+  type ActChainStep,
+  type ActChainView,
   type BracketSide,
   type ContainerTokenEdges,
+  type IndexedContainer,
   type SelectionStep,
   type TokenBracketIndex,
 } from './canonical/ast-affordances'

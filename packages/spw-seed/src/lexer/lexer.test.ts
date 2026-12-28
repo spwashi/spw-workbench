@@ -26,10 +26,28 @@ describe('Lexer', () => {
       expect(nonWhitespace[0].value).toBe(input)
     })
 
-    it('does not tokenize = when followed by = (comparison)', () => {
-      const { tokens } = lex('==')
-      const filtered = tokens.filter(t => t.type !== 'WHITESPACE' && t.type !== 'EOF')
-      expect(filtered[0].type).toBe('COMPARISON')
+    it('keeps ==, !=, <=, >= as separate Spw operators/delimiters by default and fuses COMPARISON only under opt-in profile', () => {
+      const def = lex('== != <= >=')
+      const sig = def.tokens.filter(t => t.type !== 'WHITESPACE' && t.type !== 'EOF')
+      expect(sig.map(t => [t.type, t.value])).toEqual([
+        ['OPERATOR', '='],
+        ['OPERATOR', '='],
+        ['OPERATOR', '!'],
+        ['OPERATOR', '='],
+        ['CAPSULE_OPEN', '<'],
+        ['OPERATOR', '='],
+        ['CAPSULE_CLOSE', '>'],
+        ['OPERATOR', '='],
+      ])
+
+      const optIn = lex('== != <= >=', { profile: 'comparison' })
+      const optSig = optIn.tokens.filter(t => t.type !== 'WHITESPACE' && t.type !== 'EOF')
+      expect(optSig.map(t => [t.type, t.value])).toEqual([
+        ['COMPARISON', '=='],
+        ['COMPARISON', '!='],
+        ['COMPARISON', '<='],
+        ['COMPARISON', '>='],
+      ])
     })
   })
 
@@ -371,6 +389,17 @@ describe('Lexer', () => {
       expect(filtered[0].type).toBe('OPERATOR')
       expect(filtered[0].value).toBe('!')
       expect(filtered[1].type).toBe('PHRASE')
+    })
+
+    it('preserves multiline backtick phrases and reports an error when unterminated at EOF', () => {
+      const multi = lex('`line one\nline two`')
+      expect(multi.events.filter(e => e.type === 'error')).toEqual([])
+      expect(multi.tokens.find(t => t.type === 'PHRASE')?.value).toBe('`line one\nline two`')
+
+      const unclosed = lex('a: `unclosed\nb: 1')
+      const errors = unclosed.events.filter(e => e.type === 'error')
+      expect(errors).toHaveLength(1)
+      expect((errors[0]!.data as { message?: string }).message).toBe('Unterminated backtick phrase')
     })
   })
 

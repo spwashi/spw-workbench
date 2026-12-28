@@ -103,11 +103,16 @@ export { inspectForm, type FormBinding, type FormInspection } from './experiment
 export { produceNormalizedSourceProducts, SOURCE_NORMALIZE_PRODUCT, type SourceOccurrence } from './source-normalization'
 export {
   ancestryAtOffset,
+  collectContainers,
   containerTokens,
   indexTokenBrackets,
+  readActChain,
   type ASTAncestry,
+  type ActChainStep,
+  type ActChainView,
   type BracketSide,
   type ContainerTokenEdges,
+  type IndexedContainer,
   type SelectionStep,
   type TokenBracketIndex,
 } from './canonical/ast-affordances'

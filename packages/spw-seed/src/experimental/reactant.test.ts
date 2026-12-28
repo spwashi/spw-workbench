@@ -85,9 +85,11 @@ describe('readReactant', () => {
   })
 
   it('falls back to neighbours for marks the parse does not place', () => {
-    const prose = readReactant('==x')!
+    const prose = readReactant('-> x')!
     expect(prose.verdict).toBe('unread')
-    expect(prose.atoms[0]).toMatchObject({ value: '==', role: 'prefix', from: 'neighbours' })
+    expect(prose.atoms[0]).toMatchObject({ value: '->', role: 'join', from: 'neighbours' })
+    // Doubled `=` is now two configuration marks, not an unparsed COMPARISON token.
+    expect(readReactant('==x')!.verdict).toBe('read')
   })
 
   it('reads a loose mark at an edge as a hand on that side', () => {

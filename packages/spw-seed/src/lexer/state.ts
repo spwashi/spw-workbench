@@ -19,6 +19,8 @@ export interface LexerState {
   nrangeDepth?: number
   /** Opt-in flag to fuse `((` / `))` as n-range delimiters (default false: plain nested parens). */
   nrangeDelimiters?: boolean
+  /** Opt-in flag to fuse `==`, `!=`, `<=`, `>=` as COMPARISON digraphs (default false). */
+  comparisonDigraphs?: boolean
   /** Streams << … >> open and not yet closed: >> closes one only while one is open, and is two > otherwise. */
   streamDepth?: number
   /** When false (eventPolicy !== 'trace'), matchers skip allocating and yielding per-token trace events. */

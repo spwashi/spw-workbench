@@ -25,6 +25,7 @@ export function* tokenize(
   const tokens: Token[] = []
   const lexProfile = resolveLexProfile(options.profile)
   state.nrangeDelimiters = Boolean(lexProfile.nrangeDelimiters)
+  state.comparisonDigraphs = Boolean(lexProfile.comparisonDigraphs)
   const dispatch = buildLexerDispatch(lexProfile)
 
   const trace = (options.eventPolicy ?? 'trace') === 'trace'

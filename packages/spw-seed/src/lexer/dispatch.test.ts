@@ -25,14 +25,29 @@ describe('first-character lexer dispatch', () => {
     })
     expect(byChar.get('<')).toEqual({
       char: '<',
-      rules: ['comparison', 'operator', 'container'],
+      rules: ['operator', 'container'],
       ambiguous: true,
     })
+    expect(byChar.get('!')).toEqual({ char: '!', rules: ['operator'], ambiguous: false })
+    expect(byChar.get('>')).toEqual({ char: '>', rules: ['container'], ambiguous: false })
+    expect(byChar.get('=')).toEqual({ char: '=', rules: ['arrow', 'operator'], ambiguous: true })
     expect(byChar.get(',')).toEqual({ char: ',', rules: ['comma'], ambiguous: false })
     expect(byChar.get(':')).toEqual({ char: ':', rules: ['colon'], ambiguous: false })
     expect(byChar.get('{')).toEqual({ char: '{', rules: ['container'], ambiguous: false })
     expect(byChar.get('a')).toEqual({ char: 'a', rules: ['identifier'], ambiguous: false })
     expect(byChar.get('0')).toEqual({ char: '0', rules: ['number'], ambiguous: false })
+
+    const cmpByChar = new Map(describeLexerDispatch('comparison').map(e => [e.char, e]))
+    expect(cmpByChar.get('<')).toEqual({
+      char: '<',
+      rules: ['comparison', 'operator', 'container'],
+      ambiguous: true,
+    })
+    expect(cmpByChar.get('!')).toEqual({
+      char: '!',
+      rules: ['comparison', 'operator'],
+      ambiguous: true,
+    })
   })
 
   it('caches built dispatch tables per profile reference and honors custom profile extensions', () => {
