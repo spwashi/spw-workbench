@@ -749,6 +749,8 @@ export class ServerIndex {
 
   /** Re-read a file from disk and refresh its annotation and frame index entries. */
   async refreshFileAnnotations(filePath: string): Promise<void> {
+    this.fileFactsStore.invalidateReferrer(filePath)
+    this.fileFactsStore.invalidateTarget(filePath)
     if (!this.inIndexScope(filePath)) {
       this.forgetFile(filePath)
       return

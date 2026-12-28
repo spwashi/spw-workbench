@@ -339,6 +339,57 @@ describe('watched files over stdio', () => {
       await fs.rm(tempRoot, { recursive: true, force: true })
     }
   }, 15_000)
+
+  it('publishes spw/indexUpdated and keeps spw/annotations current across closed-file create, rename twice, and delete', async () => {
+    const { client, tempRoot } = await startServer({ workspace: { didChangeWatchedFiles: { dynamicRegistration: true } } })
+    const waitIndexRevision = async (minRev: number): Promise<number> => {
+      for (let i = 0; i < 80; i += 1) {
+        const updates = client.received.filter((m) => m.method === 'spw/indexUpdated')
+        const latest = updates[updates.length - 1]?.params as { revision?: number } | undefined
+        if (latest?.revision && latest.revision >= minRev) return latest.revision
+        await new Promise((resolve) => setTimeout(resolve, 25))
+      }
+      throw new Error(`Timed out waiting for spw/indexUpdated >= ${minRev}`)
+    }
+    const annotationNames = async (): Promise<string[]> => {
+      const reply = await client.request('spw/annotations', {})
+      expect(reply.error).toBeUndefined()
+      return ((reply.result as Array<{ name: string }>) ?? []).map((e) => e.name).sort()
+    }
+    try {
+      let rev = await waitIndexRevision(1)
+      const closedPath = path.join(tempRoot, 'external.spw')
+      const closedUri = pathToFileURL(closedPath).toString()
+
+      // 1. Create a closed .spw file on disk with one named annotation
+      await fs.writeFile(closedPath, '#>alpha_one\n', 'utf8')
+      client.notify('workspace/didChangeWatchedFiles', { changes: [{ uri: closedUri, type: 1 }] })
+      rev = await waitIndexRevision(rev + 1)
+      expect(await annotationNames()).toEqual(['alpha_one'])
+
+      // 2. Rename the annotation once
+      await fs.writeFile(closedPath, '#>beta_two\n', 'utf8')
+      client.notify('workspace/didChangeWatchedFiles', { changes: [{ uri: closedUri, type: 2 }] })
+      rev = await waitIndexRevision(rev + 1)
+      expect(await annotationNames()).toEqual(['beta_two'])
+
+      // 3. Rename the annotation a second time
+      await fs.writeFile(closedPath, '#>gamma_three\n', 'utf8')
+      client.notify('workspace/didChangeWatchedFiles', { changes: [{ uri: closedUri, type: 2 }] })
+      rev = await waitIndexRevision(rev + 1)
+      expect(await annotationNames()).toEqual(['gamma_three'])
+
+      // 4. Delete the closed file
+      await fs.rm(closedPath)
+      client.notify('workspace/didChangeWatchedFiles', { changes: [{ uri: closedUri, type: 3 }] })
+      await waitIndexRevision(rev + 1)
+      expect(await annotationNames()).toEqual([])
+    } finally {
+      await client.close()
+      activeClient = null
+      await fs.rm(tempRoot, { recursive: true, force: true })
+    }
+  }, 15_000)
 })
 
 describe('code lens refresh over stdio', () => {

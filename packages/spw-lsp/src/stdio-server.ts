@@ -99,6 +99,12 @@ function sendResult(id: number | string | null, result: any): void { ctx.sendRes
 function sendError(id: number | string | null, code: number, message: string, data?: any): void { ctx.sendError(id, code, message, data) }
 function sendNotification(method: string, params: any): void { ctx.sendNotification(method, params) }
 
+let indexRevision = 0
+function publishIndexUpdated(reason: 'scan' | 'save' | 'watched-files'): void {
+  indexRevision += 1
+  sendNotification('spw/indexUpdated', { revision: indexRevision, reason })
+}
+
 /** Ask for fresh lenses, when the client said at initialize that it takes the request. */
 function refreshCodeLenses(): void {
   const workspace = (clientCapabilities as { workspace?: { codeLens?: { refreshSupport?: unknown } } } | null)?.workspace
@@ -281,6 +287,7 @@ async function handleRequest(message: JsonRpcRequest): Promise<void> {
 
         void serverIndex.scanWorkspace().then(() => {
           log(`workspace scan complete: ${serverIndex.allAnnotations().length} annotations`)
+          publishIndexUpdated('scan')
         })
         return
       }
@@ -523,6 +530,7 @@ function handleNotification(message: JsonRpcRequest): void {
       loadObservableState()
       // A save can add or remove a reference, which moves every count.
       invalidateReferenceGraph()
+      publishIndexUpdated('save')
       return
     }
 
@@ -536,12 +544,13 @@ function handleNotification(message: JsonRpcRequest): void {
 
     case 'workspace/didChangeWatchedFiles': {
       const changes = Array.isArray(message.params?.changes) ? message.params.changes : []
+      const refreshes: Promise<void>[] = []
       let surfacesMoved = false
       for (const change of changes as Array<{ uri: string; type: number }>) {
         const filePath = pathFromUri(change.uri)
         if (!filePath) continue
         if (filePath.endsWith('.spw')) {
-          void serverIndex.refreshFileAnnotations(filePath)
+          refreshes.push(serverIndex.refreshFileAnnotations(filePath))
           surfacesMoved = true
         } else if (change.type === 3) {
           // A deleted folder arrives as one event for the folder, none for its files.
@@ -550,7 +559,10 @@ function handleNotification(message: JsonRpcRequest): void {
         }
       }
       // A generator rewriting a tree, or a checkout, moves citation counts as a save does.
-      if (surfacesMoved) invalidateReferenceGraph()
+      if (surfacesMoved) {
+        invalidateReferenceGraph()
+        void Promise.all(refreshes).then(() => publishIndexUpdated('watched-files'))
+      }
       return
     }
 

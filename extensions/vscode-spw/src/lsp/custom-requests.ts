@@ -270,6 +270,13 @@ export interface SpwCustomRequestMap {
   }
 }
 
+export const SPW_INDEX_UPDATED_NOTIFICATION = 'spw/indexUpdated' as const
+
+export interface SpwIndexUpdatedNotification {
+  revision: number
+  reason?: string
+}
+
 export type SpwCustomRequestMethod = keyof SpwCustomRequestMap
 
 export interface SpwCustomRequestClient {
@@ -278,6 +285,7 @@ export interface SpwCustomRequestClient {
     params: SpwCustomRequestMap[K]['params'],
   ): Promise<SpwCustomRequestMap[K]['result']>
   annotations(): Promise<SpwAnnotationRecord[]>
+  onIndexUpdated?(listener: (event: SpwIndexUpdatedNotification) => void): { dispose(): void }
   contextAtPosition(uri: string, position: SpwPosition): Promise<SpwContextAtPositionResult | null>
   workspaceManifest(): Promise<SpwWorkspaceManifest>
   workspaceTemperature(): Promise<SpwWorkspaceTemperature>
@@ -365,6 +373,7 @@ function parseWorkspaceTemperature(value: unknown): SpwWorkspaceTemperature {
 
 export interface SpwRequestTransport {
   sendRequest<R>(method: string, params: unknown): Promise<R>
+  onNotification?<P>(method: string, handler: (params: P) => void): { dispose(): void }
 }
 
 class SpwLanguageServerRequests implements SpwCustomRequestClient {
@@ -380,6 +389,20 @@ class SpwLanguageServerRequests implements SpwCustomRequestClient {
   async annotations(): Promise<SpwAnnotationRecord[]> {
     const payload = await this.request('spw/annotations', {})
     return parseAnnotationRecords(payload)
+  }
+
+  onIndexUpdated(listener: (event: SpwIndexUpdatedNotification) => void): { dispose(): void } {
+    if (!this.client.onNotification) return { dispose: () => {} }
+    return this.client.onNotification<unknown>(SPW_INDEX_UPDATED_NOTIFICATION, (raw) => {
+      if (isRecord(raw) && typeof raw.revision === 'number') {
+        listener({
+          revision: raw.revision,
+          ...(typeof raw.reason === 'string' ? { reason: raw.reason } : {}),
+        })
+      } else {
+        listener({ revision: 0 })
+      }
+    })
   }
 
   async contextAtPosition(uri: string, position: SpwPosition): Promise<SpwContextAtPositionResult | null> {

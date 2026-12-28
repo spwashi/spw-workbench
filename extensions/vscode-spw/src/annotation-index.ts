@@ -1,5 +1,6 @@
 import * as vscode from 'vscode'
-import type { SpwAnnotationKind, SpwCustomRequestClient } from './lsp/custom-requests'
+import { AnnotationRefreshCoordinator } from './annotation-refresh'
+import type { SpwAnnotationKind, SpwAnnotationRecord, SpwCustomRequestClient } from './lsp/custom-requests'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -34,27 +35,29 @@ export class AnnotationIndex {
     private byFile = new Map<string, AnnotationEntry[]>()
     private disposables: vscode.Disposable[] = []
     private updatedEmitter = new vscode.EventEmitter<void>()
+    private readonly coordinator: AnnotationRefreshCoordinator<SpwAnnotationRecord[]>
     readonly onDidUpdate = this.updatedEmitter.event
 
-    constructor(private readonly requests: SpwCustomRequestClient) {}
+    constructor(private readonly requests: SpwCustomRequestClient) {
+        this.coordinator = new AnnotationRefreshCoordinator(
+            () => this.requests.annotations(),
+            (rawEntries) => this.applyEntries(rawEntries),
+        )
+    }
 
     // -- lifecycle -----------------------------------------------------------
 
     async activate(): Promise<void> {
+        // Refresh whenever the server publishes an updated index (initial scan,
+        // editor save, or external file create/modify/delete on disk).
+        const sub = this.requests.onIndexUpdated?.(() => this.coordinator.schedule())
+        if (sub) this.disposables.push(sub)
+
         await this.rebuild()
-        
-        // When a document is saved, we don't know immediately if the LSP has
-        // finished processing it. A short delay ensures the LSP index is fresh.
-        this.disposables.push(
-            vscode.workspace.onDidSaveTextDocument(doc => {
-                if (doc.languageId === 'spw') {
-                    setTimeout(() => void this.rebuild(), 100)
-                }
-            })
-        )
     }
 
     dispose(): void {
+        this.coordinator.dispose()
         this.updatedEmitter.dispose()
         this.disposables.forEach(d => d.dispose())
     }
@@ -62,44 +65,42 @@ export class AnnotationIndex {
     // -- build ---------------------------------------------------------------
 
     async rebuild(): Promise<void> {
-        try {
-            const rawEntries = await this.requests.annotations()
-            
-            this.entries = []
-            this.byName.clear()
-            this.byFile.clear()
+        await this.coordinator.refreshNow()
+    }
 
-            for (const raw of rawEntries) {
-                const entry: AnnotationEntry = {
-                    file: vscode.Uri.parse(raw.uri),
-                    line: raw.line,
-                    kind: raw.kind,
-                    name: raw.name,
-                    body: raw.body,
-                    sectionLabel: raw.sectionLabel,
-                    framePath: raw.framePath,
-                }
-                
-                this.entries.push(entry)
-                
-                // As on the server, a reading is not one more entry for the concept
-                // it shares a name with, so appositions stay out of the name map.
-                if (entry.kind !== 'apposition') {
-                    const nameArr = this.byName.get(entry.name) || []
-                    nameArr.push(entry)
-                    this.byName.set(entry.name, nameArr)
-                }
-                
-                const fileKey = entry.file.toString()
-                const fileArr = this.byFile.get(fileKey) || []
-                fileArr.push(entry)
-                this.byFile.set(fileKey, fileArr)
+    private applyEntries(rawEntries: SpwAnnotationRecord[]): void {
+        this.entries = []
+        this.byName.clear()
+        this.byFile.clear()
+
+        for (const raw of rawEntries) {
+            const entry: AnnotationEntry = {
+                file: vscode.Uri.parse(raw.uri),
+                line: raw.line,
+                kind: raw.kind,
+                name: raw.name,
+                body: raw.body,
+                sectionLabel: raw.sectionLabel,
+                framePath: raw.framePath,
             }
-            
-            this.updatedEmitter.fire()
-        } catch {
-            // LSP not ready or request failed
+
+            this.entries.push(entry)
+
+            // As on the server, a reading is not one more entry for the concept
+            // it shares a name with, so appositions stay out of the name map.
+            if (entry.kind !== 'apposition') {
+                const nameArr = this.byName.get(entry.name) || []
+                nameArr.push(entry)
+                this.byName.set(entry.name, nameArr)
+            }
+
+            const fileKey = entry.file.toString()
+            const fileArr = this.byFile.get(fileKey) || []
+            fileArr.push(entry)
+            this.byFile.set(fileKey, fileArr)
         }
+
+        this.updatedEmitter.fire()
     }
 
     // -- queries -------------------------------------------------------------
