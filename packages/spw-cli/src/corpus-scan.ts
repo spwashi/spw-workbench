@@ -19,28 +19,25 @@ import {
   heuristicAnnotationHints,
   heuristicFrameCount,
   heuristicSigilHistogram,
-  parse,
   parseWorkspaceRootDeclarations,
-  PATH_REFS,
   populationStats,
-  REFERENCES,
   resolveIndexConfig,
   rootShelfName,
   sortPopulation,
-  spwq,
   type ClassifiedCitation,
   type CorpusFileSignals,
   type CorpusLink,
   type CorpusProduct,
+  type FileFactsIR,
   type HubScore,
   type IndexConfig,
   type IndexDepth,
   type PopulationRole,
   type PopulationRow,
-  type SpwMatch,
   type TopographyReport,
 } from '@spwashi/spw-seed'
 import { citationCandidates } from './citation-candidates'
+import { getCachedFileFacts } from './file-facts-cache'
 import {
   fingerprintCorpusKey,
   getDiskCorpusProduct,
@@ -207,21 +204,16 @@ export async function scanCorpus(opts: ScanOptions): Promise<CorpusScanResult> {
       let rootRefCount = 0
       let externalRefCount = 0
 
-      let pathMatches: SpwMatch[] = []
-      let refMatches: SpwMatch[] = []
+      let facts: FileFactsIR | null = null
       try {
-        const ast = parse(source).ast
-        if (ast) {
-          pathMatches = spwq(ast, PATH_REFS)
-          refMatches = spwq(ast, REFERENCES)
-        }
+        facts = getCachedFileFacts(source).facts
       } catch {
         /* parse-partial OK */
       }
 
-      for (const match of pathMatches) {
+      for (const pathCitation of facts?.pathCitations ?? []) {
         pathRefCount++
-        const written = unquote(pathRefValue(match.node))
+        const written = pathCitation.rawTarget
         const citation = classifyCitation(written)
         // External refs make no edge but stay counted: prose written as a path
         // (`~"Note: …"`) reads as a URI scheme and lands here.
@@ -232,22 +224,25 @@ export async function scanCorpus(opts: ScanOptions): Promise<CorpusScanResult> {
           from: rel,
           to: target.to,
           kind: 'path',
-          line: match.span.startLine + 1,
+          line: pathCitation.line,
           label: written,
           ...(target.anchor ? { anchor: target.anchor } : {}),
         })
       }
 
-      const localRoots = collectLocalRoots(refMatches)
-      for (const match of refMatches) {
-        const raw = (match.node as { raw?: string }).raw ?? ''
+      const localRoots = new Map<string, string>()
+      for (const alias of facts?.aliases ?? []) {
+        if (!localRoots.has(alias.name)) localRoots.set(alias.name, alias.rawTarget)
+      }
+      for (const ref of facts?.references ?? []) {
+        const raw = ref.raw
         if (!raw) continue
         rootRefCount++
         // `@name: ~"…"` declares a root; the PathRef in its value is already an edge.
-        if (isRootDeclaration(match)) continue
+        if (ref.isDeclaration) continue
         // Shelf usage counts every root ref as written, resolved or not.
         shelves.push(rootShelfName(raw))
-        const line = match.span.startLine + 1
+        const line = ref.line
         const label = `@${raw}`
         if (!resolvePaths) {
           fileLinks.push({ from: rel, to: raw, kind: 'root', line, label })
@@ -491,43 +486,6 @@ function createTargetResolver(
 function splitRootRef(raw: string): { name: string; rest: string } {
   const slash = raw.indexOf('/')
   return slash < 0 ? { name: raw, rest: '' } : { name: raw.slice(0, slash), rest: raw.slice(slash + 1) }
-}
-
-interface BindingLike {
-  type?: string
-  key?: unknown
-  value?: unknown
-}
-
-function pathRefValue(node: unknown): string {
-  return (node as { path?: { token?: { value?: string } } }).path?.token?.value ?? ''
-}
-
-/** `@name: value` — a Reference in a Binding's key slot declares a root; it cites nothing. */
-function isRootDeclaration(match: SpwMatch): boolean {
-  const parent = match.path[match.path.length - 1] as BindingLike | undefined
-  return parent?.type === 'Binding' && parent.key === match.node
-}
-
-/**
- * The file's own root table: `@name: ~"path"` declarations, the scope
- * reference-conventions.spw gives `^[roots]{}`. Roots are not inherited from a
- * parent index. The first declaration of a name wins.
- */
-function collectLocalRoots(refMatches: readonly SpwMatch[]): Map<string, string> {
-  const roots = new Map<string, string>()
-  for (const match of refMatches) {
-    if (!isRootDeclaration(match)) continue
-    const name = (match.node as { raw?: string }).raw
-    if (!name || roots.has(name)) continue
-    const binding = match.path[match.path.length - 1] as BindingLike
-    const value = binding.value as { type?: string; terms?: unknown[] } | undefined
-    const pathRef = value?.type === 'PathRef'
-      ? value
-      : value?.terms?.find(term => (term as { type?: string }).type === 'PathRef')
-    if (pathRef) roots.set(name, unquote(pathRefValue(pathRef)))
-  }
-  return roots
 }
 
 /** `@name/rest` → the path `@name` declares, joined with `rest`. */

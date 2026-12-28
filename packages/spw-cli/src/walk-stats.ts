@@ -16,7 +16,7 @@ export interface WalkStatsLine {
   files_parsed: number
   /** Bytes read from disk, parsed or not. */
   bytes_read: number
-  /** Sources served from a cache instead of re-read; no command memoizes yet. */
+  /** Sources served from the content-addressed FileFactsStore without re-parsing. */
   cache_hits: number
   /** Time inside the seed calls, one decimal. */
   parse_ms: number
@@ -45,6 +45,7 @@ export class WalkStats {
   private filesWalked = 0
   private filesParsed = 0
   private bytesRead = 0
+  private cacheHits = 0
   private parseMs = 0
 
   /** Record the size of the corpus walk. */
@@ -55,6 +56,12 @@ export class WalkStats {
   /** A source read and handed to the seed. */
   parsedSource(bytes: number): void {
     this.filesParsed += 1
+    this.bytesRead += bytes
+  }
+
+  /** A source satisfied from the content-addressed fact cache without re-parsing. */
+  cacheHit(bytes = 0): void {
+    this.cacheHits += 1
     this.bytesRead += bytes
   }
 
@@ -83,7 +90,7 @@ export class WalkStats {
       files_walked: this.filesWalked,
       files_parsed: this.filesParsed,
       bytes_read: this.bytesRead,
-      cache_hits: 0,
+      cache_hits: this.cacheHits,
       parse_ms: tenths(this.parseMs),
       total_ms: tenths(performance.now() - this.started),
     }

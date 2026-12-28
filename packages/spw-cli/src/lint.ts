@@ -5,13 +5,8 @@
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
-import {
-  ANCHORS,
-  parse,
-  scanMalformedAxes,
-  spwq,
-  type MalformedAxisFinding,
-} from '@spwashi/spw-seed'
+import type { FileFactsIR, MalformedAxisFinding } from '@spwashi/spw-seed'
+import { getCachedFileFacts } from './file-facts-cache'
 import { collectSpwFiles, DEFAULT_IGNORED_DIRS } from './fs-walk'
 import { formatJsonEnvelope } from './envelope'
 import { printHelpPage } from './help'
@@ -87,19 +82,13 @@ function axisFinding(file: string, finding: MalformedAxisFinding): LintFinding {
   }
 }
 
-function duplicateAnchors(file: string, source: string): LintFinding[] {
-  const output = parse(source)
-  if (!output.ast) return []
-  const hits = spwq(output.ast, ANCHORS)
+function duplicateAnchorsFromFacts(file: string, facts: FileFactsIR): LintFinding[] {
   const byName = new Map<string, number[]>()
-  for (const hit of hits) {
-    const node = hit.node as { name?: { value?: string } }
-    const name = node.name?.value
-    if (!name) continue
-    const line = (hit.span?.startLine ?? 0) + 1
-    const lines = byName.get(name) ?? []
-    lines.push(line)
-    byName.set(name, lines)
+  for (const anchor of facts.anchors) {
+    if (anchor.kind !== 'anchor') continue
+    const lines = byName.get(anchor.name) ?? []
+    lines.push(anchor.line)
+    byName.set(anchor.name, lines)
   }
   const findings: LintFinding[] = []
   for (const [name, lines] of byName) {
@@ -155,12 +144,12 @@ async function lintRoots(args: LintArgs, stats: WalkStats): Promise<void> {
   for (const abs of files) {
     const buffer = await fs.readFile(abs)
     const source = buffer.toString('utf8')
-    stats.parsedSource(buffer.length)
     const rel = path.relative(consumerRoot, abs)
-    stats.timeParse(() => {
-      for (const finding of scanMalformedAxes(source)) findings.push(axisFinding(rel, finding))
-      findings.push(...duplicateAnchors(rel, source))
-    })
+    const lookup = stats.timeParse(() => getCachedFileFacts(source))
+    if (lookup.hit) stats.cacheHit(buffer.length)
+    else stats.parsedSource(buffer.length)
+    for (const finding of lookup.facts.residue.malformedAxes) findings.push(axisFinding(rel, finding))
+    findings.push(...duplicateAnchorsFromFacts(rel, lookup.facts))
   }
 
   const summary = {

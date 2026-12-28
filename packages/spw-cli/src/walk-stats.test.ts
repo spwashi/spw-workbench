@@ -3,6 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { resetFileFactsCache } from './file-facts-cache'
 import { runSpwCli } from './run'
 import { formatWalkStats, WALK_STATS_HELP, WalkStats, walkStatsHelpLine } from './walk-stats'
 
@@ -109,15 +110,34 @@ describe('--stats on query, doctor and lint', () => {
     expect(withStats.stderr.filter(line => !line.startsWith(`spw ${command} stats `))).toEqual(plain.stderr)
   })
 
-  it('reports what each command actually walked', async () => {
+  it('reports what each command actually walked and counts warm FileFactsStore cache hits', async () => {
     const query = statsLines('query', (await spw('query', '--from', queryFixture, '--count', '--stats')).stderr)[0]
     expect(query).toMatchObject({ files_walked: 1, files_parsed: 1, cache_hits: 0 })
     expect(query!.bytes_read).toBe((await fs.readFile(queryFixture)).length)
 
-    const lint = statsLines('lint', (await spw('lint', corpus, '--stats')).stderr)[0]
-    expect(lint).toMatchObject({ files_walked: 2, files_parsed: 2, bytes_read: corpusBytes, cache_hits: 0 })
-    expect(lint!.parse_ms).toBeGreaterThanOrEqual(0)
-    expect(lint!.total_ms).toBeGreaterThanOrEqual(lint!.parse_ms)
+    resetFileFactsCache()
+    const coldLintRun = await spw('lint', corpus, '--stats')
+    const coldLint = statsLines('lint', coldLintRun.stderr)[0]
+    expect(coldLint).toMatchObject({ files_walked: 2, files_parsed: 2, bytes_read: corpusBytes, cache_hits: 0 })
+    expect(coldLint!.parse_ms).toBeGreaterThanOrEqual(0)
+    expect(coldLint!.total_ms).toBeGreaterThanOrEqual(coldLint!.parse_ms)
+
+    // Warm repeat hits the content-addressed FileFactsStore and keeps stdout byte-identical.
+    const warmLintRun = await spw('lint', corpus, '--stats')
+    const warmLint = statsLines('lint', warmLintRun.stderr)[0]
+    expect(warmLintRun.stdout).toBe(coldLintRun.stdout)
+    expect(warmLint).toMatchObject({ files_walked: 2, files_parsed: 0, bytes_read: corpusBytes, cache_hits: 2 })
+
+    // Editing one file produces one cache miss and one cache hit.
+    const fileA = path.join(corpus, 'a.spw')
+    const originalA = await fs.readFile(fileA, 'utf8')
+    try {
+      await fs.writeFile(fileA, '#>alpha_edited\n^"a"{ note: "café" }\n', 'utf8')
+      const editedLint = statsLines('lint', (await spw('lint', corpus, '--stats')).stderr)[0]
+      expect(editedLint).toMatchObject({ files_walked: 2, files_parsed: 1, cache_hits: 1 })
+    } finally {
+      await fs.writeFile(fileA, originalA, 'utf8')
+    }
 
     // Doctor walks no corpus and parses nothing; it reads mount.spw for the pin regex.
     const doctor = statsLines('doctor', (await spw('doctor', consumer, '--stats')).stderr)[0]

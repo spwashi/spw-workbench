@@ -7,13 +7,12 @@ import path from 'node:path'
 import process from 'node:process'
 import {
   classifyCitation,
-  parse,
-  PATH_REFS,
+  factsDeclaresAnchor,
   sourceDeclaresAnchor,
-  spwq,
   type ClassifiedCitation,
 } from '@spwashi/spw-seed'
 import { citationCandidates, type ResolveBasis } from './citation-candidates'
+import { getCachedFileFacts } from './file-facts-cache'
 import { collectSpwFiles, DEFAULT_IGNORED_DIRS } from './fs-walk'
 import { formatJsonEnvelope } from './envelope'
 import { printHelpPage } from './help'
@@ -84,13 +83,6 @@ export function printResolveHelp(): void {
   })
 }
 
-function unquote(value: string): string {
-  if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
-    return value.slice(1, -1)
-  }
-  return value
-}
-
 async function pathExists(abs: string): Promise<boolean> {
   try {
     await fs.stat(abs)
@@ -148,7 +140,10 @@ export async function resolveOne(
 
   try {
     const source = await fs.readFile(abs, 'utf8')
-    row.anchorExists = sourceDeclaresAnchor(source, classified.fragment)
+    const { facts } = getCachedFileFacts(source)
+    row.anchorExists = facts.residue.proseFallback
+      ? sourceDeclaresAnchor(source, classified.fragment)
+      : factsDeclaresAnchor(facts, classified.fragment)
     if (!row.anchorExists) row.verdict = 'missing-anchor'
   } catch {
     row.anchorExists = false
@@ -187,15 +182,10 @@ export async function runSpwResolveCli(argv: string[]): Promise<void> {
   const rows: ResolvedCitationRow[] = []
   for (const abs of files) {
     const source = await fs.readFile(abs, 'utf8')
-    const output = parse(source)
-    if (!output.ast) continue
-    const matches = spwq(output.ast, PATH_REFS)
+    const { facts } = getCachedFileFacts(source)
     const rel = path.relative(consumerRoot, abs)
-    for (const match of matches) {
-      const node = match.node as { path?: { token?: { value?: string } }; span?: { start?: { line?: number } } }
-      const raw = unquote(node.path?.token?.value ?? '')
-      const line = (match.span?.startLine ?? 0) + 1
-      rows.push(await resolveOne(rel, raw, line, consumerRoot))
+    for (const citation of facts.pathCitations) {
+      rows.push(await resolveOne(rel, citation.rawTarget, citation.line, consumerRoot))
     }
   }
 
