@@ -48,6 +48,7 @@ export function* tokenize(
   const state = createLexerState(input)
   const tokens: Token[] = []
   const lexProfile = resolveLexProfile(options.profile)
+  state.nrangeDelimiters = Boolean(lexProfile.nrangeDelimiters)
   const operatorMatcher = createOperatorMatcher(buildOperatorMap(lexProfile))
   const connectorMatcher = createConnectorMatcher(buildConnectorMap(lexProfile))
   const stringMatcher = createStringMatcher(lexProfile.stringQuotes)

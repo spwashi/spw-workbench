@@ -56,9 +56,21 @@ export const PROSE_LEX_PROFILE: LexProfile = {
   stringQuotes: ['"'],
 }
 
+/** Opt-in profile retaining fused `((` / `))` n-range delimiters. */
+export const NRANGE_LEX_PROFILE: LexProfile = {
+  id: 'nrange',
+  name: 'N-Range (Opt-in)',
+  operators: DEFAULT_OPERATOR_MAP,
+  connectors: DEFAULT_CONNECTOR_MAP,
+  extraConnectors: ['+'],
+  nrangeDelimiters: true,
+  stringQuotes: ['"', "'"],
+}
+
 const registry = new Map<string, LexProfile>([
   [DEFAULT_LEX_PROFILE.id, DEFAULT_LEX_PROFILE],
   [PROSE_LEX_PROFILE.id, PROSE_LEX_PROFILE],
+  [NRANGE_LEX_PROFILE.id, NRANGE_LEX_PROFILE],
 ])
 
 export function registerLexProfile(profile: LexProfile): void {

@@ -75,7 +75,11 @@ export function* matchComma(
 const TWO_CHAR_COMPARISONS: ReadonlySet<string> = new Set(['==', '!=', '<=', '>='])
 
 /**
- * Match comparison operators: == != < > <= >=
+ * Match two-char comparison digraphs: == != <= >=
+ *
+ * Kept non-core in the grammar: `<` / `>` are capsule delimiters, `=` is
+ * configuration/binding, `!` is action, and `<=` collides with `<=>`
+ * (see .spw/caches/journal/2026-11-14-marks-memory-timing.spw:508).
  */
 export function* matchComparison(
   state: LexerState,

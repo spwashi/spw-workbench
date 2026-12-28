@@ -33,8 +33,8 @@ import {
 } from './presets'
 import type { SpwPattern } from './types'
 
-function querySource(source: string, sel: any) {
-    const output = parse(source)
+function querySource(source: string, sel: any, lexProfile?: string) {
+    const output = parse(source, lexProfile ? { lexProfile } : undefined)
     expect(output.ast).toBeTruthy()
     return matchAll(output.ast!, sel)
 }
@@ -195,16 +195,16 @@ describe('spwq pattern matching', () => {
 
     describe('paired-boundary selectors', () => {
         const cases = [
-            { selector: '$[_]', source: '["x"]', type: 'Frame', kind: 'frame' },
-            { selector: '${_}', source: '{ x }', type: 'Body', kind: 'body' },
-            { selector: '$(_)', source: '(x)', type: 'Scope', kind: 'scope' },
-            { selector: '$<_>', source: '<tag>', type: 'Capsule', kind: 'capsule' },
-            { selector: '$<<_>>', source: '<< x >>', type: 'Stream', kind: 'stream' },
-            { selector: '$((_))', source: '((x))', type: 'NRange', kind: 'nrange' },
+            { selector: '$[_]', source: '["x"]', type: 'Frame', kind: 'frame', profile: undefined },
+            { selector: '${_}', source: '{ x }', type: 'Body', kind: 'body', profile: undefined },
+            { selector: '$(_)', source: '(x)', type: 'Scope', kind: 'scope', profile: undefined },
+            { selector: '$<_>', source: '<tag>', type: 'Capsule', kind: 'capsule', profile: undefined },
+            { selector: '$<<_>>', source: '<< x >>', type: 'Stream', kind: 'stream', profile: undefined },
+            { selector: '$((_))', source: '((x))', type: 'NRange', kind: 'nrange', profile: 'nrange' },
         ] as const
 
-        it.each(cases)('matches $kind as a first-class boundary', ({ selector, source, type, kind }) => {
-            const matches = querySource(source, parseSelector(selector))
+        it.each(cases)('matches $kind as a first-class boundary', ({ selector, source, type, kind, profile }) => {
+            const matches = querySource(source, parseSelector(selector), profile)
             expect(matches).toHaveLength(1)
             expect(matches[0]?.node.type).toBe(type)
             expect(matches[0]?.evidence.participants[0]?.placeholder).toBe(true)

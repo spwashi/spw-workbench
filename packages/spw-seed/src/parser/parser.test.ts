@@ -312,11 +312,13 @@ describe('Parser', () => {
   })
 
   describe('Extended Constructs', () => {
-    it('parses n-range wrapper', () => {
-      const result = parse('(( !["x"] ))')
-      expect(result.success).toBe(true)
-      const expression = primaryExpression(result)
-      expect(expression.terms[0]?.type).toBe('NRange')
+    it('parses (( !["x"] )) as nested Scope by default and NRange with opt-in profile', () => {
+      const def = parse('(( !["x"] ))')
+      expect(def.success).toBe(true)
+      expect(primaryExpression(def).terms[0]?.type).toBe('Scope')
+      const optIn = parse('(( !["x"] ))', { lexProfile: 'nrange' })
+      expect(optIn.success).toBe(true)
+      expect(primaryExpression(optIn).terms[0]?.type).toBe('NRange')
     })
 
     it('parses streaming boundary', () => {

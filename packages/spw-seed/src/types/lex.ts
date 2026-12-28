@@ -31,6 +31,11 @@ export interface LexProfile {
   disabledConnectors?: string[]
   /** Treat unknown characters as text tokens instead of errors. */
   unknownAsText?: boolean
+  /**
+   * Fuse `((` / `))` into n-range delimiters instead of plain nested `(` / `)`.
+   * Defaults to `false` so doubling `(` matches `[[` and `{{` (nesting).
+   */
+  nrangeDelimiters?: boolean
   /** Allowed quote characters for string literals (default: ["\"", "'"]). */
   stringQuotes?: string[]
 }

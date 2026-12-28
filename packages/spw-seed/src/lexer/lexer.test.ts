@@ -209,11 +209,18 @@ describe('Lexer', () => {
   })
 
   describe('Extended containers', () => {
-    it('tokenizes n-range delimiters', () => {
-      const { tokens } = lex('((x))')
-      const filtered = tokens.filter(t => t.type !== 'WHITESPACE' && t.type !== 'EOF')
-      expect(filtered[0].type).toBe('NRANGE_OPEN')
-      expect(filtered[filtered.length - 1].type).toBe('NRANGE_CLOSE')
+    it('treats ((x)) as nested scope parens by default and n-range only with opt-in profile', () => {
+      const def = lex('((x))').tokens.filter(t => t.type !== 'WHITESPACE' && t.type !== 'EOF')
+      expect(def.map(t => t.type)).toEqual([
+        'CONTAINER_OPEN',
+        'CONTAINER_OPEN',
+        'IDENTIFIER',
+        'CONTAINER_CLOSE',
+        'CONTAINER_CLOSE',
+      ])
+      const optIn = lex('((x))', { profile: 'nrange' }).tokens.filter(t => t.type !== 'WHITESPACE' && t.type !== 'EOF')
+      expect(optIn[0].type).toBe('NRANGE_OPEN')
+      expect(optIn[optIn.length - 1].type).toBe('NRANGE_CLOSE')
     })
 
     it('tokenizes streaming delimiters', () => {

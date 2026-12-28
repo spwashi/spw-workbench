@@ -81,9 +81,15 @@ const SPACE = /\s/
  * so a partially written surface still colours. Offsets are absolute into
  * `source`, so callers can slice without re-deriving positions.
  */
-export function scan(source: string): LiteToken[] {
+export interface LiteScanOptions {
+  /** Fuse `((` / `))` into n-range bounds (default `false`: plain nested `scope` parens). */
+  nrangeDelimiters?: boolean
+}
+
+export function scan(source: string, options: LiteScanOptions = {}): LiteToken[] {
   const out: LiteToken[] = []
   const n = source.length
+  const nrangeDelimiters = options.nrangeDelimiters === true
   let i = 0
   let streams = 0
   let nranges = 0
@@ -194,9 +200,9 @@ export function scan(source: string): LiteToken[] {
     }
 
     let bound = matchBound(source, i)
-    // (( opens an n-range only when a matching )) closes it at depth 0 (O((V + E) log V) is two scopes).
-    if (bound && bound.kind === 'nrange' && !bound.closing && !hasMatchingNRangeClose(source, i)) {
-      bound = { text: '(', kind: 'scope', closing: false }
+    // (( / )) are plain nested scope parens by default (matching [[ and {{); n-range fusion is opt-in.
+    if (bound && bound.kind === 'nrange' && !nrangeDelimiters) {
+      bound = { text: bound.closing ? ')' : '(', kind: 'scope', closing: bound.closing }
     }
     // >> and )) close a stream / n-range only while one is open; otherwise they are single > / ) closes.
     if (bound && bound.kind === 'stream' && bound.closing && streams === 0) bound = { text: '>', kind: 'capsule', closing: true }
@@ -260,26 +266,6 @@ export function scan(source: string): LiteToken[] {
   }
 
   return out
-}
-
-function hasMatchingNRangeClose(source: string, offset: number): boolean {
-  let depth = 0
-  for (let i = offset + 2; i < source.length; i++) {
-    const ch = source[i]!
-    if (ch === '"' || ch === "'" || ch === '`') {
-      i = scanQuoted(source, i, ch) - 1
-      continue
-    }
-    if (ch === '(') {
-      depth++
-      continue
-    }
-    if (ch === ')') {
-      if (depth === 0) return source[i + 1] === ')'
-      depth--
-    }
-  }
-  return false
 }
 
 function scanQuoted(source: string, from: number, quote: string): number {

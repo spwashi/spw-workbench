@@ -144,11 +144,11 @@ describe('a fallback says where the read stopped', () => {
   })
 
   it.each([
-    ['<open_capsule', '<', '>'],
-    ['<< open_stream ; a', '<<', '>>'],
-    ['(( open_nrange', '((', '))'],
-  ] as const)('reads an unclosed extended bound %j at EOF as a hole', (source, opener, close) => {
-    const { completeness, warnings } = prose(source)
+    ['<open_capsule', '<', '>', 'prose'],
+    ['<< open_stream ; a', '<<', '>>', 'prose'],
+    ['(( open_nrange', '((', '))', 'nrange'],
+  ] as const)('reads an unclosed extended bound %j at EOF as a hole', (source, opener, close, profile) => {
+    const { completeness, warnings } = parse(source, { lexProfile: profile })
     expect(completeness.proseFallback).toBe(false)
     expect(completeness.stop!.found).toBe('EOF')
     expect(completeness.stop!.unclosed).toMatchObject({ value: opener, position: { line: 1, column: 1 } })
