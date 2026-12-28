@@ -10,9 +10,12 @@ import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import {
+  activePlanCitationsFor,
   buildReferenceGraph,
   inboundCitationsFor,
   invalidateReferenceGraph,
+  isActivePlanPath,
+  isArchivedPath,
   resetReferenceGraph,
   warmCitationIndex,
 } from '../handlers/reference-graph'
@@ -208,6 +211,47 @@ describe('citation index — who cites a file, and which key', () => {
     warmCitationIndex(deps, () => { landings += 1 })
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(landings).toBe(1)
+  })
+
+  it('filters archived plans by directory segment without dropping archive-tools or affecting orphan reporting', async () => {
+    await write('surface.spw', '#>surface\n')
+    await write('canon_orphan.spw', '#>orphan\n')
+    await write(
+      '.agents/plans/live/index.spw',
+      '@target: ~"../../../surface.spw"\nagain = ~"../../../surface.spw#surface"\n',
+    )
+    await write('.agents/plans/archive/old/index.spw', '@target: ~"../../../../surface.spw"\n')
+    await write('.agents/plans/archive-tools/index.spw', '@target: ~"../../../surface.spw"\n')
+
+    expect(isArchivedPath('.agents/plans/archive/old/index.spw')).toBe(true)
+    expect(isArchivedPath('.agents/plans/_archive/old/index.spw')).toBe(true)
+    expect(isArchivedPath('.agents/plans/archive-tools/index.spw')).toBe(false)
+    expect(isActivePlanPath('.agents/plans/live/index.spw')).toBe(true)
+    expect(isActivePlanPath('.agents/plans/archive-tools/index.spw')).toBe(true)
+    expect(isActivePlanPath('.agents/plans/archive/old/index.spw')).toBe(false)
+
+    const report = await buildReferenceGraph(makeDeps())
+    const surfacePath = path.join(root, 'surface.spw')
+    const inbound = inboundCitationsFor(surfacePath, root)!
+
+    expect(activePlanCitationsFor(surfacePath, root)).toEqual([
+      '.agents/plans/archive-tools/index.spw',
+      '.agents/plans/live/index.spw',
+    ])
+    expect(inbound.activePlans).toEqual([
+      '.agents/plans/archive-tools/index.spw',
+      '.agents/plans/live/index.spw',
+    ])
+    // Archived plan does not inflate incoming file/citation counts.
+    expect(inbound).toMatchObject({ files: 2, citations: 3 })
+    expect(report.hubs[0]).toMatchObject({
+      path: 'surface.spw',
+      inbound: 2,
+      referrers: ['.agents/plans/archive-tools/index.spw', '.agents/plans/live/index.spw'],
+      activePlans: ['.agents/plans/archive-tools/index.spw', '.agents/plans/live/index.spw'],
+    })
+    // Orphan reporting stays strictly independent (.agents/ plans never appear as orphans).
+    expect(report.orphans).toEqual(['canon_orphan.spw'])
   })
 
   it('counts only citers the workspace index holds: no .tmp or release copies, no mounted workbench', async () => {

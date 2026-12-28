@@ -32,8 +32,10 @@ export interface ReferenceGraphEntry {
   path: string
   inbound: number
   outbound: number
-  /** Surfaces that point here, workspace-relative. */
+  /** Active (non-archived) surfaces that point here, workspace-relative. */
   referrers: string[]
+  /** Active (non-archived) `.agents/plans/` surfaces that point here, workspace-relative, deduplicated. */
+  activePlans?: string[]
 }
 
 export interface ReferenceGraphReport {
@@ -72,9 +74,42 @@ export interface CitationCount {
 export interface InboundCitations extends CitationCount {
   /** Citations that name a `#key` in this surface, by key. */
   fragments: ReadonlyMap<string, CitationCount>
+  /** Active (non-archived) `.agents/plans/` surfaces citing this file, workspace-relative, sorted and deduplicated. */
+  activePlans: readonly string[]
 }
 
-const NO_CITATIONS: InboundCitations = { files: 0, citations: 0, sites: [], fragments: new Map() }
+const NO_CITATIONS: InboundCitations = {
+  files: 0,
+  citations: 0,
+  sites: [],
+  fragments: new Map(),
+  activePlans: [],
+}
+
+/** Split a workspace-relative path into non-empty POSIX segments. */
+function pathSegments(relativePath: string): string[] {
+  return relativePath.split(/[\\/]+/).filter(Boolean)
+}
+
+/**
+ * True when any enclosing directory segment is strictly `archive` or `_archive`.
+ * Directory names that merely begin with `archive` (such as `archive-tools`) stay active.
+ */
+export function isArchivedPath(relativePath: string): boolean {
+  const dirs = pathSegments(relativePath).slice(0, -1)
+  return dirs.some((segment) => segment === 'archive' || segment === '_archive')
+}
+
+/** True when a workspace-relative path sits inside `.agents/plans/` and is not under an archive directory segment. */
+export function isActivePlanPath(relativePath: string): boolean {
+  const segments = pathSegments(relativePath)
+  return segments[0] === '.agents' && segments[1] === 'plans' && !isArchivedPath(relativePath)
+}
+
+/** Filter a list of workspace-relative referrers down to unique, sorted active plans. */
+export function activePlanReferrers(referrers: readonly string[]): string[] {
+  return [...new Set(referrers.filter(isActivePlanPath))].sort()
+}
 
 /**
  * Surfaces that are not expected to be pointed at.
@@ -83,9 +118,12 @@ const NO_CITATIONS: InboundCitations = { files: 0, citations: 0, sites: [], frag
  * surfaces have been deliberately cut loose, and agent working surfaces —
  * plans, streams — are written to be read directly rather than linked from
  * canon. Counting them as orphans buries the ones that indicate real drift.
+ *
+ * Kept strictly independent from incoming-link / active-plan filtering.
  */
 function expectsReferrers(relativePath: string): boolean {
-  return !relativePath.includes('_archive/') && !relativePath.startsWith('.agents/')
+  const segments = pathSegments(relativePath)
+  return !isArchivedPath(relativePath) && segments[0] !== '.agents'
 }
 
 interface CachedGraph {
@@ -208,7 +246,10 @@ async function computeGraph(deps: HandlerDeps): Promise<CachedGraph> {
 
   const inbound = new Map<string, Set<string>>()
   const outbound = new Map<string, number>()
-  const byTarget = new Map<string, { file: CitationTally; fragments: Map<string, CitationTally> }>()
+  const byTarget = new Map<
+    string,
+    { file: CitationTally; fragments: Map<string, CitationTally>; activePlans: Set<string> }
+  >()
   let unresolved = 0
   let external = 0
 
@@ -248,6 +289,8 @@ async function computeGraph(deps: HandlerDeps): Promise<CachedGraph> {
   for (const entry of resolved) {
     if (!entry) continue
     const from = relative(entry.file)
+    const fromArchived = isArchivedPath(from)
+    const fromActivePlan = isActivePlanPath(from)
     let surfaceTargets = 0
 
     for (const { target, hit } of entry.targets) {
@@ -258,17 +301,20 @@ async function computeGraph(deps: HandlerDeps): Promise<CachedGraph> {
       }
       // A surface referring to itself says nothing about its standing.
       if (to === from) continue
+      // Archived surfaces (e.g. `.agents/plans/archive/...`) do not inflate active incoming counts.
+      if (fromArchived) continue
       inbound.get(to)!.add(from)
       surfaceTargets += 1
       edges += 1
 
       let tally = byTarget.get(target)
       if (!tally) {
-        tally = { file: new CitationTally(), fragments: new Map() }
+        tally = { file: new CitationTally(), fragments: new Map(), activePlans: new Set() }
         byTarget.set(target, tally)
       }
       const site = siteOf(entry.file, hit)
       tally.file.add(site)
+      if (fromActivePlan) tally.activePlans.add(from)
       const key = fragmentOf(hit.target)
       if (key) {
         let keyed = tally.fragments.get(key)
@@ -280,12 +326,17 @@ async function computeGraph(deps: HandlerDeps): Promise<CachedGraph> {
     outbound.set(from, surfaceTargets)
   }
 
-  const entries: ReferenceGraphEntry[] = [...inbound.entries()].map(([surface, referrers]) => ({
-    path: surface,
-    inbound: referrers.size,
-    outbound: outbound.get(surface) ?? 0,
-    referrers: [...referrers].sort(),
-  }))
+  const entries: ReferenceGraphEntry[] = [...inbound.entries()].map(([surface, referrers]) => {
+    const sortedReferrers = [...referrers].sort()
+    const plans = activePlanReferrers(sortedReferrers)
+    return {
+      path: surface,
+      inbound: referrers.size,
+      outbound: outbound.get(surface) ?? 0,
+      referrers: sortedReferrers,
+      ...(plans.length > 0 ? { activePlans: plans } : {}),
+    }
+  })
 
   const report: ReferenceGraphReport = {
     surfaces: entries.length,
@@ -307,7 +358,11 @@ async function computeGraph(deps: HandlerDeps): Promise<CachedGraph> {
   for (const [target, tally] of byTarget) {
     const fragments = new Map<string, CitationCount>()
     for (const [key, keyed] of tally.fragments) fragments.set(key, keyed.count())
-    citations.set(target, { ...tally.file.count(), fragments })
+    citations.set(target, {
+      ...tally.file.count(),
+      fragments,
+      activePlans: [...tally.activePlans].sort(),
+    })
   }
 
   return { root, builtAtBeat, report, citations }
@@ -364,6 +419,15 @@ export async function buildReferenceGraph(
 export function inboundCitationsFor(filePath: string, workspaceRoot: string): InboundCitations | null {
   if (!cache || cache.root !== workspaceRoot) return null
   return cache.citations.get(filePath) ?? NO_CITATIONS
+}
+
+/**
+ * Active (non-archived) `.agents/plans/` surfaces citing `filePath`, sorted and
+ * deduplicated. Returns null while the reference graph cache is cold.
+ */
+export function activePlanCitationsFor(filePath: string, workspaceRoot: string): readonly string[] | null {
+  const inbound = inboundCitationsFor(filePath, workspaceRoot)
+  return inbound ? inbound.activePlans : null
 }
 
 /**
