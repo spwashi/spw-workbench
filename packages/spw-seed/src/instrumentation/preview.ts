@@ -114,7 +114,9 @@ function describeCapsule(cap: CapsuleNode): string {
       ? cap.channel.token.value
       : cap.channel?.type === 'Identifier'
         ? cap.channel.token.value
-        : '')
+        : cap.interior
+          ? describeSequence(cap.interior)
+          : '')
   const frame = cap.frame ? describeFrame(cap.frame) : ''
   const body = cap.body ? `{${describeBody(cap.body)}}` : ''
   const shell = `<${channel || 'capsule'}${frame}>${body}`
@@ -147,13 +149,19 @@ function describeTerm(term: ExpressionNode['terms'][number] | any): string {
     case 'Bullet': return describeBullet(term as BulletNode)
     case 'PathRef': return describePathRef(term as PathRefNode)
     case 'Operation': return describeOperation(term as OperationNode)
-    case 'Reference': return describeReference(term as ReferenceNode)
+    case 'Reference': {
+      const ref = term as ReferenceNode
+      return `${describeReference(ref)}${renderOrderedSlots(ref, false)}`
+    }
     case 'Scope': return describeScope(term as ScopeNode)
     case 'Capsule': return describeCapsule(term as CapsuleNode)
     case 'Stream': return describeStream(term as StreamNode)
     case 'NRange': return describeNRange(term as NRangeNode)
     case 'Literal': return (term as LiteralNode).token.value
-    case 'Identifier': return (term as IdentifierNode).token.value
+    case 'Identifier': {
+      const id = term as IdentifierNode
+      return `${id.token.value}${renderOrderedSlots(id, false)}`
+    }
     case 'Annotation': {
       const a = term as AnnotationNode
       if (!a.value) return `~#${a.name.value}`

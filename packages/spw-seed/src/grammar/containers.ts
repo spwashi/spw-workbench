@@ -35,6 +35,7 @@ import {
   identifier,
   colon,
   comma,
+  arrow,
   capsuleOpen,
   capsuleClose,
   streamOpen,
@@ -66,7 +67,7 @@ import { sequenceNode, expressionNode, operationNode, scheduleSeparator } from '
  * reads as three arms, the same list `<< a ; b ; c >>` yields as steps.
  */
 type FrameItem = LiteralNode | ReferenceNode | ParameterNode | OperationNode
-type FrameSeparator = Token<'COMMA'> | Token<'CONNECTOR'>
+type FrameSeparator = Token<'COMMA'> | Token<'ARROW'> | Token<'CONNECTOR'>
 
 /**
  * Frame content intentionally omits `ConditionNode` (`==`, `!=`, `<=`, `>=`):
@@ -82,7 +83,7 @@ const frameContent: Parser<KeptSeparation<FrameItem, FrameSeparator>> = named('f
       // expressions imports containers. In a bundled server these bindings can still be initializing.
       lazy(() => operationNode),
     ),
-    choice<Token<'COMMA'> | Token<'CONNECTOR'>>(comma, lazy(() => scheduleSeparator))
+    choice<FrameSeparator>(comma, arrow, lazy(() => scheduleSeparator))
   )
 )
 

@@ -95,7 +95,16 @@ export const parameterNode: Parser<ParameterNode> = named('parameter',
     consumed += valueStep.value.consumed
 
     let value = valueStep.value.value as ExpressionNode
-    if (value.type === 'Expression' && value.connectors.length == 0 && value.terms.length == 1) {
+    if (
+      value.type === 'Expression'
+      && value.connectors.length == 0
+      && value.terms.length == 1
+      && !value.frame
+      && !value.body
+      && !value.scope
+      && !value.capsule
+      && !value.modifiers
+    ) {
       const only = value.terms[0] as any
       if (only.type === 'Literal' || only.type === 'Reference') {
         value = only

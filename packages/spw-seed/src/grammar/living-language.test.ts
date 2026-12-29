@@ -79,4 +79,47 @@ describe('living-language parser & lexer upgrades', () => {
     expect(res.errors).toEqual([])
     expect(res.warnings).toEqual([])
   })
+
+  it('keeps noun slots, unit capsules, and postfix marks bound to each arm in connector chains and equations', () => {
+    const eq = expressions('delta: pulse[t] - draw[t] + +13<wk>')
+    expect(eq).toHaveLength(1)
+    expect(previewAST(parse('delta: pulse[t] - draw[t] + +13<wk>', { eventPolicy: 'none' }).ast)).toBe(
+      'delta: pulse[t] - draw[t] + +13<wk>',
+    )
+
+    const band = expressions('cap_band: 1_090_000..1_900_000<usd>')
+    expect(band).toHaveLength(1)
+    expect(previewAST(parse('cap_band: 1_090_000..1_900_000<usd>', { eventPolicy: 'none' }).ast)).toBe(
+      'cap_band: 1_090_000 .. 1_900_000<usd>',
+    )
+
+    const rateBand = expressions('pulse: 117<usd/wk>..130<usd/wk>')
+    expect(rateBand).toHaveLength(1)
+    expect(previewAST(parse('pulse: 117<usd/wk>..130<usd/wk>', { eventPolicy: 'none' }).ast)).toBe(
+      'pulse: 117<usd / wk> .. 130<usd / wk>',
+    )
+
+    const pct = expressions('share: 55%..86% , sum: 50% + 20% - 13%')
+    expect(pct).toHaveLength(2)
+    expect(previewAST(parse('55%..86%', { eventPolicy: 'none' }).ast)).toBe('55% .. 86%')
+    expect(previewAST(parse('50% + 20% - 13%', { eventPolicy: 'none' }).ast)).toBe('50% + 20% - 13%')
+
+    const pipeline = expressions(
+      'pipeline: seed_forge[15<min>] ~> worker[allowlist, coarsen(13<wk>)] ~> glassbox_folio[0<req>, 13<yr>]',
+    )
+    expect(pipeline).toHaveLength(1)
+
+    const bridge = expressions('membrane: household <-> practitioner <-> worker_projected_spw <-> business_owner')
+    expect(bridge).toHaveLength(1)
+
+    const fnSum = expressions('total: f(x) + g(y) - sum[i=1..n]{ x_i }')
+    expect(fnSum).toHaveLength(1)
+    expect(previewAST(parse('f(x) + g(y)', { eventPolicy: 'none' }).ast)).toBe('f(x) + g(y)')
+
+    const postChain = expressions('door~ ~> latch! <-> port%[count]')
+    expect(postChain).toHaveLength(1)
+    expect(previewAST(parse('door~ ~> latch! <-> port%[count]', { eventPolicy: 'none' }).ast)).toBe(
+      'door~ ~> latch! <-> port%[count]',
+    )
+  })
 })

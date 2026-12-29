@@ -1,4 +1,4 @@
-import type { ASTNode, ExpressionNode, OperationNode } from './types/ast'
+import type { ASTNode, ExpressionNode, IdentifierNode, OperationNode, ReferenceNode } from './types/ast'
 import type { ONFConstructionFrame, ONFNode, PostfixAttachmentKind } from './types/ast/onf'
 import type { Span } from './types/position'
 import type { ModifierKind } from './types/token'
@@ -7,6 +7,38 @@ const POSTFIX_KINDS = ['frame', 'body', 'scope', 'capsule'] as const
 
 function copySpan(span: Span): Span {
   return { start: { ...span.start }, end: { ...span.end } }
+}
+
+/** Preserve same-line postfix slots attached directly to a noun/reference chain arm. */
+export function preserveTermConstruction(
+  term: IdentifierNode | ReferenceNode,
+  head: ONFNode,
+  normalize: (node: ASTNode) => ONFNode,
+): ONFNode {
+  const attachments = POSTFIX_KINDS.flatMap(kind => {
+    const node = term[kind]
+    return node ? [{ kind, node }] : []
+  }).sort((a, b) => a.node.span.start.offset - b.node.span.start.offset)
+  if (attachments.length === 0) return head
+
+  const headSpan: Span = term.type === 'Identifier'
+    ? copySpan(term.token.span)
+    : copySpan({
+        start: term.span.start,
+        end: term.path[term.path.length - 1]?.span.end ?? attachments[0]!.node.span.start,
+      })
+
+  const construction: ONFConstructionFrame = {
+    version: 'spw.onf.construction/1',
+    source: copySpan(term.span),
+    head: headSpan,
+    attachments: attachments.map(({ kind, node }) => ({ kind, source: copySpan(node.span) })),
+  }
+  return {
+    sigil: '_',
+    args: [head, ...attachments.map(({ node }) => normalize(node))],
+    frames: { reg: 'construction', construction },
+  }
 }
 
 /** args[0] is the head; subsequent args follow the authored attachment order. */

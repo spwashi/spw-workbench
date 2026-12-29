@@ -1,6 +1,19 @@
 import { parse, type ParseOutput } from './parser'
-import type { ExpressionNode, OperationNode, Position, SeedNode, Span, TermNode } from './types'
-import { normalizePerspective, preserveExpressionConstruction } from './normalize-construction'
+import type {
+  ExpressionNode,
+  IdentifierNode,
+  OperationNode,
+  Position,
+  ReferenceNode,
+  SeedNode,
+  Span,
+  TermNode,
+} from './types'
+import {
+  normalizePerspective,
+  preserveExpressionConstruction,
+  preserveTermConstruction,
+} from './normalize-construction'
 import type { ONFNode } from './types/ast/onf'
 import { withCoupling } from './types/coupling'
 
@@ -714,9 +727,12 @@ function normalizeNode(node: ASTNode, lower: (node: ASTNode) => ONFNode): ONFNod
     }
 
     case 'Identifier': {
-      const id = (node as any).token.value
-      if (id === '_') return { sigil: '_', args: [], frames: { reg: 'hole' } }
-      return { sigil: '_', args: [], frames: { reg: 'id', value: id } }
+      const idNode = node as IdentifierNode
+      const id = idNode.token.value
+      const base: ONFNode = id === '_'
+        ? { sigil: '_', args: [], frames: { reg: 'hole' } }
+        : { sigil: '_', args: [], frames: { reg: 'id', value: id } }
+      return preserveTermConstruction(idNode, base, lower)
     }
 
     case 'Literal': {
@@ -731,7 +747,9 @@ function normalizeNode(node: ASTNode, lower: (node: ASTNode) => ONFNode): ONFNod
     }
 
     case 'Reference': {
-      return { sigil: '@', args: [], frames: { reg: 'ref', value: (node as any).raw || 'ref' } }
+      const refNode = node as ReferenceNode
+      const base: ONFNode = { sigil: '@', args: [], frames: { reg: 'ref', value: refNode.raw || 'ref' } }
+      return preserveTermConstruction(refNode, base, lower)
     }
 
     case 'Annotation': {

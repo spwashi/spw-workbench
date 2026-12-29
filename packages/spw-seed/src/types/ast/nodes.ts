@@ -271,9 +271,9 @@ export interface FrameNode extends ASTNode {
    * where the items were juxtaposed, so `#[a ; b]`, `#[a, b]` and `#[a b]` keep
    * what was written.
    */
-  separators?: (Token<'COMMA'> | Token<'CONNECTOR'> | undefined)[]
+  separators?: (Token<'COMMA'> | Token<'ARROW'> | Token<'CONNECTOR'> | undefined)[]
   /** A separator written after the last item (`[a, b,]`); it joins nothing. */
-  trailing?: Token<'COMMA'> | Token<'CONNECTOR'>
+  trailing?: Token<'COMMA'> | Token<'ARROW'> | Token<'CONNECTOR'>
 }
 
 export interface BodyNode extends ASTNode {
@@ -291,6 +291,11 @@ export interface ReferenceNode extends ASTNode {
   type: 'Reference'
   path: Token<'IDENTIFIER'>[]
   raw?: string
+  frame?: FrameNode
+  body?: BodyNode
+  scope?: ScopeNode
+  capsule?: CapsuleNode
+  slotOrder?: SlotAttachmentKind[]
 }
 
 export interface LiteralNode extends ASTNode {
@@ -302,6 +307,12 @@ export interface LiteralNode extends ASTNode {
 export interface IdentifierNode extends ASTNode {
   type: 'Identifier'
   token: Token<'IDENTIFIER'>
+  /** Same-line postfix slots bound to this noun arm inside a connector chain. */
+  frame?: FrameNode
+  body?: BodyNode
+  scope?: ScopeNode
+  capsule?: CapsuleNode
+  slotOrder?: SlotAttachmentKind[]
 }
 
 // ============================================================================

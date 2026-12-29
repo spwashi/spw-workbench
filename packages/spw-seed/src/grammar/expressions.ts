@@ -7,6 +7,8 @@
 import type {
   Token,
   TokenType,
+  ParseEvent,
+  ErrorEventData,
   ExpressionNode,
   SlotAttachmentKind,
   BindingNode,
@@ -875,6 +877,347 @@ function isNounPostfixOpener(token: Token): boolean {
     || (token.value === '(' && token.type === 'CONTAINER_OPEN')
 }
 
+interface TermSlotBundle {
+  frame?: FrameNode
+  body?: BodyNode
+  scope?: ScopeNode
+  capsule?: CapsuleNode
+  slotOrder: SlotAttachmentKind[]
+}
+
+function hasTermSlots(slots: TermSlotBundle): boolean {
+  return Boolean(slots.frame || slots.body || slots.scope || slots.capsule)
+}
+
+/**
+ * Fold loose noun postfix slots onto a chain arm (`Identifier`, `Reference`, or
+ * `Operation`) so multi-term equations and pipelines (`pulse[t] - draw[t]`,
+ * `f(x) + g(y)`, `forge[15<min>] ~> worker[allowlist]`) keep each arm's slots
+ * instead of floating the first arm's slots across the connector and stranding
+ * subsequent arms' slots as detached statements.
+ */
+function foldSlotsIntoTerm(term: TermNode, slots: TermSlotBundle): TermNode {
+  if (!hasTermSlots(slots)) return term
+  if (term.type !== 'Identifier' && term.type !== 'Reference' && term.type !== 'Operation') {
+    return term
+  }
+  let lastEnd = term.span.end
+  for (const node of [slots.frame, slots.body, slots.scope, slots.capsule]) {
+    if (node && node.span.end.offset > lastEnd.offset) {
+      lastEnd = node.span.end
+    }
+  }
+  const mergedOrder: SlotAttachmentKind[] = [...(term.slotOrder ?? [])]
+  for (const k of slots.slotOrder) {
+    if (!mergedOrder.includes(k)) mergedOrder.push(k)
+  }
+  return {
+    ...term,
+    span: { start: term.span.start, end: lastEnd },
+    ...(slots.frame && !term.frame ? { frame: slots.frame } : {}),
+    ...(slots.body && !term.body ? { body: slots.body } : {}),
+    ...(slots.scope && !term.scope ? { scope: slots.scope } : {}),
+    ...(slots.capsule && !term.capsule ? { capsule: slots.capsule } : {}),
+    ...(mergedOrder.length ? { slotOrder: mergedOrder } : {}),
+  }
+}
+
+type TermAttachmentStep =
+  | { failed: true; error?: ErrorEventData }
+  | { failed: false; term: TermNode | undefined; slots: TermSlotBundle; consumed: number }
+
+/**
+ * Read same-line noun postfix containers (`[frame]`, `{body}`, `(scope)`, `<capsule>`),
+ * medial/unit capsules (`117<usd/wk>`, `a<tag>b`), and glued postfix marks /
+ * mark-slots (`55%`, `door~!`, `x%[count]`) for one term arm.
+ */
+function* readTermAttachments(
+  stream: TokenStream,
+  depth: number,
+  initialTerm: TermNode | undefined,
+  termStartIndex: number,
+  anchorLine: number,
+): Generator<ParseEvent, TermAttachmentStep, void> {
+  let term = initialTerm
+  let consumed = 0
+  let postfixFrame: FrameNode | undefined
+  let postfixBody: BodyNode | undefined
+  let postfixScope: ScopeNode | undefined
+  let postfixCapsule: CapsuleNode | undefined
+  const slotOrder: SlotAttachmentKind[] = []
+  const headOp = term?.type === 'Operation' ? term : undefined
+
+  while (!headOp?.observer) {
+    const saved = stream.position
+    const savedConsumed = consumed
+    skipWhitespace(stream)
+    const opener = current(stream)
+    if (opener.span.start.line !== anchorLine) {
+      stream.position = saved
+      break
+    }
+
+    if (!postfixFrame && !headOp?.frame && opener.value === '[') {
+      const frameGen = frameNode(stream, depth + 1)
+      let frameStep = frameGen.next()
+      while (!frameStep.done) {
+        yield frameStep.value
+        frameStep = frameGen.next()
+      }
+      if (!frameStep.value.success) {
+        return { failed: true, error: frameStep.value.error }
+      }
+      postfixFrame = frameStep.value.value
+      slotOrder.push('frame')
+      consumed += frameStep.value.consumed
+      continue
+    }
+
+    if (!postfixBody && !headOp?.body && opener.value === '{') {
+      const bodyGen = bodyNode(stream, depth + 1)
+      let bodyStep = bodyGen.next()
+      while (!bodyStep.done) {
+        yield bodyStep.value
+        bodyStep = bodyGen.next()
+      }
+      if (!bodyStep.value.success) {
+        return { failed: true, error: bodyStep.value.error }
+      }
+      postfixBody = bodyStep.value.value
+      slotOrder.push('body')
+      consumed += bodyStep.value.consumed
+      continue
+    }
+
+    if (!postfixScope && !headOp?.scope && opener.value === '(' && opener.type === 'CONTAINER_OPEN') {
+      const scopeGen = scopeNode(stream, depth + 1)
+      let scopeStep = scopeGen.next()
+      while (!scopeStep.done) {
+        yield scopeStep.value
+        scopeStep = scopeGen.next()
+      }
+      if (!scopeStep.value.success) {
+        return { failed: true, error: scopeStep.value.error }
+      }
+      postfixScope = scopeStep.value.value
+      slotOrder.push('scope')
+      consumed += scopeStep.value.consumed
+      continue
+    }
+
+    if (!postfixCapsule && !headOp?.capsule && opener.type === 'CAPSULE_OPEN') {
+      const capGen = capsuleNode(stream, depth + 1)
+      let capStep = capGen.next()
+      while (!capStep.done) {
+        yield capStep.value
+        capStep = capGen.next()
+      }
+      if (!capStep.value.success) {
+        stream.position = saved
+        consumed = savedConsumed
+        break
+      }
+      const opAlreadySlotted = Boolean(
+        term?.type === 'Operation' && (term.frame || term.body),
+      )
+      const afterCap = stream.position
+      skipWhitespace(stream)
+      const nextOpener = current(stream)
+      const followedBySlot = Boolean(term && canTakePostfixMark(term))
+        && nextOpener.span.start.line === anchorLine
+        && isNounPostfixOpener(nextOpener)
+      stream.position = afterCap
+
+      if (postfixFrame || postfixBody || postfixScope || opAlreadySlotted || followedBySlot) {
+        postfixCapsule = capStep.value.value
+        slotOrder.push('capsule')
+        consumed += capStep.value.consumed
+        continue
+      }
+      stream.position = saved
+      consumed = savedConsumed
+      break
+    }
+
+    stream.position = saved
+    break
+  }
+
+  while (term && !(postfixFrame || postfixBody || postfixScope || postfixCapsule)) {
+    const saved = stream.position
+    skipWhitespace(stream)
+    if (current(stream).type !== 'CAPSULE_OPEN' || current(stream).span.start.line !== anchorLine) {
+      stream.position = saved
+      break
+    }
+
+    const capGen = capsuleNode(stream, depth + 1)
+    let capStep = capGen.next()
+    while (!capStep.done) {
+      yield capStep.value
+      capStep = capGen.next()
+    }
+
+    if (!capStep.value.success) {
+      stream.position = saved
+      break
+    }
+
+    const shell = capStep.value.value!
+    let right: TermNode | undefined
+    const afterCap = stream.position
+    skipWhitespace(stream)
+    // Prefer a tight same-line right arm; never cross a line break or swallow connectors / closers.
+    const rightTok = current(stream)
+    if (
+      rightTok.span.start.line === shell.span.end.line
+      && rightTok.type !== 'EOF'
+      && rightTok.type !== 'CONNECTOR'
+      && rightTok.type !== 'COLON'
+      && rightTok.type !== 'CONTAINER_CLOSE'
+      && rightTok.type !== 'CAPSULE_CLOSE'
+      && rightTok.type !== 'STREAM_CLOSE'
+      && rightTok.type !== 'NRANGE_CLOSE'
+      && !(rightTok.type === 'OPERATOR' && rightTok.value === '<>')
+    ) {
+      const rightGen = termNode(stream, depth + 1)
+      let rightStep = rightGen.next()
+      while (!rightStep.done) {
+        yield rightStep.value
+        rightStep = rightGen.next()
+      }
+      if (rightStep.value.success && rightStep.value.consumed > 0) {
+        right = rightStep.value.value!
+        consumed += rightStep.value.consumed
+      } else {
+        stream.position = afterCap
+      }
+    } else {
+      stream.position = afterCap
+    }
+
+    consumed += capStep.value.consumed
+    const endPos = getPosition(stream)
+    const medial: CapsuleNode = {
+      ...shell,
+      type: 'Capsule',
+      span: { start: term.span.start, end: right?.span.end ?? shell.span.end ?? endPos },
+      left: term,
+      right,
+      placement: 'medial',
+    }
+    term = medial
+  }
+
+  // Marks glued to a completed head or slotted phrase bind postfix
+  // (`foo=`, `ba!!`, `door~`, `door~!`, `door[closed]~`, `86%`), wrapping nearest first.
+  if (term) {
+    for (let pass = 0; ; pass++) {
+      const hasSlots = pass === 0 && Boolean(postfixFrame || postfixBody || postfixScope || postfixCapsule)
+      const op = term.type === 'Operation' ? term : undefined
+      const bare = term.type
+      const ownSlot = (kind: 'frame' | 'body' | 'scope') =>
+        Boolean(op?.[kind]) && !(op?.afterMark ?? []).includes(kind)
+      const headSlots = new Set<string>([
+        ...(postfixFrame || ownSlot('frame') || bare === 'Frame' ? ['['] : []),
+        ...(postfixBody || ownSlot('body') || bare === 'Body' ? ['{'] : []),
+        ...(postfixScope || ownSlot('scope') || bare === 'Scope' ? ['('] : []),
+      ])
+      const postfixCount = countPostfixMarks(stream, term, termStartIndex, headSlots)
+      for (let i = 0; i < postfixCount; i++) {
+        const opGen = operator(stream, depth + 1)
+        let opStep = opGen.next()
+        while (!opStep.done) {
+          yield opStep.value
+          opStep = opGen.next()
+        }
+        if (!opStep.value.success || !opStep.value.value) break
+        consumed += opStep.value.consumed
+        const operatorToken = opStep.value.value as Token<'OPERATOR'>
+        const attachSlots = i === 0 && hasSlots
+        term = {
+          type: 'Operation',
+          position: 'postfix',
+          span: { start: term.span.start, end: operatorToken.span.end },
+          operator: operatorToken,
+          subject: term,
+          ...(attachSlots
+            ? {
+                frame: postfixFrame,
+                body: postfixBody,
+                scope: postfixScope,
+                capsule: postfixCapsule,
+                ...(slotOrder.length ? { slotOrder: [...slotOrder] } : {}),
+              }
+            : {}),
+        }
+        if (attachSlots) {
+          postfixFrame = undefined
+          postfixBody = undefined
+          postfixScope = undefined
+          postfixCapsule = undefined
+          slotOrder.length = 0
+        }
+      }
+
+      let took = false
+      if (postfixCount > 0 && term.type === 'Operation' && term.position === 'postfix') {
+        const markEnd: number = term.operator.span.end.offset
+        for (;;) {
+          const saved = stream.position
+          if (took) skipWhitespace(stream)
+          const opener = current(stream)
+          const kind = opener.type === 'CONTAINER_OPEN'
+            && (took ? opener.span.start.line === term.span.end.line : opener.span.start.offset === markEnd)
+            ? ({ '[': 'frame', '{': 'body', '(': 'scope' } as const)[opener.value as '[' | '{' | '(']
+            : undefined
+          if (!kind || term[kind]) {
+            stream.position = saved
+            break
+          }
+          const slotGen = kind === 'frame'
+            ? frameNode(stream, depth + 1)
+            : kind === 'body' ? bodyNode(stream, depth + 1) : scopeNode(stream, depth + 1)
+          let slotStep = slotGen.next()
+          while (!slotStep.done) {
+            yield slotStep.value
+            slotStep = slotGen.next()
+          }
+          if (!slotStep.value.success || !slotStep.value.value) {
+            stream.position = saved
+            break
+          }
+          const slot = slotStep.value.value
+          consumed += slotStep.value.consumed
+          const held = term as OperationNode
+          term = {
+            ...held,
+            span: { start: held.span.start, end: slot.span.end },
+            [kind]: slot,
+            slotOrder: [...(held.slotOrder ?? []), kind],
+            afterMark: [...(held.afterMark ?? []), kind],
+          } as OperationNode
+          took = true
+        }
+      }
+      if (!took) break
+    }
+  }
+
+  return {
+    failed: false,
+    term,
+    slots: {
+      frame: postfixFrame,
+      body: postfixBody,
+      scope: postfixScope,
+      capsule: postfixCapsule,
+      slotOrder,
+    },
+    consumed,
+  }
+}
+
 /**
  * A charge-sign with no further noun ends here.
  * A following line is the next sequence step. `..` is an interval, not a boundary,
@@ -1007,286 +1350,18 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
       }
     }
 
-    // First term, then optional medial capsules: left<channel>right
-    // e.g. bagel<scent>coffee, foo<5>bar, chain a<r>b<s>c
-    let postfixFrame: FrameNode | undefined
-    let postfixBody: BodyNode | undefined
-    let postfixScope: ScopeNode | undefined
-    let postfixCapsule: CapsuleNode | undefined
-    const slotOrder: SlotAttachmentKind[] = []
     const headLine = headTerm?.span.end.line ?? chargeLine!
-    const headOp = headTerm?.type === 'Operation' ? headTerm : undefined
-
-    while (!headOp?.observer) {
-      const saved = stream.position
-      const savedConsumed = consumed
-      skipWhitespace(stream)
-      const opener = current(stream)
-      if (opener.span.start.line !== headLine) {
-        stream.position = saved
-        break
-      }
-
-      if (!postfixFrame && !headOp?.frame && opener.value === '[') {
-        const frameGen = frameNode(stream, depth + 1)
-        let frameStep = frameGen.next()
-        while (!frameStep.done) {
-          yield frameStep.value
-          frameStep = frameGen.next()
-        }
-        if (!frameStep.value.success) {
-          return { success: false, consumed: 0, error: frameStep.value.error }
-        }
-        postfixFrame = frameStep.value.value
-        slotOrder.push('frame')
-        consumed += frameStep.value.consumed
-        continue
-      }
-
-      if (!postfixBody && !headOp?.body && opener.value === '{') {
-        const bodyGen = bodyNode(stream, depth + 1)
-        let bodyStep = bodyGen.next()
-        while (!bodyStep.done) {
-          yield bodyStep.value
-          bodyStep = bodyGen.next()
-        }
-        if (!bodyStep.value.success) {
-          return { success: false, consumed: 0, error: bodyStep.value.error }
-        }
-        postfixBody = bodyStep.value.value
-        slotOrder.push('body')
-        consumed += bodyStep.value.consumed
-        continue
-      }
-
-      if (!postfixScope && !headOp?.scope && opener.value === '(' && opener.type === 'CONTAINER_OPEN') {
-        const scopeGen = scopeNode(stream, depth + 1)
-        let scopeStep = scopeGen.next()
-        while (!scopeStep.done) {
-          yield scopeStep.value
-          scopeStep = scopeGen.next()
-        }
-        if (!scopeStep.value.success) {
-          return { success: false, consumed: 0, error: scopeStep.value.error }
-        }
-        postfixScope = scopeStep.value.value
-        slotOrder.push('scope')
-        consumed += scopeStep.value.consumed
-        continue
-      }
-
-      if (!postfixCapsule && !headOp?.capsule && opener.type === 'CAPSULE_OPEN') {
-        const capGen = capsuleNode(stream, depth + 1)
-        let capStep = capGen.next()
-        while (!capStep.done) {
-          yield capStep.value
-          capStep = capGen.next()
-        }
-        if (!capStep.value.success) {
-          stream.position = saved
-          consumed = savedConsumed
-          break
-        }
-        const opAlreadySlotted = Boolean(
-          headTerm?.type === 'Operation' && (headTerm.frame || headTerm.body),
-        )
-        const afterCap = stream.position
-        skipWhitespace(stream)
-        const nextOpener = current(stream)
-        const followedBySlot = Boolean(headTerm && canTakePostfixMark(headTerm))
-          && nextOpener.span.start.line === headLine
-          && isNounPostfixOpener(nextOpener)
-        stream.position = afterCap
-
-        if (postfixFrame || postfixBody || postfixScope || opAlreadySlotted || followedBySlot) {
-          postfixCapsule = capStep.value.value
-          slotOrder.push('capsule')
-          consumed += capStep.value.consumed
-          continue
-        }
-        stream.position = saved
-        consumed = savedConsumed
-        break
-      }
-
-      stream.position = saved
-      break
+    const headAttached = yield* readTermAttachments(stream, depth, headTerm, headStartIndex, headLine)
+    if (headAttached.failed) {
+      return { success: false, consumed: 0, error: headAttached.error }
     }
-
-    while (headTerm && !(postfixFrame || postfixBody || postfixScope || postfixCapsule)) {
-      const saved = stream.position
-      skipWhitespace(stream)
-      if (current(stream).type !== 'CAPSULE_OPEN' || current(stream).span.start.line !== headLine) {
-        stream.position = saved
-        break
-      }
-
-      const capGen = capsuleNode(stream, depth + 1)
-      let capStep = capGen.next()
-      while (!capStep.done) {
-        yield capStep.value
-        capStep = capGen.next()
-      }
-
-      if (!capStep.value.success) {
-        stream.position = saved
-        break
-      }
-
-      const shell = capStep.value.value!
-      let right: TermNode | undefined
-      const afterCap = stream.position
-      skipWhitespace(stream)
-      // Prefer a tight same-line right arm; never cross a line break or swallow connectors / closers.
-      const rightTok = current(stream)
-      if (
-        rightTok.span.start.line === shell.span.end.line
-        && rightTok.type !== 'EOF'
-        && rightTok.type !== 'CONNECTOR'
-        && rightTok.type !== 'COLON'
-        && rightTok.type !== 'CONTAINER_CLOSE'
-        && rightTok.type !== 'CAPSULE_CLOSE'
-        && rightTok.type !== 'STREAM_CLOSE'
-        && rightTok.type !== 'NRANGE_CLOSE'
-        && !(rightTok.type === 'OPERATOR' && rightTok.value === '<>')
-      ) {
-        const rightGen = termNode(stream, depth + 1)
-        let rightStep = rightGen.next()
-        while (!rightStep.done) {
-          yield rightStep.value
-          rightStep = rightGen.next()
-        }
-        if (rightStep.value.success && rightStep.value.consumed > 0) {
-          right = rightStep.value.value!
-          consumed += rightStep.value.consumed
-        } else {
-          stream.position = afterCap
-        }
-      } else {
-        stream.position = afterCap
-      }
-
-      consumed += capStep.value.consumed
-      const endPos = getPosition(stream)
-      const medial: CapsuleNode = {
-        ...shell,
-        type: 'Capsule',
-        span: { start: headTerm.span.start, end: right?.span.end ?? shell.span.end ?? endPos },
-        left: headTerm,
-        right,
-        placement: 'medial',
-      }
-      headTerm = medial
-    }
-
-    // Marks glued to a completed head or slotted phrase bind postfix
-    // (`foo=`, `ba!!`, `door~`, `door~!`, `door[closed]~`), wrapping nearest first.
-    if (headTerm) {
-      // After a mark takes its bracket (`x%[a]`), more slots and marks can
-      // follow (`x%[a]{b}`, `x%[a]!`), so read marks and their slots again
-      // until neither is left.
-      for (let pass = 0; ; pass++) {
-        const hasSlots = pass === 0 && Boolean(postfixFrame || postfixBody || postfixScope || postfixCapsule)
-        // The slots the head already holds, whether still loose here or kept
-        // on an operation head (`!foo[a]`): a bracket of the same kind is not
-        // the mark's (`!foo[a]%[b]` reads as before).
-        // A head that is itself a bracket (`{hinge}.{frame}`) holds its own
-        // kind the same way.
-        // A bracket an earlier mark took as its own slot is not held: each
-        // mark in a chain takes its own (`a.{b}.{c}`, `x%[a]%[b]`).
-        const op = headTerm.type === 'Operation' ? headTerm : undefined
-        const bare = headTerm.type
-        const ownSlot = (kind: 'frame' | 'body' | 'scope') =>
-          Boolean(op?.[kind]) && !(op?.afterMark ?? []).includes(kind)
-        const headSlots = new Set<string>([
-          ...(postfixFrame || ownSlot('frame') || bare === 'Frame' ? ['['] : []),
-          ...(postfixBody || ownSlot('body') || bare === 'Body' ? ['{'] : []),
-          ...(postfixScope || ownSlot('scope') || bare === 'Scope' ? ['('] : []),
-        ])
-        const postfixCount = countPostfixMarks(stream, headTerm, headStartIndex, headSlots)
-        for (let i = 0; i < postfixCount; i++) {
-          const opGen = operator(stream, depth + 1)
-          let opStep = opGen.next()
-          while (!opStep.done) {
-            yield opStep.value
-            opStep = opGen.next()
-          }
-          if (!opStep.value.success || !opStep.value.value) break
-          consumed += opStep.value.consumed
-          const operatorToken = opStep.value.value as Token<'OPERATOR'>
-          const attachSlots = i === 0 && hasSlots
-          headTerm = {
-            type: 'Operation',
-            position: 'postfix',
-            span: { start: headTerm.span.start, end: operatorToken.span.end },
-            operator: operatorToken,
-            subject: headTerm,
-            ...(attachSlots
-              ? {
-                  frame: postfixFrame,
-                  body: postfixBody,
-                  scope: postfixScope,
-                  capsule: postfixCapsule,
-                  ...(slotOrder.length ? { slotOrder: [...slotOrder] } : {}),
-                }
-              : {}),
-          }
-          if (attachSlots) {
-            postfixFrame = undefined
-            postfixBody = undefined
-            postfixScope = undefined
-            postfixCapsule = undefined
-            slotOrder.length = 0
-          }
-        }
-
-        // A bracket written against the last mark is that mark's slot, and
-        // further brackets on the same line join it as they would a head.
-        let took = false
-        if (postfixCount > 0 && headTerm.type === 'Operation' && headTerm.position === 'postfix') {
-          const markEnd: number = headTerm.operator.span.end.offset
-          for (;;) {
-            const saved = stream.position
-            if (took) skipWhitespace(stream)
-            const opener = current(stream)
-            const kind = opener.type === 'CONTAINER_OPEN'
-              && (took ? opener.span.start.line === headTerm.span.end.line : opener.span.start.offset === markEnd)
-              ? ({ '[': 'frame', '{': 'body', '(': 'scope' } as const)[opener.value as '[' | '{' | '(']
-              : undefined
-            if (!kind || headTerm[kind]) {
-              stream.position = saved
-              break
-            }
-            const slotGen = kind === 'frame'
-              ? frameNode(stream, depth + 1)
-              : kind === 'body' ? bodyNode(stream, depth + 1) : scopeNode(stream, depth + 1)
-            let slotStep = slotGen.next()
-            while (!slotStep.done) {
-              yield slotStep.value
-              slotStep = slotGen.next()
-            }
-            if (!slotStep.value.success || !slotStep.value.value) {
-              // Leave the bracket to be read as before rather than fail the
-              // whole expression with the stream already moved past the mark.
-              stream.position = saved
-              break
-            }
-            const slot = slotStep.value.value
-            consumed += slotStep.value.consumed
-            const held = headTerm as OperationNode
-            headTerm = {
-              ...held,
-              span: { start: held.span.start, end: slot.span.end },
-              [kind]: slot,
-              slotOrder: [...(held.slotOrder ?? []), kind],
-              afterMark: [...(held.afterMark ?? []), kind],
-            } as OperationNode
-            took = true
-          }
-        }
-        if (!took) break
-      }
-    }
+    headTerm = headAttached.term
+    consumed += headAttached.consumed
+    let postfixFrame = headAttached.slots.frame
+    let postfixBody = headAttached.slots.body
+    let postfixScope = headAttached.slots.scope
+    let postfixCapsule = headAttached.slots.capsule
+    let slotOrder = headAttached.slots.slotOrder
 
     const terms: TermNode[] = headTerm ? [headTerm] : []
     const connectors: Token<'CONNECTOR'>[] = []
@@ -1399,6 +1474,26 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
 
       if (!connStep.value.success) break
 
+      // Fold any loose slots on the leading noun arm before extending the chain,
+      // so `pulse[t] - draw[t]` and `f(x) + g(y)` keep each arm's own brackets.
+      if (connectors.length === 0 && terms[0]) {
+        const leadingSlots: TermSlotBundle = {
+          frame: postfixFrame,
+          body: postfixBody,
+          scope: postfixScope,
+          capsule: postfixCapsule,
+          slotOrder,
+        }
+        if (hasTermSlots(leadingSlots)) {
+          terms[0] = foldSlotsIntoTerm(terms[0], leadingSlots)
+          postfixFrame = undefined
+          postfixBody = undefined
+          postfixScope = undefined
+          postfixCapsule = undefined
+          slotOrder = []
+        }
+      }
+
       connectors.push(connStep.value.value! as Token<'CONNECTOR'>)
       consumed += connStep.value.consumed
 
@@ -1406,6 +1501,7 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
       // `@location: docs/` ends with a trailing separator; the next line's key
       // is not its right-hand term.
       if (current(stream).span.start.line !== connTok.span.start.line) break
+      const rhsStartIndex = stream.position
       const termGen = termNode(stream, depth + 1)
       let termStep = termGen.next()
       while (!termStep.done) {
@@ -1415,8 +1511,23 @@ export const expressionImpl: Parser<ExpressionNode> = named('expression',
 
       if (!termStep.value.success) break
 
-      terms.push(termStep.value.value!)
+      let rhsTerm = termStep.value.value!
       consumed += termStep.value.consumed
+
+      const rhsAttached = yield* readTermAttachments(
+        stream,
+        depth,
+        rhsTerm,
+        rhsStartIndex,
+        rhsTerm.span.end.line,
+      )
+      if (rhsAttached.failed) {
+        return { success: false, consumed: 0, error: rhsAttached.error }
+      }
+      consumed += rhsAttached.consumed
+      rhsTerm = foldSlotsIntoTerm(rhsAttached.term!, rhsAttached.slots)
+
+      terms.push(rhsTerm)
     }
 
     const endPos = getPosition(stream)
@@ -1467,7 +1578,15 @@ const SEQUENCE_SEPARATOR_SET: ReadonlySet<string> = new Set(SEQUENCE_SEPARATOR_T
 const SCHEDULE_SEPARATOR_VALUES: ReadonlySet<string> = new Set([';', '||'])
 
 /** Tokens after a key's colon that leave its value unwritten: the end, a close, or a separator. */
-const KEY_VALUE_ENDS = new Set<TokenType>(['EOF', 'CONTAINER_CLOSE', 'CAPSULE_CLOSE', 'STREAM_CLOSE', 'NRANGE_CLOSE', 'COMMA'])
+const KEY_VALUE_ENDS = new Set<TokenType>([
+  'EOF',
+  'CONTAINER_CLOSE',
+  'CAPSULE_CLOSE',
+  'STREAM_CLOSE',
+  'NRANGE_CLOSE',
+  'COMMA',
+  'ARROW',
+])
 
 export function endsKeyValue(token: Token): boolean {
   return KEY_VALUE_ENDS.has(token.type) || isScheduleSeparator(token)

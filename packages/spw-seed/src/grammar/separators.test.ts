@@ -153,8 +153,9 @@ describe('schedule separators (; sequential, || parallel)', () => {
       (findNode(topSequence(source), 'Frame') as any).separators.map((s: any) => s?.value)
     expect(marks('#[a ; b ; c]')).toEqual([';', ';'])
     expect(marks('#[a, b, c]')).toEqual([',', ','])
+    expect(marks('#[a => b => c]')).toEqual(['=>', '=>'])
     expect(marks('#[a b c]')).toEqual([undefined, undefined])
-    expect(marks('#[a, b c || d]')).toEqual([',', undefined, '||'])
+    expect(marks('#[a, b c || d => e]')).toEqual([',', undefined, '||', '=>'])
   })
 
   it('keeps a trailing separator apart from the gaps', () => {

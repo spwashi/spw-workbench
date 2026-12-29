@@ -113,4 +113,14 @@ describe('explicit value projection', () => {
     expect(result.node).toBe(onf)
     expect(result.receipt.omissions).toEqual([])
   })
+
+  it('preserves spw.onf.construction/1 per slotted noun arm across connector chains', () => {
+    const onf = normalize('pulse[t] - draw[t]')
+    expect(onf.sigil).toBe('-')
+    expect(onf.args[0]?.frames.reg).toBe('construction')
+    expect(onf.args[1]?.frames.reg).toBe('construction')
+    const projected = projectONFForValue(onf)
+    expect(projected.receipt.omissions.map(o => o.path)).toEqual([[0], [1]])
+    expect(projected.node.args).toEqual([ID('pulse'), ID('draw')])
+  })
 })
