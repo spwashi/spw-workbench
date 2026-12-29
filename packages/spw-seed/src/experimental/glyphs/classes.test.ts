@@ -34,8 +34,9 @@ describe('glyph classes', () => {
     expect([...ACT_MARKS]).toEqual(glyphsOfClass('act'))
     expect(new Set(glyphsOfClass('bound'))).toEqual(new Set(theoryGlyphs('bounds')))
     expect(new Set(glyphsOfClass('particle'))).toEqual(new Set(theoryGlyphs('particles')))
-    // The joins it lists are the glyphs whose first reading is a join, less + (a connector the theory has not classed).
-    expect(new Set(firstOfClass('join').filter((g) => g !== '+'))).toEqual(new Set(theoryGlyphs('joins')))
+    // The joins it lists are the glyphs whose first reading is a join, less extraConnectors (connectors the theory has not classed).
+    const extraJoins = new Set(DEFAULT_LEX_PROFILE.extraConnectors ?? [])
+    expect(new Set(firstOfClass('join').filter((g) => !extraJoins.has(g)))).toEqual(new Set(theoryGlyphs('joins')))
   })
 
   it('reads a glyph in two classes only at two positions: the overloads, each one a reading of its own', () => {

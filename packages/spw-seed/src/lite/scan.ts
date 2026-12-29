@@ -65,7 +65,11 @@ export interface LiteToken {
   bound?: LiteBoundKind
 }
 
-const CONNECTORS = ['..', '->', '~>', '|', '/', '+']
+const CONNECTORS = ['..', '|', '/', '+']
+const INT_HEAD = /^(?:[1-9]\d{0,2}(?:_\d{3})+(?![\d_])|\d+)/
+const FRAC_TAIL = /^\.\d+(?:_\d+)*(?!_)/
+const EXP_TAIL = /^[eE][+-]?\d+(?![A-Za-z0-9_.-])/
+const UNIT_TAIL = /^[A-Za-z]{1,8}(?![A-Za-z0-9_.-])/
 const IDENT_START = /[A-Za-z_]/
 /** Dots and hyphens continue a name: `register.bank_size` is one identifier. */
 const IDENT_BODY = /[A-Za-z0-9_.-]/
@@ -182,10 +186,11 @@ export function scan(source: string, options: LiteScanOptions = {}): LiteToken[]
       continue
     }
 
-    // Match multi-character arrow connectors before operators/bounds so `~>` is
-    // one connector token and its `>` never drops enclosing bound depth.
-    if ((ch === '~' || ch === '-') && source[i + 1] === '>') {
-      i += 2
+    // Match multi-character arrow connectors before operators/bounds so `~>` and `<->`
+    // are single connector tokens and their `<` / `>` never skew enclosing bound depth.
+    const arrowLen = source.startsWith('<->', i) ? 3 : (ch === '~' || ch === '-') && source[i + 1] === '>' ? 2 : 0
+    if (arrowLen) {
+      i += arrowLen
       push('connector', start, i)
       continue
     }
@@ -215,43 +220,36 @@ export function scan(source: string, options: LiteScanOptions = {}): LiteToken[]
       continue
     }
 
-    const conn = matchConnector(source, i)
-    if (conn) {
-      i += conn.length
+    const signedDigit = (ch === '-' || ch === '+')
+      && DIGIT.test(source[i + 1] ?? '')
+      && (i === 0 || !/[A-Za-z0-9_)\]>}%]/.test(source[i - 1]!))
+    if (DIGIT.test(ch) || signedDigit) {
+      if (ch === '-' || ch === '+') i++
+      const intMatch = INT_HEAD.exec(source.slice(i))!
+      const intLen = intMatch[0].length
+      i += intLen
+      const fracMatch = source[i] === '.' ? FRAC_TAIL.exec(source.slice(i)) : null
+      if (fracMatch) i += fracMatch[0].length
+      const expMatch = (source[i] === 'e' || source[i] === 'E') ? EXP_TAIL.exec(source.slice(i)) : null
+      if (expMatch) i += expMatch[0].length
+      const unitMatch = /[A-Za-z]/.test(source[i] ?? '') ? UNIT_TAIL.exec(source.slice(i)) : null
+      if (unitMatch && !(intLen >= 6 && /^[a-f]+$/i.test(unitMatch[0]))) {
+        i += unitMatch[0].length
+      }
+      push('number', start, i)
+      continue
+    }
+
+    if (ch === '-' && isLiteInfixMinusAt(source, i)) {
+      i += 1
       push('connector', start, i)
       continue
     }
 
-    const signedDigit = ch === '-' && DIGIT.test(source[i + 1] ?? '') && (i === 0 || !/[A-Za-z0-9_)\]>}]/.test(source[i - 1]!))
-    if (DIGIT.test(ch) || signedDigit) {
-      if (ch === '-') i++
-      const intStart = i
-      while (i < n && DIGIT.test(source[i]!)) i++
-      const intLen = i - intStart
-      if (source[i] === '.' && DIGIT.test(source[i + 1] ?? '')) {
-        i++
-        while (i < n && DIGIT.test(source[i]!)) i++
-      }
-      if (source[i] === 'e' || source[i] === 'E') {
-        const sign = source[i + 1] === '+' || source[i + 1] === '-' ? 1 : 0
-        let expLen = 0
-        while (DIGIT.test(source[i + 1 + sign + expLen] ?? '')) expLen++
-        const afterExp = source[i + 1 + sign + expLen]
-        if (expLen > 0 && (!afterExp || !/[A-Za-z0-9_.-]/.test(afterExp))) {
-          i += 1 + sign + expLen
-        }
-      }
-      if (/[A-Za-z]/.test(source[i] ?? '')) {
-        let unitLen = 0
-        while (/[A-Za-z]/.test(source[i + unitLen] ?? '')) unitLen++
-        const afterUnit = source[i + unitLen]
-        const candidate = source.slice(i, i + unitLen)
-        const looksLikeHexTail = intLen >= 6 && /^[a-f]+$/i.test(candidate)
-        if (unitLen > 0 && unitLen <= 8 && !looksLikeHexTail && (!afterUnit || !/[0-9_.-]/.test(afterUnit))) {
-          i += unitLen
-        }
-      }
-      push('number', start, i)
+    const conn = matchConnector(source, i)
+    if (conn) {
+      i += conn.length
+      push('connector', start, i)
       continue
     }
 
@@ -315,6 +313,19 @@ function matchConnector(source: string, i: number): string | null {
     if (source.startsWith(conn, i)) return conn
   }
   return null
+}
+
+function isLiteInfixMinusAt(input: string, i: number): boolean {
+  const prev = input[i - 1]
+  const next = input[i + 1]
+  if (!prev || !next || prev === '-' || next === '-' || next === '>') return false
+  let l = i - 1
+  while (input[l] === ' ' || input[l] === '\t') l--
+  if (!/[A-Za-z0-9_)\]>}%'"`]/.test(input[l] ?? '')) return false
+  if ((prev === ' ' || prev === '\t') && (next === ' ' || next === '\t')) {
+    return /^[ \t]+(?![\r\n]|\/\/)\S/.test(input.slice(i + 1))
+  }
+  return /[)\]}]/.test(prev) && !/[\s)\]},;:]/.test(next)
 }
 
 export interface LiteGeometry {

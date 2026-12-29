@@ -125,12 +125,41 @@ describe('Lexer', () => {
     })
 
     it('tokenizes signed, scientific, and unit-suffixed numbers directly as NUMBER', () => {
-      const { tokens } = lex('%level[-30] 280ms 1.5e-3')
+      const { tokens } = lex('%level[-30] %gain[+6] 280ms 1.5e-3 +30mV')
       const numbers = tokens.filter(t => t.type === 'NUMBER')
       expect(numbers.map(t => [t.value, t.unit])).toEqual([
         ['-30', undefined],
+        ['+6', undefined],
         ['280ms', 'ms'],
         ['1.5e-3', undefined],
+        ['+30mV', 'mV'],
+      ])
+    })
+
+    it('tokenizes thousands-grouped and fractional-grouped numbers without touching underscore slugs', () => {
+      const { tokens, events } = lex('cap: 1_090_000..1_900_000 eps: 0.000_001 slug: !0_0_24_24 ratio: 4_5_to_1')
+      expect(events.filter(e => e.type === 'error')).toEqual([])
+      const sig = tokens
+        .filter(t => t.type !== 'WHITESPACE' && t.type !== 'EOF')
+        .map(t => `${t.type}:${t.value}`)
+      expect(sig).toEqual([
+        'IDENTIFIER:cap',
+        'COLON::',
+        'NUMBER:1_090_000',
+        'CONNECTOR:..',
+        'NUMBER:1_900_000',
+        'IDENTIFIER:eps',
+        'COLON::',
+        'NUMBER:0.000_001',
+        'IDENTIFIER:slug',
+        'COLON::',
+        'OPERATOR:!',
+        'NUMBER:0',
+        'IDENTIFIER:_0_24_24',
+        'IDENTIFIER:ratio',
+        'COLON::',
+        'NUMBER:4',
+        'IDENTIFIER:_5_to_1',
       ])
     })
 
@@ -216,6 +245,58 @@ describe('Lexer', () => {
       const filtered = tokens.filter(t => t.type !== 'WHITESPACE' && t.type !== 'EOF')
       expect(filtered[0].type).toBe('CONNECTOR')
       expect(filtered[0].value).toBe('~>')
+    })
+
+    it('tokenizes <-> bidirectional bridge as one connector without opening a capsule', () => {
+      const { tokens, events } = lex('a <-> b')
+      expect(events.filter(e => e.type === 'error')).toEqual([])
+      const sig = tokens.filter(t => t.type !== 'WHITESPACE' && t.type !== 'EOF')
+      expect(sig.map(t => [t.type, t.value])).toEqual([
+        ['IDENTIFIER', 'a'],
+        ['CONNECTOR', '<->'],
+        ['IDENTIFIER', 'b'],
+      ])
+    })
+
+    it('disambiguates infix subtraction, signed numbers, vectors, hyphens, flags, and bullets', () => {
+      const expr = lex('pulse[t] - draw[t] + -4 - +2 (a + b)-1 v[1 -4 +3] foo-bar')
+      expect(expr.events.filter(e => e.type === 'error')).toEqual([])
+      const sig = expr.tokens
+        .filter(t => t.type !== 'WHITESPACE' && t.type !== 'EOF')
+        .map(t => `${t.type}:${t.value}`)
+      expect(sig).toEqual([
+        'IDENTIFIER:pulse',
+        'CONTAINER_OPEN:[',
+        'IDENTIFIER:t',
+        'CONTAINER_CLOSE:]',
+        'CONNECTOR:-',
+        'IDENTIFIER:draw',
+        'CONTAINER_OPEN:[',
+        'IDENTIFIER:t',
+        'CONTAINER_CLOSE:]',
+        'CONNECTOR:+',
+        'NUMBER:-4',
+        'CONNECTOR:-',
+        'NUMBER:+2',
+        'CONTAINER_OPEN:(',
+        'IDENTIFIER:a',
+        'CONNECTOR:+',
+        'IDENTIFIER:b',
+        'CONTAINER_CLOSE:)',
+        'CONNECTOR:-',
+        'NUMBER:1',
+        'IDENTIFIER:v',
+        'CONTAINER_OPEN:[',
+        'NUMBER:1',
+        'NUMBER:-4',
+        'NUMBER:+3',
+        'CONTAINER_CLOSE:]',
+        'IDENTIFIER:foo-bar',
+      ])
+
+      // Line-leading bullet and CLI double-hyphen flag must not become binary connectors
+      const bulletAndFlag = lex('- item\n--flag')
+      expect(bulletAndFlag.tokens.some(t => t.type === 'CONNECTOR')).toBe(false)
     })
 
     it('tokenizes path connector', () => {

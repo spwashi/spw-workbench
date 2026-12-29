@@ -40,10 +40,10 @@ export const DEFAULT_LEX_PROFILE: LexProfile = {
   name: 'Default',
   operators: DEFAULT_OPERATOR_MAP,
   connectors: DEFAULT_CONNECTOR_MAP,
-  // Prompt-pack boonhonk formulas use infix `+` between measures.
-  // Treat it as a connector so canonical prompt files stop producing
-  // false lexer diagnostics while keeping the change surface narrow.
-  extraConnectors: ['+'],
+  // Formula and reciprocal connectors (`+`, `-`, `<->`) sit in extraConnectors
+  // so equation chains and LSP-highlighted bidirectional bridges lex cleanly
+  // without altering glyph-physics' core join table.
+  extraConnectors: ['+', '-', '<->'],
   stringQuotes: ['"', "'"],
 }
 
@@ -62,7 +62,7 @@ export const NRANGE_LEX_PROFILE: LexProfile = {
   name: 'N-Range (Opt-in)',
   operators: DEFAULT_OPERATOR_MAP,
   connectors: DEFAULT_CONNECTOR_MAP,
-  extraConnectors: ['+'],
+  extraConnectors: ['+', '-', '<->'],
   nrangeDelimiters: true,
   stringQuotes: ['"', "'"],
 }
@@ -73,7 +73,7 @@ export const COMPARISON_LEX_PROFILE: LexProfile = {
   name: 'Comparison Digraphs (Opt-in)',
   operators: DEFAULT_OPERATOR_MAP,
   connectors: DEFAULT_CONNECTOR_MAP,
-  extraConnectors: ['+'],
+  extraConnectors: ['+', '-', '<->'],
   comparisonDigraphs: true,
   stringQuotes: ['"', "'"],
 }

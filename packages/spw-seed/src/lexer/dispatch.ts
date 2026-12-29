@@ -119,7 +119,7 @@ export function buildLexerDispatch(profile?: LexProfile | string): LexerDispatch
     { name: 'apposition', matcher: matchApposition, starts: new Set(['~']) },
     { name: 'annotation', matcher: matchAnnotation, starts: new Set(['~']) },
     { name: 'string', matcher: createStringMatcher(stringQuotes), starts: leadingChars(stringQuotes) },
-    { name: 'number', matcher: matchNumber, starts: new Set([...DIGITS, '-']) },
+    { name: 'number', matcher: matchNumber, starts: new Set([...DIGITS, '-', '+']) },
     { name: 'phrase', matcher: matchPhrase, starts: new Set(['`']) },
     { name: 'httpUrl', matcher: matchHttpUrl, starts: new Set(['h', 'H']) },
     { name: 'identifier', matcher: matchIdentifier, starts: IDENT_STARTS },

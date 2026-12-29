@@ -14,7 +14,7 @@
  */
 
 import { PARTICLE_AIMS } from './matchers/particles'
-import { DEFAULT_CONNECTOR_MAP, DEFAULT_OPERATOR_MAP } from './profiles'
+import { DEFAULT_CONNECTOR_MAP, DEFAULT_LEX_PROFILE, DEFAULT_OPERATOR_MAP } from './profiles'
 
 /** Particle forms derived from matchers/particles.ts, plus stance, spread, and arrow marks. */
 const OTHER_MARKS = [...[...PARTICLE_AIMS].map((aim) => `#${aim}`), '~#', '...', '=>']
@@ -23,7 +23,12 @@ const ere = (literal: string) => literal.replace(/[\\^$.|?*+()[\]{}]/g, (c) => `
 
 /** Every mark the lexer reads as one token that is longer than one character, longest first. */
 export function multiCharacterMarks(): string[] {
-  const marks = new Set([...Object.keys(DEFAULT_OPERATOR_MAP), ...Object.keys(DEFAULT_CONNECTOR_MAP), ...OTHER_MARKS].filter((m) => m.length > 1))
+  const marks = new Set([
+    ...Object.keys(DEFAULT_OPERATOR_MAP),
+    ...Object.keys(DEFAULT_CONNECTOR_MAP),
+    ...(DEFAULT_LEX_PROFILE.extraConnectors ?? []),
+    ...OTHER_MARKS,
+  ].filter((m) => m.length > 1))
   return [...marks].sort((a, b) => b.length - a.length || a.localeCompare(b))
 }
 

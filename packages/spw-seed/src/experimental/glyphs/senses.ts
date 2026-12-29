@@ -72,7 +72,11 @@ export function probeFor(reading: GlyphReading): { probe: string; at: number } {
     case 'particle':
       return { probe: `${g}x`, at: 0 }
     case 'join':
-      return bond.has(g) ? { probe: `a${g}b`, at: 1 } : { probe: `w{a${g}b}`, at: 3 }
+      return bond.has(g)
+        ? { probe: `a${g}b`, at: 1 }
+        : g === '-'
+          ? { probe: 'w{a - b}', at: 4 }
+          : { probe: `w{a${g}b}`, at: 3 }
     case 'bound': {
       const pair = ['{}', '[]', '()', '<>'].find((p) => p.includes(g))!
       return { probe: `w${pair[0]}a${pair[1]}`, at: g === pair[0] ? 1 : 3 }

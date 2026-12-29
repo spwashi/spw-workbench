@@ -25,7 +25,17 @@ describe('first-character lexer dispatch', () => {
     })
     expect(byChar.get('<')).toEqual({
       char: '<',
-      rules: ['operator', 'container'],
+      rules: ['connector', 'operator', 'container'],
+      ambiguous: true,
+    })
+    expect(byChar.get('+')).toEqual({
+      char: '+',
+      rules: ['connector', 'number'],
+      ambiguous: true,
+    })
+    expect(byChar.get('-')).toEqual({
+      char: '-',
+      rules: ['connector', 'number'],
       ambiguous: true,
     })
     expect(byChar.get('!')).toEqual({ char: '!', rules: ['operator'], ambiguous: false })
@@ -40,7 +50,7 @@ describe('first-character lexer dispatch', () => {
     const cmpByChar = new Map(describeLexerDispatch('comparison').map(e => [e.char, e]))
     expect(cmpByChar.get('<')).toEqual({
       char: '<',
-      rules: ['comparison', 'operator', 'container'],
+      rules: ['connector', 'comparison', 'operator', 'container'],
       ambiguous: true,
     })
     expect(cmpByChar.get('!')).toEqual({

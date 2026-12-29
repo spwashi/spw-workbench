@@ -121,13 +121,20 @@ describe('scan', () => {
     expect(scan('`=[depth]{ deep }`').map(t => t.kind)).toEqual(['phrase'])
   })
 
-  it('reads ~> and -> as single connector tokens so > never drops bound depth', () => {
-    const tokens = scan('{ ~loom ~> .field & ^vessel }')
-    const arrow = tokens.find(t => t.value === '~>')
-    expect(arrow?.kind).toBe('connector')
+  it('reads ~>, ->, <->, and spaced - as single connector tokens so < and > never skew bound depth', () => {
+    const tokens = scan('{ ~loom ~> .field <-> ^vessel }')
+    expect(tokens.find(t => t.value === '~>')?.kind).toBe('connector')
+    expect(tokens.find(t => t.value === '<->')?.kind).toBe('connector')
     expect(tokens.filter(t => t.kind === 'close').map(t => [t.value, t.bound])).toEqual([['}', 'body']])
-    expect(scanGeometry('{ ~loom ~> .field & ^vessel }').balance).toBe(0)
+    expect(scanGeometry('{ ~loom ~> .field <-> ^vessel }').balance).toBe(0)
     expect(scan('{ a -> b }').find(t => t.value === '->')?.kind).toBe('connector')
+    expect(scan('{ a - b + +4 - -1_000_000 }').filter(t => t.kind === 'connector' || t.kind === 'number').map(t => [t.kind, t.value])).toEqual([
+      ['connector', '-'],
+      ['connector', '+'],
+      ['number', '+4'],
+      ['connector', '-'],
+      ['number', '-1_000_000'],
+    ])
   })
 
   it('reads undated line-start >> entries as stream entry + text without unbalancing braces', () => {

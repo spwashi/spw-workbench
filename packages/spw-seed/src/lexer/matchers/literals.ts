@@ -105,7 +105,19 @@ export function createStringMatcher(allowedQuotes: string[] = ['"', "'"]) {
 export const matchString = createStringMatcher()
 
 /**
- * Match number literals: 123, -30, 45.67, 1.5e-3, 280ms, -24dB, 440Hz
+ * True when `+` or `-` at `offset` opens a signed numeric literal rather than
+ * acting as an infix connector between two terms.
+ */
+export function isSignedNumberAt(input: string, offset: number): boolean {
+  const ch = input[offset]
+  if (ch !== '-' && ch !== '+') return false
+  if (!/[0-9]/.test(input[offset + 1] ?? '')) return false
+  const prev = offset > 0 ? input[offset - 1]! : ''
+  return !prev || !/[A-Za-z0-9_)\]>}%]/.test(prev)
+}
+
+/**
+ * Match number literals: 123, -30, +4, 1_000_000, 45.67, 0.000_1, 1.5e-3, 280ms, -24dB, 440Hz
  */
 export function* matchNumber(
   state: LexerState,
@@ -115,32 +127,66 @@ export function* matchNumber(
   const first = peek(state)
   let value = ''
 
-  if (first === '-') {
-    const prev = state.offset > 0 ? state.input[state.offset - 1]! : ''
-    if (!/[0-9]/.test(peek(state, 1)) || (prev && /[A-Za-z0-9_)\]>}]/.test(prev))) {
+  if (first === '-' || first === '+') {
+    if (!isSignedNumberAt(state.input, state.offset)) {
       return null
     }
-    value += '-'
+    value += first
     advance(state)
   } else if (!/[0-9]/.test(first)) {
     return null
   }
 
-  // Integer part
+  // Integer part, including strict 3-digit thousands groups (`1_000`, `1_090_000`)
+  // when leading digit is non-zero and the run does not continue as an `_` slug (`0_0_24_24`, `4_5_to_1`).
   let intDigits = ''
   while (!isAtEnd(state) && /[0-9]/.test(peek(state))) {
     intDigits += peek(state)
     advance(state)
   }
+  if (
+    intDigits.length >= 1
+    && intDigits.length <= 3
+    && intDigits[0] !== '0'
+    && peek(state) === '_'
+  ) {
+    let groupSpan = 0
+    while (
+      peek(state, groupSpan) === '_'
+      && /[0-9]/.test(peek(state, groupSpan + 1))
+      && /[0-9]/.test(peek(state, groupSpan + 2))
+      && /[0-9]/.test(peek(state, groupSpan + 3))
+    ) {
+      groupSpan += 4
+    }
+    const afterGroups = peek(state, groupSpan)
+    if (groupSpan > 0 && (!afterGroups || !/[0-9_]/.test(afterGroups))) {
+      const grouped = peekString(state, groupSpan)
+      intDigits += grouped
+      advance(state, groupSpan)
+    }
+  }
   value += intDigits
 
-  // Decimal part
+  // Decimal part, including underscore-grouped fractional digits (`0.000_001`)
   if (peek(state) === '.' && /[0-9]/.test(peek(state, 1))) {
     value += peek(state)
     advance(state)
     while (!isAtEnd(state) && /[0-9]/.test(peek(state))) {
       value += peek(state)
       advance(state)
+    }
+    if (peek(state) === '_' && /[0-9]/.test(peek(state, 1))) {
+      let fracSpan = 0
+      while (peek(state, fracSpan) === '_' && /[0-9]/.test(peek(state, fracSpan + 1))) {
+        fracSpan += 1
+        while (/[0-9]/.test(peek(state, fracSpan))) fracSpan += 1
+      }
+      const afterFrac = peek(state, fracSpan)
+      if (fracSpan > 0 && afterFrac !== '_') {
+        value += peekString(state, fracSpan)
+        advance(state, fracSpan)
+      }
     }
   }
 
