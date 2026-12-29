@@ -11,7 +11,8 @@
  *
  * Options:
  *   --json             Machine-readable JSON output
- *   --strict           Treat warnings as errors
+ *   --strict           Treat warnings and recoverable lex errors as errors
+ *   --strict-lex       Treat recoverable lex errors as errors
  *   -v, --verbose      Show passing files
  *   -q, --quiet        Suppress output
  *   --fail-fast        Stop on first error
@@ -23,13 +24,14 @@
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
+import { fileURLToPath } from 'node:url'
 import { parse, shouldSkipCorpusSurface } from '@spwashi/spw-seed'
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
-interface FileResult {
+export interface FileResult {
     file: string
     rel: string
     success: boolean
@@ -41,10 +43,11 @@ interface FileResult {
     warnings: Array<{ line: number; column: number; message: string }>
 }
 
-interface Summary {
+export interface Summary {
     totalFiles: number
     passed: number
     failed: number
+    lexErrors: number
     warnings: number
     totalTokens: number
     totalDuration: number
@@ -55,10 +58,11 @@ interface Summary {
 // CLI
 // ---------------------------------------------------------------------------
 
-interface CLIArgs {
+export interface CLIArgs {
     targets: string[]
     json: boolean
     strict: boolean
+    strictLex: boolean
     verbose: boolean
     quiet: boolean
     failFast: boolean
@@ -67,27 +71,35 @@ interface CLIArgs {
     matches: string[]
 }
 
-function parseArgs(argv: string[]): CLIArgs {
+export function parseArgs(argv: string[]): CLIArgs {
     const args = argv.slice(2)
     const result: CLIArgs = {
-        targets: [], json: false, strict: false,
+        targets: [], json: false, strict: false, strictLex: false,
         verbose: false, quiet: false, failFast: false,
         help: false, excludes: [], matches: []
     }
 
     for (let i = 0; i < args.length; i++) {
-        const arg = args[i]
+        const arg = args[i]!
+        if (arg === '--') {
+            result.targets.push(...args.slice(i + 1))
+            break
+        }
         if (arg === '--json') { result.json = true; continue }
         if (arg === '--strict') { result.strict = true; continue }
+        if (arg === '--strict-lex') { result.strictLex = true; continue }
         if (arg === '--verbose' || arg === '-v') { result.verbose = true; continue }
         if (arg === '--quiet' || arg === '-q') { result.quiet = true; continue }
         if (arg === '--fail-fast') { result.failFast = true; continue }
         if (arg === '--help' || arg === '-h') { result.help = true; continue }
 
         if (arg === '--exclude' || arg === '-e') {
-            if (args[i + 1] && !args[i + 1].startsWith('-')) {
-                result.excludes.push(args[++i])
+            const val = args[i + 1]
+            if (!val || val.startsWith('-')) {
+                throw new Error(`Missing value for ${arg}`)
             }
+            result.excludes.push(val)
+            i += 1
             continue
         }
         if (arg.startsWith('--exclude=')) {
@@ -96,9 +108,12 @@ function parseArgs(argv: string[]): CLIArgs {
         }
 
         if (arg === '--match' || arg === '-m') {
-            if (args[i + 1] && !args[i + 1].startsWith('-')) {
-                result.matches.push(args[++i])
+            const val = args[i + 1]
+            if (!val || val.startsWith('-')) {
+                throw new Error(`Missing value for ${arg}`)
             }
+            result.matches.push(val)
+            i += 1
             continue
         }
         if (arg.startsWith('--match=')) {
@@ -106,9 +121,11 @@ function parseArgs(argv: string[]): CLIArgs {
             continue
         }
 
-        if (!arg.startsWith('-')) {
-            result.targets.push(arg)
+        if (arg.startsWith('-')) {
+            throw new Error(`Unknown option: ${arg}`)
         }
+
+        result.targets.push(arg)
     }
 
     if (result.targets.length === 0) {
@@ -130,7 +147,8 @@ Targets:
 
 Options:
   --json              Output results in machine-readable JSON format
-  --strict            Treat warnings as errors (exit code 1)
+  --strict            Treat warnings and recoverable lex errors as errors (exit code 1)
+  --strict-lex        Treat recoverable lex errors as errors (exit code 1)
   -v, --verbose       Show all passing files and individual timings
   -q, --quiet         Suppress all output (useful in combination with exit codes)
   --fail-fast         Exit immediately on the first parse error
@@ -186,11 +204,8 @@ function extractMessage(event: { data?: unknown }): string {
     return data?.message ?? 'Parse error'
 }
 
-async function validateFile(filePath: string, repoRoot: string): Promise<FileResult> {
-    const content = await fs.readFile(filePath, 'utf8')
-    const rel = path.relative(repoRoot, filePath)
-
-    const output = parse(content)
+export function validateSource(content: string, rel: string, filePath: string = rel): FileResult {
+    const output = parse(content, { path: rel })
 
     const errors = output.errors.map(e => ({
         line: e.position.line,
@@ -217,12 +232,31 @@ async function validateFile(filePath: string, repoRoot: string): Promise<FileRes
     }
 }
 
+async function validateFile(filePath: string, repoRoot: string): Promise<FileResult> {
+    const content = await fs.readFile(filePath, 'utf8')
+    const rel = path.relative(repoRoot, filePath)
+    return validateSource(content, rel, filePath)
+}
+
+export function summarizeResults(results: FileResult[]): Summary {
+    return {
+        totalFiles: results.length,
+        passed: results.filter(r => r.success).length,
+        failed: results.filter(r => !r.success).length,
+        lexErrors: results.reduce((sum, r) => sum + (r.success ? r.errorCount : 0), 0),
+        warnings: results.reduce((sum, r) => sum + r.warningCount, 0),
+        totalTokens: results.reduce((sum, r) => sum + r.tokenCount, 0),
+        totalDuration: results.reduce((sum, r) => sum + r.duration, 0),
+        files: results,
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Reporting
 // ---------------------------------------------------------------------------
 
 function reportConsole(summary: Summary, verbose: boolean): void {
-    const { totalFiles, passed, failed, warnings, totalTokens, totalDuration, files } = summary
+    const { totalFiles, passed, failed, lexErrors, warnings, totalTokens, totalDuration, files } = summary
 
     // Failed files
     const failedFiles = files.filter(f => !f.success)
@@ -230,6 +264,18 @@ function reportConsole(summary: Summary, verbose: boolean): void {
         console.error(`\x1b[31m✗\x1b[0m ${f.rel} (${f.errorCount} errors, ${f.tokenCount} tokens, ${f.duration.toFixed(1)}ms)`)
         for (const err of f.errors) {
             console.error(`    \x1b[33m${err.line}:${err.column}\x1b[0m ${err.message}`)
+        }
+    }
+
+    // Recoverable lexer errors on files where parse.success remained true
+    const lexErrFiles = files.filter(f => f.success && f.errorCount > 0)
+    if (lexErrFiles.length > 0) {
+        console.warn('')
+        for (const f of lexErrFiles) {
+            console.warn(`\x1b[33m⚠\x1b[0m ${f.rel} (${f.errorCount} lex errors)`)
+            for (const err of f.errors) {
+                console.warn(`    \x1b[33m${err.line}:${err.column}\x1b[0m ${err.message}`)
+            }
         }
     }
 
@@ -245,9 +291,9 @@ function reportConsole(summary: Summary, verbose: boolean): void {
         }
     }
 
-    // Verbose: show all passing files
+    // Verbose: show all cleanly passing files
     if (verbose) {
-        const passedFiles = files.filter(f => f.success && f.warningCount === 0)
+        const passedFiles = files.filter(f => f.success && f.errorCount === 0 && f.warningCount === 0)
         if (passedFiles.length > 0) {
             console.log('')
             for (const f of passedFiles) {
@@ -258,13 +304,14 @@ function reportConsole(summary: Summary, verbose: boolean): void {
 
     // Summary line
     console.log('')
-    const statusColor = failed > 0 ? '\x1b[31m' : warnings > 0 ? '\x1b[33m' : '\x1b[32m'
+    const statusColor = failed > 0 ? '\x1b[31m' : (warnings > 0 || lexErrors > 0) ? '\x1b[33m' : '\x1b[32m'
     const statusIcon = failed > 0 ? '✗' : '✓'
     console.log(
         `${statusColor}${statusIcon}\x1b[0m  ` +
         `${totalFiles} files  ` +
         `\x1b[32m${passed} passed\x1b[0m  ` +
         `${failed > 0 ? `\x1b[31m${failed} failed\x1b[0m  ` : ''}` +
+        `${lexErrors > 0 ? `\x1b[33m${lexErrors} lex errors\x1b[0m  ` : ''}` +
         `${warnings > 0 ? `\x1b[33m${warnings} warnings\x1b[0m  ` : ''}` +
         `${totalTokens} tokens  ` +
         `${totalDuration.toFixed(0)}ms`
@@ -276,11 +323,18 @@ function reportJSON(summary: Summary): void {
         total: summary.totalFiles,
         passed: summary.passed,
         failed: summary.failed,
+        lexErrors: summary.lexErrors,
         warnings: summary.warnings,
         tokens: summary.totalTokens,
         duration: Math.round(summary.totalDuration),
         failures: summary.files
             .filter(f => !f.success)
+            .map(f => ({
+                file: f.rel,
+                errors: f.errors,
+            })),
+        lexErrorFiles: summary.files
+            .filter(f => f.success && f.errorCount > 0)
             .map(f => ({
                 file: f.rel,
                 errors: f.errors,
@@ -370,15 +424,7 @@ async function main(): Promise<void> {
         }
     }
 
-    const summary: Summary = {
-        totalFiles: results.length,
-        passed: results.filter(r => r.success).length,
-        failed: results.filter(r => !r.success).length,
-        warnings: results.reduce((sum, r) => sum + r.warningCount, 0),
-        totalTokens: results.reduce((sum, r) => sum + r.tokenCount, 0),
-        totalDuration: results.reduce((sum, r) => sum + r.duration, 0),
-        files: results,
-    }
+    const summary = summarizeResults(results)
 
     if (!args.quiet) {
         if (args.json) {
@@ -392,12 +438,20 @@ async function main(): Promise<void> {
     if (summary.failed > 0) {
         process.exit(1)
     }
-    if (args.strict && summary.warnings > 0) {
+    if (args.strictLex && summary.lexErrors > 0) {
+        process.exit(1)
+    }
+    if (args.strict && (summary.warnings > 0 || summary.lexErrors > 0)) {
         process.exit(1)
     }
 }
 
-main().catch((err) => {
-    console.error('Syntax validation failed:', err)
-    process.exit(1)
-})
+const isMain = process.argv[1]
+    && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))
+
+if (isMain) {
+    main().catch((err) => {
+        console.error('Syntax validation failed:', err instanceof Error ? err.message : err)
+        process.exit(2)
+    })
+}
