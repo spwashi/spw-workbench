@@ -233,7 +233,7 @@
                 },
                 {
                     "name": "constant.numeric.spw",
-                    "match": "-?\\d+(?:\\.\\d+(?:[eE][+-]?\\d+)?|[eE][+-]?\\d+|:\\d+|/\\d+)?(?:%|(?![a-f]+\\b)[A-Za-z]{1,5}\\b)?"
+                    "match": "(?<!\\w)(?:(?<![)\\]}>%])[+-])?(?:[1-9]\\d{0,2}(?:_\\d{3})+|\\d+)(?:\\.\\d+(?:_\\d+)*|[:/]\\d+)?(?:[eE][+-]?\\d+)?(?:%|[A-Za-z]{1,8})?(?!\\w)"
                 },
                 {
                     "name": "constant.language.boolean.spw",
@@ -249,23 +249,23 @@
             "patterns": [
                 {
                     "name": "keyword.valence.boon.spw",
-                    "match": "!boon\\b"
+                    "match": "(?<![\\w-])!?boon\\b(?!-\\w)"
                 },
                 {
                     "name": "keyword.valence.bane.spw",
-                    "match": "!bane\\b"
+                    "match": "(?<![\\w-])!?bane\\b(?!-\\w)"
                 },
                 {
                     "name": "keyword.valence.bone.spw",
-                    "match": "!bone\\b"
+                    "match": "(?<![\\w-])!?bone\\b(?!-\\w)"
                 },
                 {
                     "name": "keyword.valence.bonk.spw",
-                    "match": "!bonk\\b"
+                    "match": "(?<![\\w-])!?bonk\\b(?!-\\w)"
                 },
                 {
                     "name": "keyword.valence.honk.spw",
-                    "match": "!honk\\b"
+                    "match": "(?<![\\w-])!?honk\\b(?!-\\w)"
                 }
             ]
         },
@@ -532,7 +532,7 @@
                 },
                 {
                     "name": "keyword.operator.arrow.spw",
-                    "match": "=>|->"
+                    "match": "<->|=>|->"
                 },
                 {
                     "name": "keyword.operator.comparison.spw",
@@ -551,8 +551,13 @@
                     "match": "\\d+\\.\\.\\d+"
                 },
                 {
+                    "comment": "An indented list item starts with a bullet, not subtraction.",
+                    "name": "punctuation.definition.list.spw",
+                    "match": "^[ \\t]*-(?=[ \\t])"
+                },
+                {
                     "name": "keyword.operator.connector.spw",
-                    "match": "\\|\\||\\.\\.|~>"
+                    "match": "\\|\\||\\.\\.|~>|\\+|(?<=[)\\]}])-(?![->\\s)\\]},;:])|(?<=[ \\t])-(?=[ \\t]+(?!//)\\S)"
                 },
                 {
                     "name": "keyword.operator.stream-in.spw",

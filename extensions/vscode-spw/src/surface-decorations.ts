@@ -2,7 +2,7 @@
  * Spw surface decorations — make Spw structure semantically visible.
  *
  * ## Exclusion mask
- * String literals and // line comments are masked before any pattern runs.
+ * Strings, comments and stream prose are masked before any pattern runs.
  * This prevents sigils inside string values from being falsely decorated.
  *
  * ## Compound detection
@@ -43,6 +43,7 @@
  */
 
 import * as vscode from 'vscode'
+import { createSurfaceMaskCache } from './surface-mask'
 import type { ProbeCache } from './instruments/probe-cache'
 
 export interface SurfaceDecorationConfig {
@@ -81,78 +82,6 @@ export function readSurfaceConfig(): SurfaceDecorationConfig {
   }
 }
 
-// ── Exclusion mask ────────────────────────────────────────────────
-/**
- * Returns a byte mask where 1 means "inside a string literal or // comment".
- * All pattern scans gate on this mask to avoid false matches.
- */
-function buildExclusionMask(text: string): Uint8Array {
-  const mask = new Uint8Array(text.length)
-  let i = 0
-  while (i < text.length) {
-    const ch = text[i]!
-    if (ch === '"' || ch === "'" || ch === '`') {
-      const q = ch
-      mask[i++] = 1
-      while (i < text.length) {
-        mask[i] = 1
-        if (text[i] === '\\') { i += 2; continue }
-        if (text[i++] === q) break
-      }
-    } else if (ch === '/' && text[i + 1] === '/') {
-      while (i < text.length && text[i] !== '\n') mask[i++] = 1
-    } else if (
-      ch === '#'
-      && (
-        text[i + 1] === ' '
-        || text[i + 1] === '\t'
-        || text[i + 1] === '\n'
-        || text[i + 1] === '\r'
-        || i + 1 === text.length
-        || ((i === 0 || text[i - 1] === '\n') && (text[i + 1] === '=' || text[i + 1] === '-' || text[i + 1] === '─'))
-      )
-    ) {
-      while (i < text.length && text[i] !== '\n') mask[i++] = 1
-    } else {
-      i++
-    }
-  }
-  return mask
-}
-
-// ── Compound mask ─────────────────────────────────────────────────
-/**
- * Finds compound constructs that should be decorated as unified units.
- * Returns a Uint8Array where positions covered by a compound are marked:
- *   1 = tilde-hash property key (~#word:?)
- *   2 = experiment slot tag (=exp[)
- * Operator scan skips positions marked here.
- */
-function buildCompoundMask(text: string, excl: Uint8Array): { mask: Uint8Array; tildeHash: vscode.Range[]; expSlot: vscode.Range[] } {
-  const mask = new Uint8Array(text.length)
-  const tildeHash: vscode.Range[] = []
-  const expSlot: vscode.Range[] = []
-
-  const thRe = /~#[a-zA-Z_][\w-]*:?/g
-  let m: RegExpExecArray | null
-  while ((m = thRe.exec(text)) !== null) {
-    if (excl[m.index]) continue
-    for (let k = m.index; k < m.index + m[0].length; k++) mask[k] = 1
-    tildeHash.push(offsetRange(text, m.index, m[0].length))
-  }
-
-  const expRe = /=exp\[/g
-  while ((m = expRe.exec(text)) !== null) {
-    if (excl[m.index]) continue
-    // Color only `=exp`, not the `[` (brace layer handles that)
-    const len = 4 // `=exp`
-    for (let k = m.index; k < m.index + len; k++) mask[k] = 2
-    expSlot.push(offsetRange(text, m.index, len))
-  }
-
-  return { mask, tildeHash, expSlot }
-}
-
 // ── Status tier ───────────────────────────────────────────────────
 type StatusTier = 'implemented' | 'partial' | 'proposed' | 'deprecated'
 
@@ -166,19 +95,6 @@ function classifyStatus(value: string): StatusTier | null {
 }
 
 // ── Helpers ───────────────────────────────────────────────────────
-function offsetRange(text: string, start: number, length: number): vscode.Range {
-  let line = 0, col = 0
-  for (let i = 0; i < start; i++) {
-    if (text[i] === '\n') { line++; col = 0 } else { col++ }
-  }
-  const startPos = new vscode.Position(line, col)
-  let eLine = line, eCol = col
-  for (let i = start; i < start + length; i++) {
-    if (text[i] === '\n') { eLine++; eCol = 0 } else { eCol++ }
-  }
-  return new vscode.Range(startPos, new vscode.Position(eLine, eCol))
-}
-
 function rangeOf(doc: vscode.TextDocument, start: number, length: number): vscode.Range {
   return new vscode.Range(doc.positionAt(start), doc.positionAt(start + length))
 }
@@ -273,15 +189,12 @@ export function registerSurfaceDecorations(
     }
   }
 
+  const masksFor = createSurfaceMaskCache()
   const apply = (editor: vscode.TextEditor): void => {
-    const doc  = editor.document
+    const doc = editor.document
     const text = doc.getText()
-
-    // Build exclusion mask (strings + // comments) first
-    const excl = buildExclusionMask(text)
-
-    // Build compound mask + collect compound ranges
-    const { mask: compMask, tildeHash: tildeHashRanges, expSlot: expSlotRanges } = buildCompoundMask(text, excl)
+    const { excl, compMask, tildeHash, expSlot } = masksFor(doc, text)
+    const compoundRange = ([start, length]: [number, number]) => rangeOf(doc, start, length)
 
     // Track path ref positions to avoid double-decorating @root as operator
     const pathRefOffsets = new Set<number>()
@@ -368,7 +281,7 @@ export function registerSurfaceDecorations(
       let m: RegExpExecArray | null
 
       // Charged valence particles: !boon !bane !bone !bonk !honk
-      const valenceRe = /!(boon|bane|bone|bonk|honk)\b/g
+      const valenceRe = /!(boon|bane|bone|bonk|honk)\b(?!-\w)/g
       while ((m = valenceRe.exec(text)) !== null) {
         if (excl[m.index]) continue
         const range = rangeOf(doc, m.index, m[0].length)
@@ -433,8 +346,8 @@ export function registerSurfaceDecorations(
     editor.setDecorations(opDecos.merge,      opRanges.merge!)
     editor.setDecorations(opDecos.schema,     opRanges.schema!)
     editor.setDecorations(opDecos.residual,   opRanges.residual!)
-    editor.setDecorations(compoundDecos.tildeHash, tildeHashRanges.map(range => ({ range })))
-    editor.setDecorations(compoundDecos.expSlot,   expSlotRanges.map(range => ({ range })))
+    editor.setDecorations(compoundDecos.tildeHash, tildeHash.map(compoundRange))
+    editor.setDecorations(compoundDecos.expSlot,   expSlot.map(compoundRange))
     editor.setDecorations(semanticDecos.pipeLabelOpen,    semRanges.pipeLabelOpen!)
     editor.setDecorations(semanticDecos.pipeLabelClose,   semRanges.pipeLabelClose!)
     editor.setDecorations(semanticDecos.chargeKey,        semRanges.chargeKey!)
@@ -447,13 +360,6 @@ export function registerSurfaceDecorations(
     editor.setDecorations(semanticDecos.valenceBone,      semRanges.valenceBone!)
     editor.setDecorations(semanticDecos.valenceBonk,      semRanges.valenceBonk!)
     editor.setDecorations(semanticDecos.valenceHonk,      semRanges.valenceHonk!)
-    editor.setDecorations(semanticDecos.pipeLabelOpen,    semRanges.pipeLabelOpen!)
-    editor.setDecorations(semanticDecos.pipeLabelClose,   semRanges.pipeLabelClose!)
-    editor.setDecorations(semanticDecos.chargeKey,        semRanges.chargeKey!)
-    editor.setDecorations(semanticDecos.statusImpl,       semRanges.statusImpl!)
-    editor.setDecorations(semanticDecos.statusPartial,    semRanges.statusPartial!)
-    editor.setDecorations(semanticDecos.statusProposed,   semRanges.statusProposed!)
-    editor.setDecorations(semanticDecos.statusDeprecated, semRanges.statusDeprecated!)
   }
 
   schedule()

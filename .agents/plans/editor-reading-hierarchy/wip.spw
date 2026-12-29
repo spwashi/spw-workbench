@@ -93,9 +93,17 @@
 ^["validation"]{
  hypotheses: [
   "H1 lenses and inlays per 100 lines fall by at least half on the census fixtures with no fact lost",
-  "H2 stream prose and inline # comments carry zero painted tokens in every host",
+  "H2 stream prose takes no code roles, inline comments take only comment roles, and revision overlays survive",
   "H3 every remaining lens has a unit and an action, and every fact has one owner"
  ]
+ role_stream: {
+  source: ~"scripts/analyzers/role-stream-parity.ts"
+  fixture: ~"extensions/vscode-spw/test-fixtures/grammar/fixture.spw"
+  ![audit]{ tracked[spw] ~> lex[spans] <-> reader[roles] }
+  ?[overlap]{ unexpected[TEXT, COMMENT, STRING, PHRASE] = 0 }
+  ~[quantities]{ budget[1_090_000..1_900_000<usd>] coverage[55%..86%] offset[+30<mV>] }
+  ~[balance]{ reservoir[t + 1] - reservoir[t] = pulse[t] - draw[t] }
+ }
  negative_controls: [
   "figures, anchors, and commit refs inside stream entries keep their roles",
   "capture mode toggles off and back with no diff in the surfaces shown"
@@ -147,6 +155,8 @@
  >>[2026-12-21 18:55] verify — Planned lines read against main@f0fb9695. In progress: tm_divider_and_digraph_rules, 39bea1be fixed the hash-equals divider, appositions and the stance tails; stack-safe double-bracket rules are not there. Blocked: path_color_parsed_only on ?[bare_path_color], header_banner on ?[header_banner]. Open, with no landing commit found: hierarchy_census, role_stream_parity, roles_from_lex, stream_prose_text, inline_hash_comment, operator_modifiers, particle_roles, resolved_path_hint, wonder_hint_offscreen, hover_layers, commit_frame_roles, profiles_as_modes, status_and_palette, census_after, string_color_swatches, host_injections, far_closer_hint, degraded_region_roles, redundant_stamp_fade, learner_first_use_hints, same_file_ref_hint, context_bindings.
  >>[2026-12-28 15:45] observe — 2026-12-27 landings on main: 3f70ec1d wires textDocument/selectionRange through ancestryAtOffset().selectionLadder and switches outlineFromSource fallback to lex() with O(N) per-line indexing; 3d586e75 backs foldingRanges with indexTokenBrackets and adds multiline string/comment tracking, URL double-slash comment guard, connector tokens, numeric % units, and hyphenated bare @alias / ##>anchor highlighting to roleTokens.
  >>[2026-12-28 15:45] revise — Grain: split ~[tm_divider_and_digraph_rules] (hash-equals divider and appositions already landed in 39bea1be) into ~[tm_stack_safe_digraphs] and ~[tm_valence_and_connectors], and evict ~#dropped(tm_divider_and_digraph_rules) to ^["done"].
+ >>[2026-12-28 22:31] verify — On feature/editor-lexer-parity, ~[role_stream_parity] checks tracked files with ~"scripts/analyzers/role-stream-parity.ts". ~[roles_from_lex] uses document tokens for quantities, connectors, comments and stream boundaries. Path and compound roles still use local matches.
+ >>[2026-12-28 22:33] verify — The shared fixture now includes (a)+1 and an indented bullet. TextMate passes 91 scope checks and Neovim passes 52. ~[stream_prose_text] keeps ![go] live between runs of prose. ~[inline_hash_comment] holds after a semicolon. The corpus audit reports zero unexpected overlaps across 1,408 tracked files.
 }
 
 ^["open"]{
@@ -209,7 +219,7 @@
  ~#files_hot: "packages/spw-lsp/src/handlers/display.ts, packages/spw-lsp/src/handlers/semantic-tokens.ts, extensions/vscode-spw/syntaxes/spw.tmLanguage.json"
  ~#next_commit: "hierarchy_census"
  ~#open_count: "9"
- ~#last_stream: "2026-12-28 15:45"
+ ~#last_stream: "2026-12-28 22:33"
  ~#taste_debt: "display.ts is 1332 lines at 55e79d2e, still twice the guard; moved hover and inlay builders should land in their own modules"
 }
 

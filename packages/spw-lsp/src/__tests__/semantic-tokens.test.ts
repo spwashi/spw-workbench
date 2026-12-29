@@ -2,11 +2,12 @@
  * Semantic Tokens Handler — Tests
  *
  * Verifies token classification, delta encoding, and edge cases
- * for the regex-based semantic token scanner.
+ * for the seed-backed semantic token scanner.
  */
 
 import { describe, it, expect } from 'vitest'
-import { semanticTokens, SEMANTIC_TOKENS_LEGEND } from '../handlers/semantic-tokens'
+import { parse } from '@spwashi/spw-seed'
+import { roleTokens, semanticTokens, SEMANTIC_TOKENS_LEGEND } from '../handlers/semantic-tokens'
 import type { HandlerDeps } from '../types'
 
 // ── Token type / modifier indices (mirror handler constants) ──
@@ -579,5 +580,52 @@ describe('words are one unit', () => {
     expect(at('a #8800ff b\n', '#8800ff')).toEqual([{ line: 0, char: 2, length: 7, type: TT.type, modifiers: 0 }])
     expect(at('a #ff8800 b\n', '#ff8800')).toEqual([{ line: 0, char: 2, length: 7, type: TT.type, modifiers: 0 }])
     expect(at('a #42 b\n', '#42').some((token) => token.type === TT.type)).toBe(false)
+  })
+})
+
+describe('seed boundaries in editor roles', () => {
+  const runs = (text: string) => tokenize(text).map(t => text.split('\n')[t.line].slice(t.char, t.char + t.length))
+
+  it('agrees with the standalone reader when the index supplies plan tokens', () => {
+    const path = '.agents/plans/example/wip.spw'
+    const text = '.[numbers](1c82f96a): "quantities"\n>>[2026-12-28] verify — 42? ![go]\n+30mV'
+    const parsed = parse(text, { path, eventPolicy: 'none' })
+    expect(roleTokens(text, path, undefined, parsed)).toEqual(roleTokens(text, path))
+  })
+
+  it('uses original comment and quantity positions after dialect preprocessing', () => {
+    const text = '#:dialect Spw.l\r\n# heading\r\n  +30mV'
+    const parsed = parse(text, { eventPolicy: 'diagnostics' })
+    expect(parsed.dialectPreprocessed).toBe(true)
+    const roles = roleTokens(text, undefined, undefined, parsed)
+    expect(roles).toEqual(roleTokens(text))
+    expect(roles).toContainEqual(expect.objectContaining({ line: 1, char: 0, type: TT.comment }))
+    expect(roles).toContainEqual(expect.objectContaining({ line: 2, char: 2, length: 5, type: TT.number }))
+  })
+
+  it('keeps units, signs, groups and percent endpoints whole', () => {
+    const text = '1_090_000..1_900_000 0.000_001 +30mV 55%..86% -4 +3'
+    expect(runs(text)).toEqual(['1_090_000', '..', '1_900_000', '0.000_001', '+30mV', '55%', '..', '86%', '-4', '+3'])
+    expect(tokenize(text).filter(t => t.type === TT.number)).toHaveLength(8)
+    expect(runs('0_0_24_24 4_5_to_1')).toEqual([])
+  })
+
+  it('separates subtraction and valences from hyphens in names and bullets', () => {
+    expect(runs('pulse[t] - draw[t] (a+b)-1 <-> x || boon !bonk')).toEqual([
+      '[', ']', '-', '[', ']', '(', '+', ')', '-', '1', '<->', '||', 'boon', '!bonk',
+    ])
+    expect(runs('- item\nfoo-bar --flag bane-frame')).toEqual([])
+  })
+
+  it('keeps figures bounded by stream prose even around quotes and sentence punctuation', () => {
+    expect(runs('>>[2026-12-28] observe — 42? @root/path. ![ok] "unfinished\r\n!live')).toEqual([
+      '>>', '@root/path', '!', '[', ']', '!',
+    ])
+    expect(runs('>> note — 42?\n<<\n>> 42')).toEqual(['>>', '<<', '>>', '42'])
+  })
+
+  it('resumes after a wildcard and takes inline hash comments through the line end', () => {
+    expect(runs('/*\n!live;# !quiet\r\n#>anchor')).toEqual(['*', '!', '# !quiet', '#>anchor'])
+    expect(tokenize('"unfinished\n# still a comment')[1].type).toBe(TT.comment)
   })
 })

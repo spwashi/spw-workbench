@@ -31,7 +31,7 @@ local expect = {
   { 1, 'Grammar fixture', 'spwHashComment' },
   { 2, '#', 'spwHashComment' },
   { 3, '# 1. numbered section', 'spwHashComment' },
-  { 4, '# ====', 'spwHashComment' },
+  { 4, '# ====', 'spwSeparatorComment' },
   { 5, '~sigils .dots and 42', 'spwLineComment' },
   { 6, '# indented hash comment', 'spwHashComment' },
   { 7, '~"./toc.spw"', 'spwPathRef' },
@@ -67,6 +67,23 @@ local expect = {
   -- a quote left open does not swallow the next line
   { 20, '# still a comment', 'spwHashComment' },
   { 21, '!=', 'spwComparison' },
+  { 24, '||', 'spwConnector' },
+  { 27, '1_090_000', 'spwNumber' },
+  { 27, '1_900_000', 'spwNumber' },
+  { 27, '0.000_001', 'spwNumber' },
+  { 27, '55%', 'spwNumber' },
+  { 27, '86%', 'spwNumber' },
+  { 27, '..', 'spwConnector' },
+  { 28, '-4', 'spwNumber' },
+  { 28, '+3', 'spwNumber' },
+  { 28, '+30mV', 'spwNumber' },
+  { 28, '<->', 'spwArrow' },
+  { 30, 'boon', 'spwValBoon' },
+  { 30, '!bonk', 'spwValBonk' },
+  { 32, '!quiet', 'spwPhrase' },
+  { 28, '-', 'spwConnector', 2 },
+  { 28, '-', 'spwConnector', 3 },
+  { 34, '+', 'spwConnector' },
 }
 
 local failures = {}

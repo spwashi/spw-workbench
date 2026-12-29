@@ -43,8 +43,8 @@ describe('AnnotationRefreshCoordinator', () => {
         if (method !== 'spw/annotations') throw new Error(`unexpected ${method}`)
         return serverStates[stateIdx]! as R
       },
-      onNotification: (method, handler) => {
-        if (method === SPW_INDEX_UPDATED_NOTIFICATION) listener = handler
+      onNotification: <P,>(method: string, handler: (params: P) => void) => {
+        if (method === SPW_INDEX_UPDATED_NOTIFICATION) listener = params => handler(params as P)
         return { dispose: () => { listener = undefined } }
       },
     })

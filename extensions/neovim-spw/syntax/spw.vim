@@ -25,7 +25,10 @@ syntax region  spwString  start=+"+ end=+"+ skip=+\\\"+  oneline contains=spwStr
 " a possessive/contraction, not a quote — require the opening ' to sit at a
 " word boundary so prose stops being swallowed as a string.
 syntax region  spwPhrase  start=+\w\@<!'+ end=+'+ skip=+\\'+   oneline
-syntax region  spwPhrase  start=+`+ end=+`+ skip=+\\`+   oneline
+syntax region  spwPhrase  start=+`+ end=+`+ skip=+\\`+
+
+" A backtick phrase may open above the visible window.
+syntax sync minlines=50
 
 " Contained: sigils and keywords that appear inside strings
 syntax match   spwStrSeed      '\^seed\[\w\+\]'           display contained
@@ -37,19 +40,19 @@ syntax keyword spwStrScaffold  scaffold                    contained
 " ── Literals ────────────────────────────────────────────────────
 syntax match   spwPointer   '@bc:[0-9a-fA-F]\{6,64}\>'  display
 syntax match   spwSchemaId  '\<\%(spw\|inspect\|source\|cache\)\.[A-Za-z0-9_.-]\+/\d\+\>'  display
-syntax match   spwNumber    '-\?\d\+\%(\.\d\+\%([eE][+-]\?\d\+\)\?\|[eE][+-]\?\d\+\|:\d\+\|/\d\+\)\?\%(%\|\%([a-f]\+\>\)\@![A-Za-z]\{1,5}\>\)\?'  display
+syntax match   spwNumber    '\w\@<!\%([)\]}>%]\@<![+-]\)\?\%([1-9]\d\{0,2}\%(_\d\{3}\)\+\|\d\+\)\%(\.\d\+\%(_\d\+\)*\|[:/]\d\+\)\?\%([eE][+-]\?\d\+\)\?\%(%\|[A-Za-z]\{1,8}\)\?\w\@!' display
 syntax keyword spwBoolean   true false null
 
 " ── Hole (wildcard) ─────────────────────────────────────────────
 syntax match   spwHole  '\<_\>'  display
 
-" ── VALENCES — compound !sigil+word units ────────────────────────
+" ── VALENCES — bare and !-prefixed modifiers ────────────────────────
 " Order matters: longest match; more specific before generic !
-syntax match   spwValBoon  '!boon\>'   display
-syntax match   spwValBane  '!bane\>'   display
-syntax match   spwValBone  '!bone\>'   display
-syntax match   spwValBonk  '!bonk\>'   display
-syntax match   spwValHonk  '!honk\>'   display
+syntax match   spwValBoon  '[[:alnum:]_-]\@<!!\?boon\>\%(-\w\)\@!'   display
+syntax match   spwValBane  '[[:alnum:]_-]\@<!!\?bane\>\%(-\w\)\@!'   display
+syntax match   spwValBone  '[[:alnum:]_-]\@<!!\?bone\>\%(-\w\)\@!'   display
+syntax match   spwValBonk  '[[:alnum:]_-]\@<!!\?bonk\>\%(-\w\)\@!'   display
+syntax match   spwValHonk  '[[:alnum:]_-]\@<!!\?honk\>\%(-\w\)\@!'   display
 
 " ── SEEDS — ^seed[...] declarations ─────────────────────────────
 " ^seed is integration (^) applied to a seed label
@@ -138,7 +141,9 @@ syntax match   spwDotOp      '\.'                               display
 syntax match   spwGroundOp   '\.\ze[A-Za-z_{\[(<]'              display
 syntax match   spwSpread     '\.\.\.'                           display
 syntax match   spwConnector  '\.\.'                             display
-syntax match   spwRange      '\d\+\.\.\d\+'                     display
+syntax match   spwConnector  '\%(\w\|[)\]}>%]\)\@<=+\|+\d\@!'                           display
+syntax match   spwConnector  '[)\]}]\@<=-[->[:space:])\]},;:]\@!' display
+syntax match   spwConnector  '\%(\S\s\+\)\@<=-\ze\s\+\S'            display
 
 " # vibration/schema — resonance, self-reference, meta
 syntax match   spwSigSchema  '#[a-zA-Z_][a-zA-Z0-9_-]*'  display
@@ -195,6 +200,7 @@ syntax match   spwBrackClose  '\]' display
 syntax match   spwParenOpen   '('  display
 syntax match   spwParenClose  ')'  display
 syntax match   spwAngleOpen   '<\ze[^<=]'    display
+syntax match   spwArrow       '<->'           display
 syntax match   spwAngleClose  '[^>=!]\zs>'   display
 
 " ── CHUNK BINDER and SEPARATORS ──────────────────────────────────
@@ -203,6 +209,7 @@ syntax match   spwColon        ':'   display
 syntax match   spwComma        ','   display
 syntax match   spwSemicolon    ';'   display
 syntax match   spwPipe         '|'   display
+syntax match   spwConnector    '||'  display
 
 " ── DOCUMENT FENCE ───────────────────────────────────────────────
 syntax match   spwFence  '^---$'  display
@@ -315,7 +322,6 @@ highlight link spwArrow      SpwBoon
 highlight link spwComparison Operator
 highlight link spwConnector  Operator
 highlight link spwSpread     SpwSigSubject
-highlight link spwRange      Number
 highlight link spwDotOp      Comment
 highlight link spwPath         SpwBone
 highlight link spwPathRef      SpwPathRef

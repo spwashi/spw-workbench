@@ -31,7 +31,7 @@
  */
 
 import type { DocumentParams, HandlerDeps } from '../types'
-import type { RevisionIdForm } from '@spwashi/spw-seed'
+import { lex, type ParseOutput, type RevisionIdForm } from '@spwashi/spw-seed'
 import { COMMIT_REF_STRATEGY, allCommitRefsIn, type CommitRef } from './commit-ref-forms'
 
 // ── Token type / modifier indices ──────────────────────────────
@@ -119,7 +119,7 @@ export function semanticTokens(params: DocumentParams, deps: HandlerDeps): LspSe
     const text = doc?.text ?? null
     if (text === null) return { data: [] }
 
-    return { data: encodeTokens(roleTokens(text, doc?.filePath, deps.revisionIdForms)) }
+    return { data: encodeTokens(roleTokens(text, doc?.filePath, deps.revisionIdForms, doc?.parseResult)) }
 }
 
 /**
@@ -127,8 +127,17 @@ export function semanticTokens(params: DocumentParams, deps: HandlerDeps): LspSe
  * refs overlaid. Text in, tokens out, with no server state, so the parser
  * release ships the same roles the editor paints.
  */
-export function roleTokens(text: string, filePath?: string | null, idForms?: readonly RevisionIdForm[]): AbsoluteToken[] {
+export function roleTokens(text: string, filePath?: string | null, idForms?: readonly RevisionIdForm[], parsed?: ParseOutput | null): AbsoluteToken[] {
     const lines = text.split('\n')
+    // Dialect preprocessing can strip comments and fold lines. Only reuse
+    // indexed spans when they still address the editor's original text.
+    const spans = parsed && !parsed.dialectPreprocessed
+        ? parsed.tokens
+        : lex(text, { eventPolicy: 'none' }).tokens
+    const prose = spans.filter(t => t.type === 'TEXT')
+    let nextProse = 0
+    let cursor = 0
+    let lineStart = 0
     /** Tokens at absolute positions; commit refs overlay them before encoding. */
     const tokens: AbsoluteToken[] = []
 
@@ -138,13 +147,14 @@ export function roleTokens(text: string, filePath?: string | null, idForms?: rea
     }
 
     let openQuote: '"' | '`' | null = null
-    let inBlockComment = false
 
     for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
-        const lineText = lines[lineIndex]
+        if (lineIndex) lineStart += lines[lineIndex - 1].length + 1
+        const lineText = lines[lineIndex].replace(/\r$/, '')
         let col = 0
 
         // Continue an open multiline string/backtick from a previous line.
+        if (openQuote === '"' && /^\s*(?:#(?:\s|$)|\/\/)/.test(lineText)) openQuote = null
         if (openQuote !== null) {
             let end = -1
             for (let i = 0; i < lineText.length; i++) {
@@ -160,54 +170,32 @@ export function roleTokens(text: string, filePath?: string | null, idForms?: rea
             openQuote = null
         }
 
-        // Continue an open multiline /* ... */ comment from a previous line.
-        if (inBlockComment) {
-            const closeIdx = lineText.indexOf('*/', col)
-            if (closeIdx === -1) {
-                push(lineIndex, col, lineText.length - col, TT.comment, 0)
-                continue
-            }
-            const end = closeIdx + 2
-            push(lineIndex, col, end - col, TT.comment, 0)
-            col = end
-            inBlockComment = false
-        }
-
         while (col < lineText.length) {
             const ch = lineText[col]
-            const rest = lineText.slice(col)
 
             // Whitespace
             if (/\s/.test(ch)) { col++; continue }
 
-            // /* ... */ block comment (single or multiline)
-            if (rest.startsWith('/*')) {
-                const closeIdx = rest.indexOf('*/', 2)
-                if (closeIdx === -1) {
-                    push(lineIndex, col, lineText.length - col, TT.comment, 0)
-                    inBlockComment = true
-                    break
-                }
-                const len = closeIdx + 2
-                push(lineIndex, col, len, TT.comment, 0)
-                col += len
+            const offset = lineStart + col
+            while (cursor < spans.length && spans[cursor].span.end.offset <= offset) cursor++
+            const span = spans[cursor]
+            const atStart = span?.span.start.offset === offset
+
+            // Stream prose includes the stamp and any stray quotes. Figures in
+            // between TEXT spans still take their ordinary roles.
+            while (nextProse < prose.length && prose[nextProse].span.end.offset <= offset) nextProse++
+            const boundary = prose[nextProse]?.span
+            if (boundary && boundary.start.offset <= offset) {
+                col = boundary.end.offset - lineStart
                 continue
             }
-
-            // // line comment — consumes rest of line (never treats https:// URLs as comments)
-            if (rest.startsWith('//') && lineText[col - 1] !== ':') {
-                push(lineIndex, col, lineText.length - col, TT.comment, 0)
-                break
-            }
-
-            // # line comment (Spw light) — rest of line when # is followed by whitespace (or EOL) at line/whitespace boundary
-            if (
-                ch === '#'
-                && (col === 0 || /\s/.test(lineText[col - 1]!))
-                && (rest.length === 1 || /\s/.test(rest[1]!))
-            ) {
-                push(lineIndex, col, lineText.length - col, TT.comment, 0)
-                break
+            // A link matcher must not eat punctuation from the following prose.
+            const rest = lineText.slice(col, boundary && boundary.start.offset - lineStart)
+            if (atStart && (span.type === 'COMMENT' || (span.type === 'STRING' && span.kind === 'url'))) {
+                const length = Math.min(lineText.length - col, span.value.length)
+                push(lineIndex, col, length, span.type === 'COMMENT' ? TT.comment : TT.string, 0)
+                col += length
+                continue
             }
 
             // @bc:<hex> bytecode cite pointer (variable + readonly)
@@ -248,8 +236,14 @@ export function roleTokens(text: string, filePath?: string | null, idForms?: rea
                 continue
             }
 
+            if (atStart && span.type === 'MODIFIER') {
+                push(lineIndex, col, span.value.length, TT.keyword, TM.modification)
+                col += span.value.length
+                continue
+            }
+
             // !boon !bane !bone !bonk !honk — charged action (function + modification)
-            const chargeMatch = rest.match(/^!(?:boon|bane|bone|bonk|honk)\b/)
+            const chargeMatch = rest.match(/^!(?:boon|bane|bone|bonk|honk)\b(?!-\w)/)
             if (chargeMatch) {
                 push(lineIndex, col, chargeMatch[0].length, TT.function, TM.modification)
                 col += chargeMatch[0].length
@@ -358,6 +352,21 @@ export function roleTokens(text: string, filePath?: string | null, idForms?: rea
             // part of the name (q_2026_09_30, p10, v1), not numbers painted in it.
             if (/[A-Za-z_]/.test(ch)) {
                 col += rest.match(/^[A-Za-z_][A-Za-z0-9_]*/)![0].length
+                continue
+            }
+
+            // Keep the seed's signs, digit groups, exponents and units intact.
+            // Times, fractions and percent suffixes read as one quantity here.
+            if (atStart && span.type === 'NUMBER' && !/[\w]/.test(rest[span.value.length] ?? '')) {
+                const suffix = rest.slice(span.value.length).match(/^(?:[:/]\d+)?%?/)
+                const length = span.value.length + (suffix?.[0].length ?? 0)
+                push(lineIndex, col, length, TT.number, 0)
+                col += length
+                continue
+            }
+            if (atStart && span.type === 'CONNECTOR' && (span.value === '-' || span.value === '..' || span.value === '||')) {
+                push(lineIndex, col, span.value.length, TT.operator, 0)
+                col += span.value.length
                 continue
             }
 
@@ -530,7 +539,7 @@ export function roleTokens(text: string, filePath?: string | null, idForms?: rea
             }
 
             // single-quoted strings
-            if (ch === "'") {
+            if (ch === "'" && !/\w/.test(lineText[col - 1] ?? '')) {
                 const strMatch = rest.match(/^'([^'\\]|\\.)*'/)
                 if (strMatch) {
                     push(lineIndex, col, strMatch[0].length, TT.string, 0)
