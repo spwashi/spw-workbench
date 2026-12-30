@@ -29,7 +29,7 @@
  *   ##>   → promptRoot   (purple)  — navigation landmark + left ruler
  *   #!    → intent       (orange)  — injection + left ruler
  *   #:    → lens         (teal)    — probe / measurement + left ruler
- *   #>    → anchor       (red)     — framing + left ruler
+ *   #>    → anchor       (gold)     — framing + left ruler
  *   #word → topic        (blue)    — generic label
  *
  * ## Semantic constructs
@@ -39,7 +39,7 @@
  *   status: implemented* → phaseWonder    — boon tier
  *   status: partial*     → tierWarm       — in-progress tier
  *   status: proposed*    → phaseMeta      — speculative tier
- *   status: deprecated*  → anchor (red)   — dead tier
+ *   status: deprecated*  → valenceBane (red) — dead tier
  */
 
 import * as vscode from 'vscode'
@@ -103,7 +103,7 @@ function rangeOf(doc: vscode.TextDocument, start: number, length: number): vscod
 function deco(color: string, opts?: { italic?: boolean; bold?: boolean; ruler?: 'left' | 'right' }): vscode.TextEditorDecorationType {
   return vscode.window.createTextEditorDecorationType({
     color: new vscode.ThemeColor(color),
-    fontWeight: opts?.bold ? '700' : opts?.italic ? '400' : '600',
+    fontWeight: opts?.bold ? '700' : undefined,
     fontStyle: opts?.italic ? 'italic' : undefined,
     ...(opts?.ruler === 'left' ? {
       overviewRulerColor: new vscode.ThemeColor(color),
@@ -129,21 +129,21 @@ export function registerSurfaceDecorations(
     promptRoot: deco('spw.promptRoot', { bold: true, ruler: 'left' }),
     intent:     deco('spw.intent',     { ruler: 'left' }),
     lens:       deco('spw.lens',       { ruler: 'left' }),
-    anchor:     deco('spw.anchor',     { ruler: 'left' }),
+    anchor:     deco('spw.anchor',     { bold: true, ruler: 'left' }),
     topic:      deco('spw.topic'),
   }
 
   // Braces
-  const braceDeco = deco('spw.brace', { bold: true })
+  const braceDeco = deco('spw.brace')
 
   // Operators — one type per sigil phase
   const opDecos = {
-    wonder:      deco('spw.phaseWonder'),      // ?
-    action:      deco('spw.phaseAction'),      // !
+    wonder:      deco('spw.phaseWonder', { bold: true }), // ?
+    action:      deco('spw.phaseAction', { bold: true }), // !
     frame:       deco('spw.phaseIntegration'), // ^ (now purple)
     observer:    deco('spw.phaseObserver'),    // @ (sky blue)
     potential:   deco('spw.phasePotential'),   // ~ (mint)
-    collapse:    deco('spw.brace'),            // * (gold — crystallized bound)
+    collapse:    deco('spw.brace', { bold: true }), // * crystallized bound
     constraint:  deco('spw.tierWarm'),         // = (amber — forcing state)
     merge:       deco('spw.topic'),            // & (light blue — confluence)
     schema:      deco('spw.phaseMeta'),        // $ (blue)
@@ -223,7 +223,7 @@ export function registerSurfaceDecorations(
       const re = /(?:(##>[a-zA-Z_][\w-]*|##>)|(#![a-zA-Z_][\w-]*|#!)|(#:[a-zA-Z_][\w-]*|#:)|(#>[a-zA-Z_][\w-]*|#>)|(#[a-zA-Z_][\w-]*))/g
       let m: RegExpExecArray | null
       while ((m = re.exec(text)) !== null) {
-        if (excl[m.index] || compMask[m.index]) continue
+        if (excl[m.index] || compMask[m.index] || pathRefOffsets.has(m.index)) continue
         const range = rangeOf(doc, m.index, m[0].length)
         if (m[1])      annotRanges.promptRoot!.push({ range, hoverMessage: 'prompt-root anchor (##>)' })
         else if (m[2]) annotRanges.intent!.push({ range, hoverMessage: 'intent annotation (#!)' })
@@ -237,7 +237,7 @@ export function registerSurfaceDecorations(
     const braceRanges: vscode.DecorationOptions[] = []
     if (cfg.highlightBraces) {
       for (let i = 0; i < text.length; i++) {
-        if (excl[i]) continue
+        if (excl[i] || pathRefOffsets.has(i)) continue
         if ('{}[]()<>'.includes(text[i]!)) braceRanges.push({ range: rangeOf(doc, i, 1) })
       }
     }
@@ -299,7 +299,7 @@ export function registerSurfaceDecorations(
       // Pipe labels: |^word (close) vs |word (open)
       const pipeRe = /\|(\^)?([a-zA-Z_]\w*)/g
       while ((m = pipeRe.exec(text)) !== null) {
-        if (excl[m.index] || compMask[m.index]) continue
+        if (excl[m.index] || compMask[m.index] || pathRefOffsets.has(m.index)) continue
         const range = rangeOf(doc, m.index, m[0].length)
         if (m[1]) semRanges.pipeLabelClose!.push({ range, hoverMessage: `block close |^${m[2]}` })
         else      semRanges.pipeLabelOpen!.push({ range, hoverMessage: `block type |${m[2]}` })

@@ -7,6 +7,7 @@ const extensionRoot = fileURLToPath(new URL('..', import.meta.url))
 
 interface Manifest {
   contributes: {
+    colors: Array<{ id: string; defaults: Record<string, string> }>
     commands: Array<{ command: string; title: string; icon?: string }>
     configuration: { properties: Record<string, { type: string; default?: unknown }> }
     menus: Record<string, Array<{ command: string; when?: string; group?: string }>>
@@ -36,6 +37,26 @@ const NEW_COMMANDS: Record<string, string> = {
 
 describe('extension contributions', () => {
   const contributed = new Map(manifest.contributes.commands.map(entry => [entry.command, entry.title]))
+
+  it('keeps decoration foregrounds readable on reference editor backgrounds', () => {
+    const backgrounds = { dark: '#1E1E1E', light: '#FFFFFF', highContrast: '#000000', highContrastLight: '#FFFFFF' }
+    function luminance(hex: string) {
+      expect(hex).toMatch(/^#[0-9a-f]{6}$/i)
+      const [r, g, b] = [1, 3, 5].map(offset => {
+        const v = parseInt(hex.slice(offset, offset + 2), 16) / 255
+        return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    for (const { id, defaults } of manifest.contributes.colors) {
+      for (const [theme, background] of Object.entries(backgrounds)) {
+        const fg = luminance(defaults[theme])
+        const bg = luminance(background)
+        const contrast = (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05)
+        expect(contrast, id + ' on ' + theme).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
 
   it('contributes each instrument with its plain title, and the source registers it', () => {
     const source = sourceText()

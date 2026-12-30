@@ -4,6 +4,11 @@ import { lex } from '@spwashi/spw-seed'
 export function buildExclusionMask(text: string): Uint8Array {
   const mask = new Uint8Array(text.length)
   for (const { type, span, value } of lex(text, { eventPolicy: 'none' }).tokens) {
+    // Keep the annotation start available, but never recolor its > or !
+    // as an independent bracket or action.
+    if (type === 'PARTICLE' && (value.startsWith('#>') || value.startsWith('#!'))) {
+      mask[span.start.offset + 1] = 1
+    }
     // Leave a quantity's percent sign and the whole arrow to syntax coloring.
     // A brace or sigil decoration would otherwise split the token.
     if (type === 'NUMBER' && text[span.end.offset] === '%') mask[span.end.offset] = 1

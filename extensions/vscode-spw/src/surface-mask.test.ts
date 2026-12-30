@@ -7,6 +7,10 @@ describe('surface decoration boundaries', () => {
     return text.split('').filter((_, i) => !mask[i]).join('')
   }
 
+  it('keeps particle marks out of the brace and action layers', () => {
+    expect(visible('#>a ##>b #!c !probe[x] a<b>')).toBe('#a ##b #c !probe[x] a<b>')
+  })
+
   it('keeps stream figures and resumes after prose quotes', () => {
     expect(visible('>>[2026-12-28] note — why? ![go] "oops\n!next')).toBe('>>![go]\n!next')
   })
