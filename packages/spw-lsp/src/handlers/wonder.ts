@@ -9,7 +9,7 @@
  */
 
 import path from 'node:path'
-import { lex, type Token } from '@spwashi/spw-seed'
+import { indexTokenBrackets, lex, type Token } from '@spwashi/spw-seed'
 import { escapeMarkdownInline } from '../server-index'
 import { normalizeReading, readAppositionToken } from '../apposition'
 import type { HandlerDeps, LspHover, LspPosition } from '../types'
@@ -100,17 +100,10 @@ function opensWonder(tokens: readonly Token[], index: number): boolean {
 /** Leading whitespace on a source line, in characters. */
 const indentOf = (line: string): number => line.length - line.trimStart().length
 
-/** Source text between two 0-indexed positions. */
-function sliceLines(lines: string[], from: [number, number], to: [number, number]): string {
-    if (from[0] === to[0]) return (lines[from[0]] ?? '').slice(from[1], to[1])
-    const middle = lines.slice(from[0] + 1, to[0])
-    return [(lines[from[0]] ?? '').slice(from[1]), ...middle, (lines[to[0]] ?? '').slice(0, to[1])].join('\n')
-}
-
 // ── Wonder block ────────────────────────────────────────────────
 
-/** The wonder body's tokens [from, to) and its text, header-line tail included. */
-interface WonderBody { from: number; to: number; text: string }
+/** The wonder body's token interval [from, to), including the header-line tail. */
+interface WonderBody { from: number; to: number }
 
 /**
  * Bound a wonder's own body by its tokens. A `{` body ends at the `}` that
@@ -135,10 +128,7 @@ function wonderBody(lines: string[], startLine: number, headerStart: number, hea
             if (token.type === 'CONTAINER_OPEN' && token.value === '{') depth += 1
             else if (token.type === 'CONTAINER_CLOSE' && token.value === '}' && --depth === 0) break
         }
-        const closed = tokens[to]?.type === 'CONTAINER_CLOSE' && lineOf(tokens[to]) <= lastLine
-        const endLine = Math.min(lastLine, lines.length - 1)
-        const end: [number, number] = closed ? [lineOf(tokens[to]), columnOf(tokens[to])] : [endLine, (lines[endLine] ?? '').length]
-        return { from: open + 1, to, text: sliceLines(lines, [startLine, columnOf(tokens[open]) + 1], end) }
+        return { from: open + 1, to }
     }
 
     const headerIndent = indentOf(lines[startLine] ?? '')
@@ -151,7 +141,6 @@ function wonderBody(lines: string[], startLine: number, headerStart: number, hea
     return {
         from: afterHeader,
         to: tokenIndexAt(tokens, lastLine + 1, 0),
-        text: sliceLines(lines, [startLine, headerEnd], [lastLine, (lines[lastLine] ?? '').length]),
     }
 }
 
@@ -203,29 +192,118 @@ function readLens(tokens: readonly Token[], body: WonderBody, lines: string[]): 
     return null
 }
 
-export function parseWonderBlock(lines: string[], startLine: number, tokensOf: TokensOf): WonderBlockSummary | null {
-    const header = WONDER_HEADER.exec(lines[startLine] ?? '')
+/** Skip child questions, then resume at the parent's next field. */
+function ownedTokens(lines: string[], tokens: readonly Token[], body: WonderBody): Token[] {
+    const local = tokens.slice(body.from, body.to)
+    if (!local.some((_, i) => opensWonder(local, i))) return local
+    const pairs = indexTokenBrackets(local)
+    const own: Token[] = []
+    for (let i = 0; i < local.length; i++) {
+        if (!opensWonder(local, i)) {
+            own.push(local[i])
+            continue
+        }
+        const close = pairs.pairOf(i + 1)
+        if (close === undefined) break
+        const next = skipWhitespace(local, close + 1)
+        if (local[next]?.value === '{') {
+            i = pairs.pairOf(next) ?? local.length
+        } else {
+            const indent = indentOf(lines[lineOf(local[i])])
+            i = close
+            while (i + 1 < local.length) {
+                const nextToken = local[i + 1]
+                if (nextToken.type !== 'WHITESPACE' && indentOf(lines[lineOf(nextToken)]) <= indent) break
+                i++
+            }
+        }
+    }
+    return own
+}
+
+/** Read source, never evaluate a predicate or interpret a quoted example as a probe. */
+function probeFields(tokens: Token[]) {
+    const pairs = indexTokenBrackets(tokens)
+    const fields = new Map<string, string>()
+    const probes: string[] = []
+    const unquote = (token: Token) =>
+        token.value.slice(1, token.value.endsWith(token.value[0]) ? -1 : undefined).trim()
+    for (let i = 0; i < tokens.length; i++) {
+        const token = tokens[i]
+        if (token.type === 'OPERATOR' && token.value === '!' && tokens[i + 1]?.value === 'probe') {
+            let open = skipWhitespace(tokens, i + 2)
+            let mode = ''
+            if (tokens[open]?.value === '[') {
+                const close = pairs.pairOf(open)
+                if (close === undefined) continue
+                mode = tokens.slice(open, close + 1).map(t => t.value).join('')
+                open = skipWhitespace(tokens, close + 1)
+            }
+            if (tokens[open]?.value !== '{') continue
+            const end = pairs.pairOf(open) ?? tokens.length
+            const first = skipWhitespace(tokens, open + 1)
+            let prompt = tokens[first]?.type === 'STRING' ? unquote(tokens[first]) : ''
+            for (let j = first; !prompt && j < end; j++) {
+                if (tokens[j].type === 'CONTAINER_OPEN') {
+                    j = pairs.pairOf(j) ?? end
+                    continue
+                }
+                if (!['ask', 'run'].includes(tokens[j].value)) continue
+                const sep = skipWhitespace(tokens, j + 1)
+                if (!['=', ':'].includes(tokens[sep]?.value)) continue
+                const value = tokens[skipWhitespace(tokens, sep + 1)]
+                if (value?.type === 'STRING') prompt = unquote(value)
+            }
+            if (mode || prompt) probes.push([mode, prompt].filter(Boolean).join(' '))
+        }
+        if (token.type !== 'ANNOTATION' && token.type !== 'IDENTIFIER') continue
+        const key = token.value.replace(/^~#/, '')
+        if (!['hypothesis', 'expect', 'unblocks'].includes(key) || fields.has(key)) continue
+        const sep = skipWhitespace(tokens, i + 1)
+        if (!['=', ':'].includes(tokens[sep]?.value)) continue
+        const start = skipWhitespace(tokens, sep + 1)
+        const value = tokens[start]
+        if (value?.type === 'STRING') fields.set(key, unquote(value))
+        else if (key === 'expect' && value && lineOf(value) === lineOf(token)) {
+            // Preserve the whole predicate, including joins, up to the next field.
+            let end = start
+            while (end < tokens.length && lineOf(tokens[end]) === lineOf(value)) {
+                const part = tokens[end]
+                if (part.type === 'COMMENT' || part.type === 'CONTAINER_CLOSE' || part.value === ';') break
+                if (end > start && (part.type === 'ANNOTATION' || part.value === '!')) break
+                if (end > start && part.type === 'IDENTIFIER' &&
+                    ['=', ':'].includes(tokens[skipWhitespace(tokens, end + 1)]?.value)) break
+                if (part.type === 'CONTAINER_OPEN') end = pairs.pairOf(end) ?? end
+                end++
+            }
+            const predicate = tokens.slice(start, end).map(t => t.value).join('').trim()
+            if (predicate) fields.set(key, predicate)
+        }
+    }
+    return { fields, probes }
+}
+
+export function parseWonderBlock(lines: string[], startLine: number, tokensOf: TokensOf,
+    header = WONDER_HEADER.exec(lines[startLine] ?? '')): WonderBlockSummary | null {
     if (!header) return null
     const tokens = tokensOf()
     const body = wonderBody(lines, startLine, header.index, header.index + header[0].length, tokens)
     if (!body) return null
 
-    const bodyText = body.text
+    const own = ownedTokens(lines, tokens, body)
+    const bodyText = own.map(t => t.value).join('')
     const depthLine = bodyText.split('\n').find((entry) => entry.includes('#:depth'))
-    const lens = readLens(tokens, body, lines)
-    const readNamedDatum = (field: string): string | null => {
-        const re = new RegExp(`(?:~#${field}|\\b${field})\\s*[:=]\\s*"([^"]+)"`)
-        return bodyText.match(re)?.[1]?.trim() ?? null
-    }
+    const lens = readLens(own, { from: 0, to: own.length }, lines)
+    const { fields, probes } = probeFields(own)
     return {
         question: header[1],
         depth: depthLine?.match(/#!([a-z][a-z0-9_-]*)/)?.[1] ?? null,
         lens: lens?.lens ?? null,
         lensForm: lens?.form ?? null,
-        hypothesis: readNamedDatum('hypothesis'),
-        expect: readNamedDatum('expect'),
-        unblocks: readNamedDatum('unblocks'),
-        probe: bodyText.match(/!probe\{\s*"([^"]+)"/s)?.[1] ?? null,
+        hypothesis: fields.get('hypothesis') ?? null,
+        expect: fields.get('expect') ?? null,
+        unblocks: fields.get('unblocks') ?? null,
+        probe: probes.join(' · ') || null,
         metrics: [...bodyText.matchAll(/\$%\[([^\]]+)\]/g)]
             .flatMap((match) => match[1].split(',').map((value) => value.trim()).filter(Boolean)),
         neighbor: bodyText.match(/~<([^>]+)>/)?.[1]?.trim() ?? null,
@@ -249,6 +327,7 @@ export function buildWonderHint(summary: WonderBlockSummary): { label: string; t
     if (parts.length === 0) return null
 
     const tooltip: string[] = [summary.question]
+    if (summary.expect) tooltip.push(`Expect: ${summary.expect}`)
     if (summary.probe) tooltip.push(`Probe: ${summary.probe}`)
     if (summary.metrics.length > 0) tooltip.push(`Metrics: ${summary.metrics.join(', ')}`)
     if (summary.neighbor) tooltip.push(`Neighbor: ${summary.neighbor}`)
@@ -270,13 +349,15 @@ function fileCountOf(entries: Array<{ file: string }>): number {
  * hover, which otherwise claims every column of the question as a boundary.
  */
 export function hoverWonder(lines: string[], pos: LspPosition, tokensOf: TokensOf, deps: HandlerDeps, contextAt: ContextMarkdownAt): LspHover | null {
-    const header = WONDER_HEADER.exec(lines[pos.line] ?? '')
+    const line = lines[pos.line] ?? ''
+    if (!line.includes('?["')) return null
+    const header = [...line.matchAll(new RegExp(WONDER_HEADER, 'g'))]
+        .find(match => pos.character >= match.index && pos.character < match.index + match[0].length)
     if (!header) return null
     const start = header.index
     const end = start + header[0].length
-    if (pos.character < start || pos.character >= end) return null
 
-    const summary = parseWonderBlock(lines, pos.line, tokensOf)
+    const summary = parseWonderBlock(lines, pos.line, tokensOf, header)
     if (!summary) return null
 
     let md = `**❓ Wonder**\n\n`
@@ -295,11 +376,11 @@ export function hoverWonder(lines: string[], pos: LspPosition, tokensOf: TokensO
         }
     }
     if (summary.hypothesis) md += `**Hypothesis:** ${summary.hypothesis}\n\n`
-    if (summary.expect) md += `**Expect (pre-reveal):** ${summary.expect}\n\n`
+    if (summary.expect) md += `**Expect (pre-reveal):** ${escapeMarkdownInline(summary.expect)}\n\n`
     if (summary.unblocks) md += `**Unblocks:** \`${summary.unblocks}\`\n\n`
     if (summary.metrics.length > 0) md += `**Metrics:** \`${summary.metrics.join(', ')}\`\n\n`
     if (summary.neighbor) md += `**Neighbor:** \`${summary.neighbor}\`\n\n`
-    if (summary.probe) md += `**Probe:** ${summary.probe}\n`
+    if (summary.probe) md += `**Probe:** ${escapeMarkdownInline(summary.probe)}\n`
 
     return {
         contents: { kind: 'markdown', value: md },

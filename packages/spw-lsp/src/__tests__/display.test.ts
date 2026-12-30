@@ -436,3 +436,52 @@ describe('frame and anchor lenses', () => {
     expect(hints.filter((hint) => String(hint.label).includes('incoming'))).toEqual([])
   })
 })
+
+describe('wonder probe ownership', () => {
+  async function at(text: string, word: string) {
+    return hover({
+      textDocument: { uri: TEST_URI },
+      position: { line: 0, character: text.indexOf(word) },
+    }, makeDeps(text))
+  }
+
+  it('reads structured probes without evaluating the expectation', async () => {
+    const text = '?["Outer"]{ !probe[orientation]{ ask = "Where?" ~#expect = gain[trial] & stable[control] } }'
+    const md = (await at(text, 'Outer'))!.contents.value
+    expect(md).toContain(String.raw`\[orientation\] Where?`)
+    expect(md).toContain(String.raw`gain\[trial\] & stable\[control\]`)
+  })
+
+  it('shares probe and expectation with the inlay tooltip', async () => {
+    const text = wonderText(['!probe[trial]{ ask = "Where?" ~#expect = gain[email] }'])
+    const hints = await inlayHints({
+      textDocument: { uri: TEST_URI },
+      range: { start: { line: 0, character: 0 }, end: { line: 9, character: 0 } },
+    }, makeDeps(text))
+    const hint = hints.find(h => h.position.line === WONDER_LINE && h.label.startsWith(' [?'))
+    expect(hint?.tooltip).toContain('[trial] Where?')
+    expect(hint?.tooltip).toContain('Expect: gain[email]')
+  })
+
+  it('keeps same-line probes and metrics with their own question and resumes after a child', async () => {
+    const text = '?["Outer"]{ ?["Inner"]{ !probe{ "nested" } $%[child] } !probe{ "parent" } }'
+    const outer = await at(text, 'Outer')
+    const inner = await at(text, 'Inner')
+    expect(outer!.contents.value).toContain('**Probe:** parent')
+    expect(outer!.contents.value).not.toMatch(/nested|child/)
+    expect(inner!.contents.value).toContain('**Probe:** nested')
+    expect(inner!.contents.value).not.toContain('parent')
+    expect(inner!.range!.start.character).toBe(text.indexOf('?["Inner'))
+  })
+
+  it('ignores probes in examples and comments, and reads consecutive modes', async () => {
+    const text = [
+      '?["Outer"]{ `!probe{ "example" }` // !probe{ "comment" }',
+      '  !probe[first]{ run: "read" } !probe[second]{ ask = "why" }',
+      '}',
+    ].join('\n')
+    const md = (await at(text, 'Outer'))!.contents.value
+    expect(md).toContain(String.raw`\[first\] read · \[second\] why`)
+    expect(md).not.toMatch(/example|comment/)
+  })
+})
