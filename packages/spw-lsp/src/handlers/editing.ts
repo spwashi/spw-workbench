@@ -21,6 +21,8 @@ import type {
     CodeActionParams, LspCodeAction,
     HandlerDeps,
 } from '../types'
+import { fragmentNames } from '../anchor-lines'
+import { selectPathRefs } from '../spw-selector'
 import { CK } from '../types'
 import { formContextCodeActions } from './form-context'
 import { planStreamCompletion } from './plan-stream'
@@ -85,6 +87,26 @@ export async function completion(params: CompletionParams, deps: HandlerDeps): P
             })
         }
         return items
+    }
+
+    // A hash inside a local citation belongs to its target, even while the
+    // fragment or closing quote is missing. Never fall through to global names.
+    const citation = /~"((?:\.\.?\/)+[^"#\n]*\.spw)#([^"#\n]*)$/.exec(prefix)
+    if (citation) {
+        const docPath = deps.pathFromUri(uri)
+        const [hit] = selectPathRefs(`~"${citation[1]}"`)
+        if (!docPath || !hit) return []
+        const target = await deps.resolveReferencePath(hit, source, docPath)
+        if (!target) return []
+        const partial = citation[2].toLowerCase()
+        const start = { line: pos.line, character: pos.character - citation[2].length }
+        const suffix = /^[\w.-]*/.exec(line.slice(pos.character))![0]
+        const end = { line: pos.line, character: pos.character + suffix.length }
+        const names = await fragmentNames(target, deps)
+        return names.filter(name => name.toLowerCase().startsWith(partial)).map(label => ({
+            label, kind: CK.Reference, detail: citation[1],
+            textEdit: { range: { start, end }, newText: label },
+        }))
     }
 
     // 2. Annotation name completion after #, #:, #!, #>

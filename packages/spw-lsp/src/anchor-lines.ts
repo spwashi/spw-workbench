@@ -190,6 +190,25 @@ async function seedAnchorLines(targetPath: string, deps: HandlerDeps, mayParse: 
     return mayParse ? parsedAnchorLines(targetPath) : NO_ANCHORS
 }
 
+/** Enumerate the same names definition can land on, including unsaved frames. */
+export async function fragmentNames(targetPath: string, deps: HandlerDeps): Promise<string[]> {
+    const view = indexedAnchors(targetPath, deps)
+    const names = new Set<string>()
+    if (view) {
+        for (const name of view.lines.keys()) names.add(name)
+        for (const name of view.frames.keys()) {
+            if (!view.repeated.has(name)) names.add(name)
+        }
+    }
+    if (!view || view.repeated.size) {
+        const parsed = await seedAnchorLines(targetPath, deps, true).catch(() => NO_ANCHORS)
+        for (const name of parsed.keys()) {
+            if (!view || view.repeated.has(name)) names.add(name)
+        }
+    }
+    return [...names]
+}
+
 /**
  * A reader for one request: each target is looked up once, however many refs
  * in the request point into it, and read by the seed only when the index

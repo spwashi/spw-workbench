@@ -13,6 +13,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { completion } from '../handlers/editing'
 import { definition, documentLinks, references } from '../handlers/navigation'
 import { pathFromUri, resolveReferencePath, splitAnchor, uriFromPath } from '../helpers'
 import { ServerIndex } from '../server-index'
@@ -405,5 +406,36 @@ describe('references — anchored citations compare by file', () => {
       `${peer}:0`,
       `${peer}:1`,
     ].sort())
+  })
+})
+
+describe('completion — local fragments', () => {
+  const request = async (source: string, unsaved?: string) => {
+    const doc = path.join(dir, 'index.spw')
+    const pos = source.indexOf('|')
+    const deps = realDeps(dir, doc, source.replace('|', ''))
+    deps.serverIndex.openDocument(uriFromPath(doc), doc, '#>second_elsewhere', 1)
+    if (unsaved !== undefined) deps.serverIndex.openDocument(uriFromPath(targetPath), targetPath, unsaved, 2)
+    return completion({ textDocument: { uri: uriFromPath(doc) }, position: { line: 0, character: pos } }, deps)
+  }
+
+  it('offers only target fragments and replaces the fragment under the cursor', async () => {
+    const text = '~"./registry.spw#sec|old"'
+    const items = await request(text)
+    expect(items.map(item => item.label)).toEqual(['second_anchor'])
+    const edit = items[0]!.textEdit!
+    const result = text.slice(0, edit.range.start.character) + edit.newText + text.replace('|', '').slice(edit.range.end.character)
+    expect(result).toBe('~"./registry.spw#second_anchor"')
+    expect((await defineFrom(dir, path.join(dir, 'index.spw'), result))?.[0]?.range.start.line).toBe(6)
+  })
+
+  it('uses unsaved anchors and frames immediately after the hash', async () => {
+    const items = await request('~"./registry.spw#|', '#>draft\n^"details"{}')
+    expect(items.map(item => item.label).sort()).toEqual(['details', 'draft'])
+  })
+
+  it('keeps missing and emptied targets empty', async () => {
+    expect(await request('~"./missing.spw#|"')).toEqual([])
+    expect(await request('~"./registry.spw#|"', '')).toEqual([])
   })
 })
